@@ -176,21 +176,28 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
         CancellationToken cancellationToken)
     {
         using var client = CreateClient(request.Token, request.EndpointUrl);
-        var comments = await client.GetFromJsonAsync<JsonElement>(
-            $"repos/{request.Owner}/{request.Repository}/issues/{number}/comments?per_page=100",
-            Json,
-            cancellationToken);
-        if (comments.ValueKind != JsonValueKind.Array)
-            return [];
-
-        return comments.EnumerateArray()
-            .Select(comment => new ForgeComment(
+        // The host serves a conversation oldest first, a page at a time; the newest comments are on
+        // the last page, so every page is read.
+        var listed = new List<ForgeComment>();
+        for (var page = 1; page <= PullPageLimit; page++)
+        {
+            var comments = await client.GetFromJsonAsync<JsonElement>(
+                $"repos/{request.Owner}/{request.Repository}/issues/{number}/comments?per_page={PullPageSize}&page={page}",
+                Json,
+                cancellationToken);
+            if (comments.ValueKind != JsonValueKind.Array)
+                break;
+            listed.AddRange(comments.EnumerateArray().Select(comment => new ForgeComment(
                 comment.GetProperty("id").GetRawText(),
                 UserLogin(comment) ?? "",
                 comment.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "",
                 comment.GetProperty("created_at").GetDateTimeOffset(),
-                comment.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : ""))
-            .ToArray();
+                comment.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : "")));
+            if (comments.GetArrayLength() < PullPageSize)
+                break;
+        }
+
+        return listed;
     }
 
     /// <summary>The labels on an issue or pull request, with the host's colour for each.</summary>
@@ -463,8 +470,8 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
             pull.TryGetProperty("body", out var body) ? body.GetString() : null,
             NestedOwner(pull, "head"),
             Labels(pull),
-            UserLogin(pull),
-            CommentCount(pull));
+            UserLogin(pull));
+        // GitHub's pull list carries no comment count; a client counts the conversation it reads.
     }
 
     public async Task<ForgeTokenAccess> ReadTokenAccessAsync(

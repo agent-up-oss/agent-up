@@ -306,7 +306,7 @@ public sealed class GithubApiProviderTests
     public async Task ListCommentsAsync_readsTheConversationOldestFirst()
     {
         var handler = Recorded(
-            ("GET /repos/acme/widgets/issues/3/comments?per_page=100", """
+            ("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=1", """
                 [{"id":11,"user":{"login":"bob"},"body":"On it.","created_at":"2026-01-02T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/3#c11"},
                  {"id":12,"user":null,"created_at":"2026-01-03T00:00:00Z"}]
                 """));
@@ -321,9 +321,25 @@ public sealed class GithubApiProviderTests
     }
 
     [Test]
+    public async Task ListCommentsAsync_readsEveryPageSoTheNewestCommentIsKept()
+    {
+        var full = "[" + string.Join(",", Enumerable.Range(1, 100).Select(id =>
+            $"{{\"id\":{id},\"user\":{{\"login\":\"bob\"}},\"body\":\"c{id}\",\"created_at\":\"2026-01-01T00:00:00Z\"}}")) + "]";
+        var handler = Recorded(
+            ("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=1", full),
+            ("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=2", """
+                [{"id":101,"user":{"login":"mia"},"body":"newest","created_at":"2026-01-02T00:00:00Z"}]
+                """));
+
+        var comments = await new GithubForgeCapability(handler).ListCommentsAsync(Request(), 3);
+
+        Assert.That((comments.Count, comments[^1].Body), Is.EqualTo((101, "newest")));
+    }
+
+    [Test]
     public async Task ListCommentsAsync_returnsEmptyWhenThePayloadIsNotAnArray()
     {
-        var handler = Recorded(("GET /repos/acme/widgets/issues/3/comments?per_page=100", "{}"));
+        var handler = Recorded(("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=1", "{}"));
 
         Assert.That(await new GithubForgeCapability(handler).ListCommentsAsync(Request(), 3), Is.Empty);
     }
@@ -647,6 +663,7 @@ public sealed class GithubApiProviderTests
             Assert.That(pulls.Single().Body, Is.EqualTo("Ship the cards."));
             Assert.That(pulls.Single().HeadOwner, Is.Null);
             Assert.That((pulls.Single().Author, pulls.Single().Labels!.Single().Name), Is.EqualTo(("bob", "ui")));
+            Assert.That(pulls.Single().Comments, Is.Zero, "the pull list carries no comment count");
         });
     }
 
