@@ -59,7 +59,19 @@ public sealed record ForgeIssue(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string Url,
-    string? AssigneeLogin = null);
+    string? AssigneeLogin = null,
+    IReadOnlyList<ForgeLabel>? Labels = null,
+    string? Author = null,
+    int Comments = 0);
+
+/// <summary>
+/// A label on an issue or pull request. <paramref name="Color"/> is the host's six-digit hex
+/// colour without the hash, or null when the host gives none.
+/// </summary>
+public sealed record ForgeLabel(string Name, string? Color = null);
+
+/// <summary>A conversation comment on an issue or pull request, oldest first when listed.</summary>
+public sealed record ForgeComment(string Id, string Author, string Body, DateTimeOffset CreatedAt, string Url);
 
 public sealed record ForgeOpenProposalCommand(string Title, string Body, string HeadRef, string BaseRef);
 
@@ -103,7 +115,10 @@ public sealed record ForgePullRequest(
     string? BaseRef = null,
     string? HeadSha = null,
     string? Body = null,
-    string? HeadOwner = null);
+    string? HeadOwner = null,
+    IReadOnlyList<ForgeLabel>? Labels = null,
+    string? Author = null,
+    int Comments = 0);
 
 /// <summary>
 /// What a personal access token can do for the task list. Both have to be true before the token

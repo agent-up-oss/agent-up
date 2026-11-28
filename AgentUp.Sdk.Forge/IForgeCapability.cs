@@ -97,6 +97,17 @@ public interface IForgeCapability : ICapability
         => Task.FromResult<IReadOnlyList<ForgePullRequest>>([]);
 
     /// <summary>
+    /// The conversation on issue or pull request <paramref name="number"/> of the request's
+    /// repository, oldest first. Hosts number both from one sequence, so one call serves either.
+    /// A host that cannot list comments answers with none.
+    /// </summary>
+    Task<IReadOnlyList<ForgeComment>> ListCommentsAsync(
+        ForgeRequest request,
+        int number,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ForgeComment>>([]);
+
+    /// <summary>
     /// Whether <paramref name="token"/> can list repositories and read pull requests on
     /// <paramref name="endpointUrl"/>. A host that cannot check a token refuses it, so a token is
     /// never stored against a module that cannot say what the token is allowed to do.
