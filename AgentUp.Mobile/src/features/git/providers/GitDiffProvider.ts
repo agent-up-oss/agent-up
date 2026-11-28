@@ -240,7 +240,9 @@ export function diffFileLabel(path: string): { kind: string; name: string; folde
 }
 
 /** What the view says instead of lines, or null when there are lines to show. */
-export function diffMessage(diff: { isBinary: boolean; diff: string } | null, path: string): string | null {
+export function diffMessage(diff: { isBinary: boolean; diff: string } | null, path: string, error?: string | null): string | null {
+  // A diff that failed to load says so, rather than showing as an empty file.
+  if (error) return error;
   if (!diff) return 'This file no longer has changes.';
   if (diff.isBinary) return 'This file is binary; Agent-Up does not render a text diff for it.';
   if (!diff.diff.trim()) return `${path} has no text to show.`;
@@ -332,4 +334,26 @@ function tidy(spans: DiffSpan[]): DiffSpan[] {
     else joined.push({ text: span.text, changed });
   });
   return joined;
+}
+
+/** One row of the windowed diff list: a fold, or a run of at most `DIFF_ROW_LINES` lines. */
+export type DiffRow = { key: string; segment: DiffSegment };
+
+/** How many lines one row of the diff list holds, so a long run mounts a screen at a time. */
+export const DIFF_ROW_LINES = 40;
+
+/**
+ * The segments as rows a virtualized list can mount a few at a time. A run longer than one row -
+ * a new or deleted file of thousands of lines - is cut into rows of `size` lines, so opening it
+ * renders what is on screen rather than every line at once.
+ */
+export function diffRows(segments: DiffSegment[], size = DIFF_ROW_LINES): DiffRow[] {
+  const rows: DiffRow[] = [];
+  segments.forEach((segment, index) => {
+    if (segment.kind === 'fold') { rows.push({ key: `fold-${segment.fold.id}`, segment }); return; }
+    for (let start = 0; start < segment.lines.length; start += size) {
+      rows.push({ key: `lines-${index}-${start}`, segment: { kind: 'lines', lines: segment.lines.slice(start, start + size) } });
+    }
+  });
+  return rows;
 }

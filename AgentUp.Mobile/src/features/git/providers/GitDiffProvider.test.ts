@@ -4,6 +4,7 @@ import {
   diffFileLabel,
   diffLineNumber,
   diffMessage,
+  diffRows,
   diffSegments,
   fileLines,
   paintedPieces,
@@ -133,5 +134,14 @@ test('the view says why it has no lines', () => {
   assert.equal(diffMessage(null, 'a'), 'This file no longer has changes.');
   assert.match(diffMessage({ isBinary: true, diff: '' }, 'a')!, /binary/);
   assert.equal(diffMessage({ isBinary: false, diff: '@@ -1 +1 @@\n-a\n+b\n' }, 'a'), null);
+  assert.equal(diffMessage(null, 'a', 'Network request failed'), 'Network request failed');
   assert.deepEqual(fileLines('a\r\nb\n'), ['a', 'b']);
+});
+
+test('a long run becomes rows of a bounded size, so a huge new file mounts a screen at a time', () => {
+  const lines = Array.from({ length: 95 }, (_, index) => `line ${index + 1}`).map(text => `+${text}`).join('\n');
+  const added = parseUnifiedDiff(`--- /dev/null\n+++ b/big.ts\n@@ -0,0 +1,95 @@\n${lines}\n`);
+  const rows = diffRows(diffSegments(added, null), 40);
+  assert.deepEqual(rows.map(row => (row.segment.kind === 'lines' ? row.segment.lines.length : 0)), [40, 40, 15]);
+  assert.equal(new Set(rows.map(row => row.key)).size, rows.length);
 });

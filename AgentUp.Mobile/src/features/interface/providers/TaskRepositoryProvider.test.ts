@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { OfferedIssue, QueuedTask } from '../models/TaskQueue';
 import type { TaskSourcePull } from '../models/TaskSource';
-import { avatarHue, commentAge, labelPaint, repositoryCounts, taskDetail, UNKNOWN_COUNT } from './TaskRepositoryProvider';
+import { avatarHue, commentAge, conversationView, labelPaint, repositoryCounts, taskDetail, UNKNOWN_COUNT } from './TaskRepositoryProvider';
 
 const repository = 'shop/store';
 
@@ -44,6 +44,16 @@ const work = {
 
 test('a repository counts its issues as active, queued and open, and only its own', () => {
   assert.equal(repositoryCounts({ repository, queue, working, work }).issues, '1/3/3');
+});
+
+test('an issue already picked counts as active or queued, not as open', () => {
+  const picked = { issues: [issue('i1', 51), issue('i2', 44), issue('i3', 60)], pulls: [] };
+  assert.equal(repositoryCounts({ repository, queue, working: [task('w1', 44, 'bob')], work: picked }).issues, '1/3/1');
+});
+
+test('a task with the same id in another repository is not the one opened', () => {
+  const elsewhere = [task('q1', 9, null, 'other', 'repo')];
+  assert.equal(taskDetail('q1', { repository, queue: elsewhere, working: [], work, names: new Map() }), null);
 });
 
 test('each kind of review counts what is under review now against what still needs it', () => {
@@ -120,4 +130,10 @@ test('a comment age reads short: now, minutes, hours, days, then the date', () =
   assert.equal(commentAge('2026-02-01T12:00:00Z', now), 'Feb 1');
   assert.equal(commentAge('2025-12-24T12:00:00Z', now), 'Dec 24, 2025');
   assert.equal(commentAge('not a date', now), '');
+});
+
+test('a failed comment read keeps the host count and offers a retry, unlike an empty conversation', () => {
+  assert.deepEqual(conversationView('failed', 3), { comments: [], count: 3, failed: true, shown: true });
+  assert.deepEqual(conversationView([], 3), { comments: [], count: 0, failed: false, shown: false });
+  assert.equal(conversationView(null, 0).shown, true);
 });

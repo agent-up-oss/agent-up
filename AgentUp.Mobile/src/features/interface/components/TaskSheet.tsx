@@ -4,14 +4,16 @@ import { MarkdownView } from '@agent-up/chat';
 import { SheetHead } from '@/features/shell/components/SheetHead';
 import type { TaskComment } from '../models/TaskQueue';
 import { memberInitials } from '../models/TaskSource';
-import { avatarHue, commentAge, labelPaint, type TaskDetail } from '../providers/TaskRepositoryProvider';
+import { avatarHue, commentAge, conversationView, labelPaint, type CommentRead, type TaskDetail } from '../providers/TaskRepositoryProvider';
 
 type TaskSheetProps = {
   detail: TaskDetail;
-  /** The conversation, or null while it is still being read. */
-  comments: TaskComment[] | null;
+  /** The conversation, a read that failed, or null while it is still being read. */
+  comments: CommentRead;
   mode: 'sheet' | 'page';
   onClose: () => void;
+  /** Reads the conversation again after a failed read. */
+  onRetry: () => void;
 };
 
 /**
@@ -19,9 +21,8 @@ type TaskSheetProps = {
  * description rendered as markdown - plain text included, since plain text is markdown too - and
  * its conversation. In a sheet the head is the grabber; in a page a back chevron leads it.
  */
-export function TaskSheet({ detail, comments, mode, onClose }: TaskSheetProps) {
-  const thread = comments ?? [];
-  const count = comments ? comments.length : detail.commentCount;
+export function TaskSheet({ detail, comments, mode, onClose, onRetry }: TaskSheetProps) {
+  const conversation = conversationView(comments, detail.commentCount);
   return (
     <View testID="task-sheet" style={styles.view}>
       {mode === 'sheet' ? (
@@ -52,10 +53,17 @@ export function TaskSheet({ detail, comments, mode, onClose }: TaskSheetProps) {
         <View testID="task-sheet-description" style={styles.description}>
           <MarkdownView markdown={detail.markdown} />
         </View>
-        {count > 0 || comments === null ? (
+        {conversation.shown ? (
           <View testID="task-sheet-comments" style={styles.thread}>
-            <Text style={styles.section}>{`Comments · ${count}`}</Text>
-            {thread.map(comment => <Comment key={comment.id} comment={comment} />)}
+            <View style={styles.sectionRow}>
+              <Text style={styles.section}>{`Comments · ${conversation.count}`}</Text>
+              {conversation.failed ? (
+                <Pressable testID="task-sheet-comments-retry" accessibilityRole="button" accessibilityLabel="Retry comments" onPress={onRetry} style={styles.retry}>
+                  <Text style={styles.retryText}>Retry</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {conversation.comments.map(comment => <Comment key={comment.id} comment={comment} />)}
           </View>
         ) : null}
       </ScrollView>
@@ -117,7 +125,10 @@ const styles = StyleSheet.create({
   labelText: auText('badge'),
   description: { gap: 8 },
   thread: { gap: 12, paddingTop: 8 },
-  section: { ...auText('fieldLabel'), marginTop: 8 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  section: auText('fieldLabel'),
+  retry: { ...auBox('chip'), justifyContent: 'center' },
+  retryText: auText('chip'),
   comment: { ...auBox('quiet'), borderWidth: 1, borderRadius: agentUpTheme.radii.xl, padding: 14, gap: 8 },
   commentHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   age: { ...auText('muted'), marginLeft: 'auto' },

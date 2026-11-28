@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { TeamStanding } from '../models/TeamStanding';
 import { agentSettingSave, applyMemberIfCurrent, commandCenterScene, commandCenterSceneId, commandCenterServerLabel, fleetHeadline, memberKindChange, moduleRow, prefillEndpoint, promptSave, systemPromptWasCustomized, TASK_SOURCE_REFRESH_MS, tasksTabFor, tokenSave,
   memberSheetLayers,
+  memberMayClose,
 } from './CommandCenterSceneProvider';
 
 function standing(patch: Partial<TeamStanding> & Pick<TeamStanding, 'workspaceId' | 'displayName' | 'kind'>): TeamStanding {
@@ -389,16 +390,28 @@ test('an open repository is its own scene, named with its host, and each card ca
   const base = {
     surface: 'mobile' as const, nav: 1 as const, section: 'overview' as const, agentOpen: false, serverLabel: 'Demo', openWorkspaceId: null,
     team: [], queue: [], working: [], offered: [], names: new Map<string, string>(), flows: [],
-    repositories: [{ id: 'github/shop/store', name: 'shop/store', host: 'GitHub' }],
+    repositories: [{ id: 'github/shop/store', name: 'shop/store', host: 'GitHub' }, { id: 'forgejo/shop/store', name: 'shop/store', host: 'Forgejo' }],
     repoCounts: { 'github/shop/store': { issues: '1/3/9', dev: '2/7', pm: '0/4' } },
     validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
   };
   const list = commandCenterScene({ ...base, repository: null });
-  const open = commandCenterScene({ ...base, repository: 'shop/store' });
+  const open = commandCenterScene({ ...base, repository: 'shop/store', repositoryId: 'github/shop/store' });
+  const forgejo = commandCenterScene({ ...base, repository: 'shop/store', repositoryId: 'forgejo/shop/store' });
 
   assert.equal(list.scene, 'mobile-tasks');
   assert.deepEqual(list.items.repos[0].text, { name: 'shop/store', host: 'GitHub', issues: '1/3/9', dev: '2/7', pm: '0/4' });
   assert.equal(open.scene, 'mobile-repo');
   assert.equal(open.text.repoHost, 'GitHub');
+  // The same owner/name on two hosts opens the one that was tapped.
+  assert.equal(forgejo.text.repoHost, 'Forgejo');
   assert.equal(open.state.selected, '1');
+});
+
+test('a member does not close over an open file or application: the open sheet goes first', () => {
+  const asked: string[] = [];
+  const close = { leaveFile: () => asked.push('file'), closeInner: () => asked.push('application') };
+  assert.equal(memberMayClose('file', close), false);
+  assert.equal(memberMayClose('application', close), false);
+  assert.equal(memberMayClose(null, close), true);
+  assert.deepEqual(asked, ['file', 'application']);
 });

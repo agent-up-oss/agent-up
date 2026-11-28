@@ -22,6 +22,7 @@ export function DockedChatSheet({ title, status, onClose, children, testID, diff
           mode="sheet"
           path={diff.path ?? title}
           diff={{ path: diff.path ?? title, status: 'Modified', isBinary: false, diff: diff.unified }}
+          status={status?.text ? status : null}
           file={null}
           loading={false}
           onClose={close}

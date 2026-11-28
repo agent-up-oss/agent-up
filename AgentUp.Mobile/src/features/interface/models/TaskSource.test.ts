@@ -12,4 +12,6 @@ test('member initials take the first letter of each word, or the first of one', 
   assert.equal(memberInitials('Bob'), 'B');
   assert.equal(memberInitials('Ann Lee'), 'AL');
   assert.equal(memberInitials('hector'), 'H');
+  assert.equal(memberInitials('𠮷'), '𠮷');
+  assert.equal(memberInitials(''), '');
 });

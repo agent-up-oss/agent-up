@@ -79,6 +79,7 @@ export function GitChangesPanel({
   const [stale, setStale] = useState(false);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [diff, setDiff] = useState<GitFileDiff | null>(null);
+  const [diffError, setDiffError] = useState<string | null>(null);
   const [canWrite, setCanWrite] = useState(true);
   const [diffPath, setDiffPath] = useState<string | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
@@ -211,7 +212,7 @@ export function GitChangesPanel({
     if (!server || !workspaceId || node.isDirectory) return;
     onOpenFile?.(node.path);
     const ticket = diffGate.begin();
-    setDiffPath(node.path); setDiff(null); setDiffFile(null); setDiffLoading(true);
+    setDiffPath(node.path); setDiff(null); setDiffError(null); setDiffFile(null); setDiffLoading(true);
     if (node.status !== 'Deleted') {
       void getFile(server, workspaceId, node.path)
         .then(file => {
@@ -225,7 +226,7 @@ export function GitChangesPanel({
       setDiff(loaded);
     } catch (cause) {
       if (!diffGate.isCurrent(ticket)) return;
-      setDiff({ path: node.path, status: 'Modified', isBinary: false, diff: cause instanceof Error ? cause.message : 'Could not load the diff.' });
+      setDiffError(cause instanceof Error ? cause.message : 'Could not load the diff.');
     } finally {
       if (diffGate.isCurrent(ticket)) setDiffLoading(false);
     }
@@ -363,6 +364,7 @@ export function GitChangesPanel({
             mode="sheet"
             path={diffPath}
             diff={diff}
+            error={diffError}
             file={diffFile}
             loading={diffLoading}
             onClose={() => setCloseDiff(current => current + 1)}
@@ -379,6 +381,7 @@ export function GitChangesPanel({
         mode="page"
         path={diffPath}
         diff={diff}
+        error={diffError}
         file={diffFile}
         loading={diffLoading}
         onClose={() => setDiffPath(null)}

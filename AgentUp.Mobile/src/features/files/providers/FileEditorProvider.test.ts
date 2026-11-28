@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { caretLabel, editorStateLabel, fileNameOf, fileNotice, lineCount, lineNumbers, statusLabel } from './FileEditorProvider';
+import { caretLabel, createFileDraftStore, editorStateLabel, fileNameOf, fileNotice, lineCount, lineNumbers, statusLabel } from './FileEditorProvider';
 
 const content = { path: 'README.md', size: 4, version: 'v', status: null, isBinary: false, isTooLarge: false, content: 'x' };
 
@@ -37,4 +37,15 @@ test('the status and the file name come from the path the Server reports', () =>
   assert.equal(statusLabel(null), 'Unchanged');
   assert.equal(statusLabel({ ...content, status: 'Modified' }), 'Modified');
   assert.equal(fileNameOf('apps/storefront/ProductGrid.tsx'), 'ProductGrid.tsx');
+});
+
+test('an unsaved edit survives a remount for the same file version, and only for it', () => {
+  const store = createFileDraftStore();
+  const key = { server: 'https://a', workspaceId: 'main', path: 'README.md' };
+  store.keep(key, 'v1', 'edited');
+  assert.equal(store.read(key, 'v1'), 'edited');
+  assert.equal(store.read(key, 'v2'), null, 'the file changed on the Server since');
+  assert.equal(store.read({ ...key, server: 'https://b' }, 'v1'), null, 'another Server has its own main');
+  store.forget(key);
+  assert.equal(store.read(key, 'v1'), null);
 });

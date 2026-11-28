@@ -53,3 +53,33 @@ export function statusLabel(file: WorkspaceFileContent | null): string {
 export function fileNameOf(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
+
+/**
+ * Unsaved edits, kept outside the editor so a page that remounts - a phone sheet becoming a wide
+ * page, or the reverse - finds the text it was holding. A draft belongs to the file version it was
+ * opened at: once the file changes on the Server, the old draft no longer applies.
+ */
+export type FileDraftStore = {
+  read(key: FileDraftKey, version: string): string | null;
+  keep(key: FileDraftKey, version: string, text: string): void;
+  forget(key: FileDraftKey): void;
+};
+
+/** Which file a draft is for, on which Server: two Servers can both have a workspace `main`. */
+export type FileDraftKey = { server: string; workspaceId: string; path: string };
+
+export function createFileDraftStore(): FileDraftStore {
+  const drafts = new Map<string, { version: string; text: string }>();
+  const id = (key: FileDraftKey) => JSON.stringify([key.server, key.workspaceId, key.path]);
+  return {
+    read: (key, version) => {
+      const draft = drafts.get(id(key));
+      return draft && draft.version === version ? draft.text : null;
+    },
+    keep: (key, version, text) => { drafts.set(id(key), { version, text }); },
+    forget: key => { drafts.delete(id(key)); },
+  };
+}
+
+/** The drafts the client's editors share. */
+export const fileDrafts = createFileDraftStore();

@@ -55,6 +55,7 @@ import {
   agentSettingSave,
   applyMemberIfCurrent,
   memberSheetLayers,
+  memberMayClose,
   commandCenterScene,
   commandCenterServerLabel,
   memberKindChange,
@@ -105,7 +106,8 @@ function CommandCenterBinder() {
   // The task opened from the open repository, and requests for its sheet and the repository's to close.
   const [openTask, setOpenTask] = useState<string | null>(null);
   // The open task's conversation, by repository and number, read when the task opens.
-  const [taskComments, setTaskComments] = useState<Record<string, TaskComment[]>>({});
+  const [taskComments, setTaskComments] = useState<Record<string, TaskComment[] | 'failed'>>({});
+  const [commentsNonce, setCommentsNonce] = useState(0);
   const [closeTask, setCloseTask] = useState(0);
   const [closeRepo, setCloseRepo] = useState(0);
   const [repoNonce, setRepoNonce] = useState(0);
@@ -268,6 +270,7 @@ function CommandCenterBinder() {
     names: tasks.names,
     tasksTab,
     repository: openRepo ? `${openRepo.owner}/${openRepo.name}` : null,
+    repositoryId: openRepo ? repositoryId(openRepo) : null,
     repositories: source.repositories.map(repository => ({
       id: repositoryId(repository),
       name: `${repository.owner}/${repository.name}`,
@@ -349,10 +352,14 @@ function CommandCenterBinder() {
     let live = true;
     readTaskComments(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name, detailNumber)
       .then(thread => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: thread })); })
-      .catch(() => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: [] })); });
+      .catch(() => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: 'failed' })); });
     return () => { live = false; };
-  }, [activeServer, openRepo, detailNumber, commentsKey]);
+  }, [activeServer, openRepo, detailNumber, commentsKey, commentsNonce]);
   const comments = commentsKey ? taskComments[commentsKey] ?? null : null;
+  const retryComments = () => {
+    if (commentsKey) setTaskComments(current => { const next = { ...current }; delete next[commentsKey]; return next; });
+    setCommentsNonce(current => current + 1);
+  };
   // On a phone an open application or file is a sheet over the member page it was opened from.
   const layers = memberSheetLayers(section, phone);
   const memberModel = layers.inner ? commandCenterScene({ ...sceneInput, section: layers.base }) : model;
@@ -563,7 +570,7 @@ function CommandCenterBinder() {
     <WorkspaceHostProvider host={provide}>
       <View style={{ flex: 1 }}>
         {!phone && detail ? (
-          <TaskSheet detail={detail} comments={comments} mode="page" onClose={() => setOpenTask(null)} />
+          <TaskSheet detail={detail} comments={comments} mode="page" onClose={() => setOpenTask(null)} onRetry={retryComments} />
         ) : (
           <TeamScene
             scene={team.scene}
@@ -600,7 +607,7 @@ function CommandCenterBinder() {
                 closeRequest={closeTask}
                 onDismiss={() => true}
                 onClosed={() => setOpenTask(null)}>
-                <TaskSheet detail={detail} comments={comments} mode="sheet" onClose={() => setCloseTask(current => current + 1)} />
+                <TaskSheet detail={detail} comments={comments} mode="sheet" onClose={() => setCloseTask(current => current + 1)} onRetry={retryComments} />
               </PageSheet>
             ) : null}
           </PageSheet>
@@ -611,7 +618,10 @@ function CommandCenterBinder() {
             placement="screen"
             testID="member-sheet"
             closeRequest={closeMember}
-            onDismiss={() => true}
+            onDismiss={() => memberMayClose(layers.inner, {
+              leaveFile: () => setLeaveFile(current => current + 1),
+              closeInner: () => setCloseInner(current => current + 1),
+            })}
             onClosed={() => { setOpenAgent(null); setSection('overview'); }}>
             <Scene
               scene={memberModel.scene}

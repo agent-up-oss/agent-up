@@ -1,4 +1,4 @@
-import { repositoryLabel, type OfferedIssue, type QueuedTask, type TaskLabel, type TaskStage } from '../models/TaskQueue';
+import { repositoryLabel, type OfferedIssue, type QueuedTask, type TaskComment, type TaskLabel, type TaskStage } from '../models/TaskQueue';
 import type { TaskSourcePull } from '../models/TaskSource';
 
 /** What one repository holds for the phone's Tasks page, once its issues and pull requests are read. */
@@ -22,16 +22,19 @@ export function repositoryCounts(input: {
   working: QueuedTask[];
   work: RepositoryWork | undefined;
 }): RepositoryCounts {
-  const active = input.working.filter(task => repositoryLabel(task) === input.repository).length;
-  const queued = input.queue.filter(task => repositoryLabel(task) === input.repository).length;
-  if (!input.work) return { issues: `${active}/${queued}/${UNKNOWN_COUNT}`, dev: UNKNOWN_COUNT, pm: UNKNOWN_COUNT };
+  const active = input.working.filter(task => repositoryLabel(task) === input.repository);
+  const queued = input.queue.filter(task => repositoryLabel(task) === input.repository);
+  if (!input.work) return { issues: `${active.length}/${queued.length}/${UNKNOWN_COUNT}`, dev: UNKNOWN_COUNT, pm: UNKNOWN_COUNT };
+  // An issue someone already picked stays open on the host; it counts as active or queued, not open.
+  const picked = new Set([...active, ...queued].map(task => task.number));
+  const open = input.work.issues.filter(issue => !picked.has(issue.number)).length;
   const review = (kind: string) => {
     const standings = input.work!.pulls.flatMap(pull => pull.reviews.filter(item => item.kind === kind).map(item => item.standing));
     const reviewing = standings.filter(standing => standing === 'reviewing').length;
     const required = standings.filter(standing => standing === 'reviewing' || standing === 'waiting').length;
     return `${reviewing}/${required}`;
   };
-  return { issues: `${active}/${queued}/${input.work.issues.length}`, dev: review('devReviewer'), pm: review('pmReviewer') };
+  return { issues: `${active.length}/${queued.length}/${open}`, dev: review('devReviewer'), pm: review('pmReviewer') };
 }
 
 /** One task opened to read: what it is, where it stands, and its description as markdown. */
@@ -73,7 +76,8 @@ export function taskDetail(rowId: string, input: {
 }): TaskDetail | null {
   const issues = input.work?.issues ?? [];
   const pulls = input.work?.pulls ?? [];
-  const task = [...input.working, ...input.queue].find(item => item.id === rowId);
+  // Tasks from every repository share the board, and ids are only unique within one.
+  const task = [...input.working, ...input.queue].find(item => item.id === rowId && repositoryLabel(item) === input.repository);
   if (task) {
     const holder = task.heldByWorkspaceId ? input.names.get(task.heldByWorkspaceId) ?? task.heldByWorkspaceId : null;
     const stage = stageLabel[task.stage ?? (task.heldByWorkspaceId ? 'implementing' : 'queued')];
@@ -157,6 +161,20 @@ export function commentAge(createdAt: string, now: Date): string {
   if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)}d`;
   const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][at.getUTCMonth()];
   return at.getUTCFullYear() === now.getUTCFullYear() ? `${month} ${at.getUTCDate()}` : `${month} ${at.getUTCDate()}, ${at.getUTCFullYear()}`;
+}
+
+/** A conversation as read so far: the comments, a read that failed, or null while it is still out. */
+export type CommentRead = TaskComment[] | 'failed' | null;
+
+/**
+ * What the task sheet shows of a conversation. A failed read is not an empty conversation: the
+ * count the host reported stays, and the sheet offers Retry instead of hiding the section.
+ */
+export function conversationView(read: CommentRead, known: number) {
+  const comments = Array.isArray(read) ? read : [];
+  const count = Array.isArray(read) ? read.length : known;
+  const failed = read === 'failed';
+  return { comments, count, failed, shown: count > 0 || read === null || failed };
 }
 
 function descriptionOf(body: string | null | undefined): string {

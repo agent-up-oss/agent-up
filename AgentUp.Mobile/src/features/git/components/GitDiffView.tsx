@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { agentUpTheme, auBox, auText } from '@agent-up/design-system/native';
 import { detectLanguage, tokenizeLine } from '@agent-up/design-system/syntax';
 import { SheetDockMark } from '@/features/shell/components/SheetLayer';
@@ -10,6 +10,7 @@ import {
   diffFileLabel,
   diffLineNumber,
   diffMessage,
+  diffRows,
   diffSegments,
   paintedPieces,
   parseUnifiedDiff,
@@ -31,9 +32,13 @@ const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-
  * In a sheet the head is the grabber over the file bar and closes it; in a page the file bar leads
  * with a back chevron.
  */
-export function GitDiffView({ path, diff, file, loading, mode, onClose }: {
+export function GitDiffView({ path, diff, error = null, status = null, file, loading, mode, onClose }: {
   path: string;
   diff: GitFileDiff | null;
+  /** Why the diff could not be read, kept apart from an empty or binary result. */
+  error?: string | null;
+  /** Where the change came from stands, such as a chat edit that failed, shown under the file. */
+  status?: { text: string; tone?: string } | null;
   file: string[] | null;
   loading: boolean;
   mode: 'sheet' | 'page';
@@ -41,9 +46,10 @@ export function GitDiffView({ path, diff, file, loading, mode, onClose }: {
 }) {
   const [reveal, setReveal] = useState<DiffReveal>({});
   const label = diffFileLabel(path);
-  const message = loading ? null : diffMessage(diff, path);
+  const message = loading ? null : diffMessage(diff, path, error);
   const parsed = useMemo(() => parseUnifiedDiff(message ? null : diff?.diff), [diff, message]);
   const segments = useMemo(() => diffSegments(parsed, file, reveal), [parsed, file, reveal]);
+  const rows = useMemo(() => diffRows(segments), [segments]);
   const language = useMemo(() => detectLanguage(path), [path]);
 
   const open = (fold: DiffFold, direction: 'down' | 'up' | 'all') => setReveal(current => revealMore(current, fold, direction));
@@ -74,20 +80,30 @@ export function GitDiffView({ path, diff, file, loading, mode, onClose }: {
         {parsed.added > 0 ? <Text style={styles.countAdded}>+{parsed.added}</Text> : null}
         {parsed.deleted > 0 ? <Text style={styles.countDeleted}>−{parsed.deleted}</Text> : null}
       </View>
+      {status ? (
+        <Text testID="git-diff-view-status" style={status.tone === 'failed' ? styles.statusFailed : status.tone === 'running' ? styles.statusRunning : styles.status}>
+          {status.text}
+        </Text>
+      ) : null}
       <SheetDockMark />
 
       {loading ? <ActivityIndicator color={agentUpTheme.colors.accentSoft} style={styles.loading} /> : null}
       {message ? <Text style={styles.note}>{message}</Text> : null}
       {!loading && !message ? (
-        <ScrollView
+        // Windowed: a run of thousands of lines mounts only the rows near the screen.
+        <FlatList
           testID="git-diff-view-lines"
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
->
-          {segments.map(segment => segment.kind === 'fold'
-            ? <Fold key={segment.fold.id} fold={segment.fold} onOpen={direction => open(segment.fold, direction)} />
-            : <Block key={`block-${diffLineNumber(segment.lines[0])}-${segment.lines[0].kind}`} lines={segment.lines} language={language} />)}
-        </ScrollView>
+          data={rows}
+          keyExtractor={row => row.key}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={7}
+          renderItem={({ item }) => item.segment.kind === 'fold'
+            ? <Fold fold={item.segment.fold} onOpen={direction => open((item.segment as { fold: DiffFold }).fold, direction)} />
+            : <Block lines={item.segment.lines} language={language} />}
+        />
       ) : null}
     </View>
   );
@@ -170,6 +186,9 @@ const styles = StyleSheet.create({
   names: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   name: { ...auText('diffName'), flexShrink: 0, maxWidth: '70%' },
   folder: { ...auText('diffFolder'), flex: 1, minWidth: 0 },
+  status: { ...auText('sheetStatus'), paddingHorizontal: 16, paddingBottom: 8 },
+  statusFailed: { ...auText('sheetStatusFailed'), paddingHorizontal: 16, paddingBottom: 8 },
+  statusRunning: { ...auText('sheetStatusRunning'), paddingHorizontal: 16, paddingBottom: 8 },
   countAdded: { ...auText('diffCountAdded'), fontFamily: MONO },
   countDeleted: { ...auText('diffCountDeleted'), fontFamily: MONO },
   loading: { marginVertical: 32 },

@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   BackHandler,
   PanResponder,
   Platform,
   StyleSheet,
   View,
+  findNodeHandle,
   type ViewInstance,
   useWindowDimensions,
 } from 'react-native';
@@ -69,14 +71,24 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
   live.current.topInset = topInset;
 
   const measure = () => sheet.current?.measureInWindow((_x, y) => { live.current.top = y; });
+  const focusSheet = () => {
+    const node = sheet.current ? findNodeHandle(sheet.current) : null;
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  };
 
   const settle = (target: 'open' | 'closed', velocity = 0) => {
-    if (target === 'closed') live.current.closing = true;
+    // A release that settles open after a dismissal started must clear it, or the sheet would
+    // refuse every later drag and back press.
+    live.current.closing = target === 'closed';
     Animated.spring(offset, { ...spring, toValue: target === 'open' ? 0 : live.current.height, velocity })
       .start(({ finished }) => {
         if (!finished) return;
         if (target === 'closed') live.current.onClosed();
-        else measure();
+        else {
+          measure();
+          // A full-screen sheet takes screen-reader focus once it is open.
+          if (placement === 'screen') focusSheet();
+        }
       });
   };
   const dismiss = (velocity = 0) => {
@@ -154,6 +166,10 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
         ref={sheet}
         testID={testID}
         onLayout={measure}
+        // A full-screen sheet covers the page behind it for assistive technology too; a docked one
+        // leaves the head above it usable, so it is not modal.
+        accessibilityViewIsModal={placement === 'screen'}
+        aria-modal={placement === 'screen' ? true : undefined}
         style={[
           styles.sheet,
           placement === 'docked' ? styles.docked : null,
@@ -173,7 +189,9 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
   useLayoutEffect(() => {
     if (portal && drawn) parent.mount(key, drawn);
   });
-  useEffect(() => {
+  // A layout effect, so when the layer hands out a new handle the old registration is removed
+  // before the mount above registers the sheet again in the same commit.
+  useLayoutEffect(() => {
     if (!portal) return;
     return () => parent.unmount(key);
   }, [portal, parent, key]);

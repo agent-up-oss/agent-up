@@ -59,8 +59,9 @@ export type TaskSourcePull = {
  */
 export function memberInitials(name: string): string {
   const parts = String(name ?? '').split(/[\s\-_]+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return (parts[0]?.[0] ?? '').toUpperCase();
+  // The first code point, not the first UTF-16 unit, so a name outside the BMP keeps its letter.
+  const first = (part: string | undefined) => (part ? Array.from(part)[0]! : '').toUpperCase();
+  return parts.length >= 2 ? first(parts[0]) + first(parts[1]) : first(parts[0]);
 }
 
 /** The id a repository row carries, so opening it names the host and the repository. */

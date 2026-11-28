@@ -57,6 +57,8 @@ export type CommandCenterSceneInput = {
   tasksTab?: TasksTab;
   /** The repository the Tasks page has opened. Empty shows the repository list. */
   repository?: string | null;
+  /** The open repository's host-qualified id; `repository` is only its owner/name label. */
+  repositoryId?: string | null;
   repositories?: { id: string; name: string; host: string; members?: { id: string; name: string; initials: string }[] }[];
   /** Each repository card's counts, by repository id: Issues active/queued/open, reviews active/required. */
   repoCounts?: Record<string, { issues: string; dev: string; pm: string }>;
@@ -158,6 +160,20 @@ export function memberSheetLayers(section: CommandCenterSection, phone: boolean)
   return { base: section, inner: null };
 }
 
+/**
+ * Whether a drag on the member's head may close the member. While an application or file is open
+ * over it, the open sheet goes first: a file through its leave confirmation, so an unsaved edit is
+ * never dropped with the member, and an application by closing it.
+ */
+export function memberMayClose(
+  inner: 'application' | 'file' | null,
+  close: { leaveFile: () => void; closeInner: () => void },
+): boolean {
+  if (inner === 'file') { close.leaveFile(); return false; }
+  if (inner === 'application') { close.closeInner(); return false; }
+  return true;
+}
+
 export function commandCenterSceneId(input: Pick<CommandCenterSceneInput, 'nav' | 'section' | 'agentOpen' | 'repository'>): string {
   // An open repository is a scene of its own: a sheet over the Tasks page on a phone, a page wider.
   if (!input.agentOpen && input.nav === 1 && input.repository) return 'mobile-repo';
@@ -183,7 +199,8 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
     branch: input.openBranch ? input.openBranch : 'not on a git branch',
     'file-name': input.openFile ? input.openFile.slice(input.openFile.lastIndexOf('/') + 1) : '',
     repository: input.repository ?? '',
-    repoHost: (input.repositories ?? []).find(repository => repository.name === (input.repository ?? ''))?.host ?? '',
+    // Two hosts can both list owner/name, so the open repository is found by its host-qualified id.
+    repoHost: (input.repositories ?? []).find(repository => repository.id === input.repositoryId)?.host ?? '',
     forgeDetail: input.forgeDetail ?? '',
     forgeEndpoint: input.forgeEndpoint ?? '',
     agentEndpoint: input.agentEndpoint ?? '',

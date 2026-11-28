@@ -17,6 +17,7 @@ import {
   fileNameOf,
   fileNotice,
   lineCount,
+  fileDrafts,
   lineNumbers,
   statusLabel,
 } from '../providers/FileEditorProvider';
@@ -62,6 +63,7 @@ export function FileEditorScreen({
   const ticket = useRef(0);
   const seenLeave = useRef(leaveRequest);
 
+  const draftKey = useMemo(() => ({ server: server?.url ?? '', workspaceId, path }), [server?.url, workspaceId, path]);
   const hasContent = file?.content != null;
   const dirty = hasContent && text !== original;
   const editable = hasContent && canWrite;
@@ -101,7 +103,9 @@ export function FileEditorScreen({
       if (current !== ticket.current) return;
       setMissing(read === null);
       setFile(read);
-      setText(read?.content ?? '');
+      // An edit that was open when this page last mounted comes back, if the file is unchanged.
+      const kept = read ? fileDrafts.read(draftKey, read.version) : null;
+      setText(kept ?? read?.content ?? '');
       setOriginal(read?.content ?? '');
       setCaret(0);
     } catch (cause) {
@@ -109,7 +113,14 @@ export function FileEditorScreen({
     } finally {
       if (current === ticket.current) setLoading(false);
     }
-  }, [server, workspaceId, path, fail]);
+  }, [server, workspaceId, path, fail, draftKey]);
+
+  // The unsaved text lives outside this page too, so a remount does not drop it.
+  useEffect(() => {
+    if (!file) return;
+    if (text !== original) fileDrafts.keep(draftKey, file.version, text);
+    else fileDrafts.forget(draftKey);
+  }, [file, text, original, draftKey]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -186,7 +197,7 @@ export function FileEditorScreen({
               style={[styles.action, auBox('button', 'buttonSecondary', 'buttonCompact', 'quiet')]}>
               <Text style={auText('button', 'buttonSecondary', 'buttonCompact')}>Keep editing</Text>
             </Pressable>
-            <Pressable testID="file-editor-discard" accessibilityRole="button" onPress={() => host.back(FILES)}
+            <Pressable testID="file-editor-discard" accessibilityRole="button" onPress={() => { fileDrafts.forget(draftKey); host.back(FILES); }}
               style={[styles.action, auBox('button', 'buttonDanger', 'buttonCompact')]}>
               <Text style={auText('button', 'buttonCompact')}>Discard</Text>
             </Pressable>
