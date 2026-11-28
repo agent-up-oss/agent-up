@@ -12558,7 +12558,23 @@
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
         "url": "https://github.com/example/repository/issues/57",
-        "assigneeLogin": "bob"
+        "assigneeLogin": "bob",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "frontend",
+            "color": "1d76db"
+          },
+          {
+            "name": "cart",
+            "color": "fbca04"
+          }
+        ],
+        "author": "lucy",
+        "comments": 3
       },
       {
         "id": "I-58",
@@ -12567,7 +12583,19 @@
         "body": "## Search ignores a trailing space\n\nReported from the storefront. **Search ignores a trailing space** shows up on the shop floor and in the orders API.\n\n### Steps\n\n1. Open the storefront.\n2. Add a Harbor Mug to the cart.\n3. Watch the cart badge and the order total.\n\n### Expected\n\nThe badge and the total match the cart, and `GET /orders` reports the same count.\n\n- [ ] Fix the cause\n- [ ] Cover it with a test\n",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
-        "url": "https://github.com/example/repository/issues/58"
+        "url": "https://github.com/example/repository/issues/58",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "search",
+            "color": "5319e7"
+          }
+        ],
+        "author": "mia",
+        "comments": 1
       },
       {
         "id": "I-61",
@@ -12576,7 +12604,23 @@
         "body": "## Order confirmation email omits tax\n\nReported from the storefront. **Order confirmation email omits tax** shows up on the shop floor and in the orders API.\n\n### Steps\n\n1. Open the storefront.\n2. Add a Harbor Mug to the cart.\n3. Watch the cart badge and the order total.\n\n### Expected\n\nThe badge and the total match the cart, and `GET /orders` reports the same count.\n\n- [ ] Fix the cause\n- [ ] Cover it with a test\n",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
-        "url": "https://github.com/example/repository/issues/61"
+        "url": "https://github.com/example/repository/issues/61",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "email",
+            "color": "0e8a16"
+          },
+          {
+            "name": "tax",
+            "color": "c5def5"
+          }
+        ],
+        "author": "hector",
+        "comments": 0
       },
       {
         "id": "I-44",
@@ -12585,7 +12629,19 @@
         "body": "The featured rail empties when a promo ends. Refill it from the catalogue.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:00:00Z",
-        "url": "https://github.com/example/repository/issues/44"
+        "url": "https://github.com/example/repository/issues/44",
+        "labels": [
+          {
+            "name": "feature",
+            "color": "a2eeef"
+          },
+          {
+            "name": "catalog",
+            "color": "bfd4f2"
+          }
+        ],
+        "author": "lucy",
+        "comments": 1
       },
       {
         "id": "I-51",
@@ -12594,7 +12650,19 @@
         "body": "Several in-page anchors scroll to the wrong heading.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:04:00Z",
-        "url": "https://github.com/example/repository/issues/51"
+        "url": "https://github.com/example/repository/issues/51",
+        "labels": [
+          {
+            "name": "docs",
+            "color": "0075ca"
+          },
+          {
+            "name": "good first issue",
+            "color": "7057ff"
+          }
+        ],
+        "author": "frank",
+        "comments": 0
       },
       {
         "id": "I-48",
@@ -12603,7 +12671,23 @@
         "body": "Applying a promo code then switching to express checkout loses it.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:07:00Z",
-        "url": "https://github.com/example/repository/issues/48"
+        "url": "https://github.com/example/repository/issues/48",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "checkout",
+            "color": "fbca04"
+          },
+          {
+            "name": "priority: high",
+            "color": "b60205"
+          }
+        ],
+        "author": "mia",
+        "comments": 2
       }
     ],
     "lucy": [
@@ -12615,7 +12699,23 @@
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
         "url": "https://github.com/example/repository/issues/57",
-        "assigneeLogin": "bob"
+        "assigneeLogin": "bob",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "frontend",
+            "color": "1d76db"
+          },
+          {
+            "name": "cart",
+            "color": "fbca04"
+          }
+        ],
+        "author": "lucy",
+        "comments": 3
       },
       {
         "id": "I-58",
@@ -12624,7 +12724,19 @@
         "body": "## Search ignores a trailing space\n\nReported from the storefront. **Search ignores a trailing space** shows up on the shop floor and in the orders API.\n\n### Steps\n\n1. Open the storefront.\n2. Add a Harbor Mug to the cart.\n3. Watch the cart badge and the order total.\n\n### Expected\n\nThe badge and the total match the cart, and `GET /orders` reports the same count.\n\n- [ ] Fix the cause\n- [ ] Cover it with a test\n",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
-        "url": "https://github.com/example/repository/issues/58"
+        "url": "https://github.com/example/repository/issues/58",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "search",
+            "color": "5319e7"
+          }
+        ],
+        "author": "mia",
+        "comments": 1
       },
       {
         "id": "I-61",
@@ -12633,7 +12745,23 @@
         "body": "## Order confirmation email omits tax\n\nReported from the storefront. **Order confirmation email omits tax** shows up on the shop floor and in the orders API.\n\n### Steps\n\n1. Open the storefront.\n2. Add a Harbor Mug to the cart.\n3. Watch the cart badge and the order total.\n\n### Expected\n\nThe badge and the total match the cart, and `GET /orders` reports the same count.\n\n- [ ] Fix the cause\n- [ ] Cover it with a test\n",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
-        "url": "https://github.com/example/repository/issues/61"
+        "url": "https://github.com/example/repository/issues/61",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "email",
+            "color": "0e8a16"
+          },
+          {
+            "name": "tax",
+            "color": "c5def5"
+          }
+        ],
+        "author": "hector",
+        "comments": 0
       },
       {
         "id": "I-44",
@@ -12642,7 +12770,19 @@
         "body": "The featured rail empties when a promo ends. Refill it from the catalogue.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:00:00Z",
-        "url": "https://github.com/example/repository/issues/44"
+        "url": "https://github.com/example/repository/issues/44",
+        "labels": [
+          {
+            "name": "feature",
+            "color": "a2eeef"
+          },
+          {
+            "name": "catalog",
+            "color": "bfd4f2"
+          }
+        ],
+        "author": "lucy",
+        "comments": 1
       },
       {
         "id": "I-51",
@@ -12651,7 +12791,19 @@
         "body": "Several in-page anchors scroll to the wrong heading.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:04:00Z",
-        "url": "https://github.com/example/repository/issues/51"
+        "url": "https://github.com/example/repository/issues/51",
+        "labels": [
+          {
+            "name": "docs",
+            "color": "0075ca"
+          },
+          {
+            "name": "good first issue",
+            "color": "7057ff"
+          }
+        ],
+        "author": "frank",
+        "comments": 0
       },
       {
         "id": "I-48",
@@ -12660,7 +12812,23 @@
         "body": "Applying a promo code then switching to express checkout loses it.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:07:00Z",
-        "url": "https://github.com/example/repository/issues/48"
+        "url": "https://github.com/example/repository/issues/48",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "checkout",
+            "color": "fbca04"
+          },
+          {
+            "name": "priority: high",
+            "color": "b60205"
+          }
+        ],
+        "author": "mia",
+        "comments": 2
       }
     ],
     "hector": [
@@ -12672,7 +12840,23 @@
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
         "url": "https://github.com/example/repository/issues/57",
-        "assigneeLogin": "bob"
+        "assigneeLogin": "bob",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "frontend",
+            "color": "1d76db"
+          },
+          {
+            "name": "cart",
+            "color": "fbca04"
+          }
+        ],
+        "author": "lucy",
+        "comments": 3
       },
       {
         "id": "I-58",
@@ -12681,7 +12865,19 @@
         "body": "## Search ignores a trailing space\n\nReported from the storefront. **Search ignores a trailing space** shows up on the shop floor and in the orders API.\n\n### Steps\n\n1. Open the storefront.\n2. Add a Harbor Mug to the cart.\n3. Watch the cart badge and the order total.\n\n### Expected\n\nThe badge and the total match the cart, and `GET /orders` reports the same count.\n\n- [ ] Fix the cause\n- [ ] Cover it with a test\n",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
-        "url": "https://github.com/example/repository/issues/58"
+        "url": "https://github.com/example/repository/issues/58",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "search",
+            "color": "5319e7"
+          }
+        ],
+        "author": "mia",
+        "comments": 1
       },
       {
         "id": "I-61",
@@ -12690,7 +12886,23 @@
         "body": "## Order confirmation email omits tax\n\nReported from the storefront. **Order confirmation email omits tax** shows up on the shop floor and in the orders API.\n\n### Steps\n\n1. Open the storefront.\n2. Add a Harbor Mug to the cart.\n3. Watch the cart badge and the order total.\n\n### Expected\n\nThe badge and the total match the cart, and `GET /orders` reports the same count.\n\n- [ ] Fix the cause\n- [ ] Cover it with a test\n",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T08:00:00Z",
-        "url": "https://github.com/example/repository/issues/61"
+        "url": "https://github.com/example/repository/issues/61",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "email",
+            "color": "0e8a16"
+          },
+          {
+            "name": "tax",
+            "color": "c5def5"
+          }
+        ],
+        "author": "hector",
+        "comments": 0
       },
       {
         "id": "I-44",
@@ -12699,7 +12911,19 @@
         "body": "The featured rail empties when a promo ends. Refill it from the catalogue.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:00:00Z",
-        "url": "https://github.com/example/repository/issues/44"
+        "url": "https://github.com/example/repository/issues/44",
+        "labels": [
+          {
+            "name": "feature",
+            "color": "a2eeef"
+          },
+          {
+            "name": "catalog",
+            "color": "bfd4f2"
+          }
+        ],
+        "author": "lucy",
+        "comments": 1
       },
       {
         "id": "I-51",
@@ -12708,7 +12932,19 @@
         "body": "Several in-page anchors scroll to the wrong heading.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:04:00Z",
-        "url": "https://github.com/example/repository/issues/51"
+        "url": "https://github.com/example/repository/issues/51",
+        "labels": [
+          {
+            "name": "docs",
+            "color": "0075ca"
+          },
+          {
+            "name": "good first issue",
+            "color": "7057ff"
+          }
+        ],
+        "author": "frank",
+        "comments": 0
       },
       {
         "id": "I-48",
@@ -12717,7 +12953,23 @@
         "body": "Applying a promo code then switching to express checkout loses it.",
         "createdAt": "2026-03-01T08:00:00Z",
         "updatedAt": "2026-03-02T09:07:00Z",
-        "url": "https://github.com/example/repository/issues/48"
+        "url": "https://github.com/example/repository/issues/48",
+        "labels": [
+          {
+            "name": "bug",
+            "color": "d73a4a"
+          },
+          {
+            "name": "checkout",
+            "color": "fbca04"
+          },
+          {
+            "name": "priority: high",
+            "color": "b60205"
+          }
+        ],
+        "author": "mia",
+        "comments": 2
       }
     ]
   },
@@ -12830,5 +13082,80 @@
       "mimeType": "image/png",
       "base64": "iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAIAAABqhmJGAAABp0lEQVR42u3dUQkAIBBEwcsgYhvbGdMwgoaQhYFJsPC+t1ofQKgyAQgYEDAgYBAwIGBAwICAQcCAgAEBg4ABAQMCBgQMAgYEDAgYEDAIGBAwIGAQMCBgQMCAgEHAgIABAQM34LkXEErAIGBAwICAQcCAgAEBAwIGAQMCBgQMAgYEDAgYEDAIGBAwIGBAwCBgQMCAgEHAgIABAQMCBgEDAgYEDLyAHTSCf2BAwICAQcCAgAEBAwIGAQMCBgQMAgYEDAgYEDAIGBAwIGBAwCBgQMCAgEHAgIABAQMCBgEDAgYEDAgY0gN20Aj+gQEBAwIGAQMCBgQMCBgEDAgYEDAIGBAwIGBAwCBgQMCAgAEBg4ABAQMCBgEDAgYEDAgYBAwIGBAwIGBID9hBI/gHBgQMCBgEDAgYEDAgYBAwIGBAwCBgQMCAgAEBg4ABAQMCBgQMAgYEDAgYBAwIGBAwIGAQMCBgQMCAgEHAgIABAYOAAQEDAgYEDAIGBAwIGARsBRAwIGBAwCBgQMCAgAEBg4ABAQMCBgEDAgYEDAgYBAwIGBAwIGAQMPDVAegeMCXag64RAAAAAElFTkSuQmCC"
     }
+  },
+  "issueComments": {
+    "57": [
+      {
+        "id": "C-57-1",
+        "author": "mia",
+        "body": "Reproduced on the storefront: adding two mugs quickly leaves the badge at **1** until the page reloads.",
+        "createdAt": "2026-03-01T09:12:00Z",
+        "url": "https://github.com/example/repository/issues/57#issuecomment-1"
+      },
+      {
+        "id": "C-57-2",
+        "author": "bob",
+        "body": "Looks like the badge reads the cart before the `POST /cart` response lands. I'll make it follow the response instead of the optimistic count.",
+        "createdAt": "2026-03-01T10:40:00Z",
+        "url": "https://github.com/example/repository/issues/57#issuecomment-2"
+      },
+      {
+        "id": "C-57-3",
+        "author": "lucy",
+        "body": "Please also check the order total in the mini cart, it lags the same way.",
+        "createdAt": "2026-03-02T08:05:00Z",
+        "url": "https://github.com/example/repository/issues/57#issuecomment-3"
+      }
+    ],
+    "58": [
+      {
+        "id": "C-58-1",
+        "author": "hector",
+        "body": "`trim()` on the query before it reaches `/search` should be enough. Covered by `SearchQueryTests`?",
+        "createdAt": "2026-03-03T11:00:00Z",
+        "url": "https://github.com/example/repository/issues/58#issuecomment-1"
+      }
+    ],
+    "48": [
+      {
+        "id": "C-48-1",
+        "author": "mia",
+        "body": "Happens only with **Express checkout**; the regular flow keeps the code.",
+        "createdAt": "2026-02-27T14:20:00Z",
+        "url": "https://github.com/example/repository/issues/48#issuecomment-1"
+      },
+      {
+        "id": "C-48-2",
+        "author": "frank",
+        "body": "The express button posts the cart without `promoCode`. Screenshot of the request in the audit trail.",
+        "createdAt": "2026-02-27T16:02:00Z",
+        "url": "https://github.com/example/repository/issues/48#issuecomment-2"
+      }
+    ],
+    "44": [
+      {
+        "id": "C-44-1",
+        "author": "lucy",
+        "body": "Featured products should come back above the fold once restocked:\n\n- Harbor Mug\n- Dock Tote",
+        "createdAt": "2026-02-25T09:00:00Z",
+        "url": "https://github.com/example/repository/issues/44#issuecomment-1"
+      }
+    ],
+    "42": [
+      {
+        "id": "C-42-1",
+        "author": "hector",
+        "body": "Two lines reads well. Can the price keep its baseline when the name wraps?",
+        "createdAt": "2026-03-02T12:30:00Z",
+        "url": "https://github.com/example/repository/issues/42#issuecomment-1"
+      },
+      {
+        "id": "C-42-2",
+        "author": "bob",
+        "body": "Done in the second commit.",
+        "createdAt": "2026-03-02T13:05:00Z",
+        "url": "https://github.com/example/repository/issues/42#issuecomment-2"
+      }
+    ]
   }
 }

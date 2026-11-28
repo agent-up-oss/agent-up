@@ -535,6 +535,11 @@ export class FakeBackendService {
       return json(this.anyForgeConnected && first ? this.openIssues(first) : []);
     }
 
+    if (method === 'GET' && rest.startsWith('/comments')) {
+      const number = new URLSearchParams(rest.slice(rest.indexOf('?') + 1)).get('number') ?? '';
+      return json(this.anyForgeConnected ? this.state.issueComments?.[number] ?? [] : []);
+    }
+
     if (method === 'GET' && rest.startsWith('/pulls')) {
       return json(this.anyForgeConnected ? [{
         id: '42',
@@ -542,6 +547,9 @@ export class FakeBackendService {
         title: 'Product cards cut off long names',
         url: 'https://example.test/42',
         body: 'Long product names ran past the card edge on narrow screens.\n\n- Clamp the name to two lines\n- Keep the price on its own line\n\nCloses #57.',
+        labels: [{ name: 'frontend', color: '1d76db' }, { name: 'ui', color: '0e8a16' }],
+        author: 'bob',
+        comments: this.state.issueComments?.['42']?.length ?? 0,
         reviews: [{ kind: 'devReviewer', standing: 'reviewing', login: 'hector', verdict: null }],
       }] : []);
     }
@@ -1606,8 +1614,7 @@ function looksLikeHostUrl(endpoint: string): boolean {
 function initialsOf(name: string): string {
   const parts = String(name ?? '').split(/[\s\-_]+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  const trimmed = String(name ?? '');
-  return (trimmed.length >= 2 ? trimmed.slice(0, 2) : trimmed).toUpperCase();
+  return (parts[0]?.[0] ?? '').toUpperCase();
 }
 
 type ValidationFlowRecord = {

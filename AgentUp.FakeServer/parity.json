@@ -456,6 +456,22 @@
       }
     },
     {
+      "route": "GET /api/task-source/comments",
+      "query": {
+        "moduleId": "moduleId",
+        "owner": "owner",
+        "repository": "repository",
+        "number": "1"
+      },
+      "demo": {
+        "status": 200
+      },
+      "server": {
+        "status": 200,
+        "body": "array"
+      }
+    },
+    {
       "route": "GET /api/task-source/issues",
       "query": {
         "moduleId": "moduleId",

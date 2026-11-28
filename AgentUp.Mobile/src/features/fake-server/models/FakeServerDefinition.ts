@@ -32,6 +32,8 @@ export type FakeServerDefinition = {
   taskQueue?: FakeQueuedTask[];
   /** The open issues each workspace's repository offers, per workspace. */
   issues?: Record<string, FakeOfferedIssue[]>;
+  /** The conversation on each issue and pull request of the Demo repository, by number. */
+  issueComments?: Record<string, FakeComment[]>;
   /** The product decisions the agents have recorded, for the Train tab to judge. */
   productDecisions?: FakeProductDecision[];
   /** The pictures behind those decisions, by evidence id. */
@@ -87,7 +89,16 @@ export type FakeOfferedIssue = {
   updatedAt: string;
   url: string;
   assigneeLogin?: string | null;
+  labels?: FakeLabel[];
+  author?: string | null;
+  comments?: number;
 };
+
+/** A label on an issue or pull request, with the host's hex colour without the hash. */
+export type FakeLabel = { name: string; color: string | null };
+
+/** One conversation comment on an issue or pull request. */
+export type FakeComment = { id: string; author: string; body: string; createdAt: string; url: string };
 
 export function cloneDefinition(definition: FakeServerDefinition): FakeServerDefinition {
   return structuredClone(definition);

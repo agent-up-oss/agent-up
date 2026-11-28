@@ -149,7 +149,7 @@ public sealed class FakeBackendService
         if (path.StartsWith("/api/tasks/", StringComparison.Ordinal))
             return TaskMutation(method, path["/api/tasks/".Length..], request.Body);
         if (path.StartsWith("/api/task-source", StringComparison.Ordinal))
-            return TaskSourceRoute(method, path["/api/task-source".Length..], request.Body);
+            return TaskSourceRoute(method, path["/api/task-source".Length..], request.Body, request.Query);
         if (path.StartsWith("/api/training", StringComparison.Ordinal))
             return TrainingRoute(method, path["/api/training".Length..], request);
         if (method == "GET" && path.StartsWith("/apps/", StringComparison.Ordinal))
@@ -1284,7 +1284,7 @@ public sealed class FakeBackendService
     /// the Tasks page can list the example repository without asking for one. A token that cannot
     /// read pull requests is refused, as is a save without a host URL.
     /// </summary>
-    private FakeBackendResponseDto TaskSourceRoute(string method, string rest, string? body)
+    private FakeBackendResponseDto TaskSourceRoute(string method, string rest, string? body, string query)
     {
         lock (_gate)
         {
@@ -1333,6 +1333,9 @@ public sealed class FakeBackendService
                 var first = _state.Workspaces.OfType<JsonObject>().FirstOrDefault()?["id"]?.GetValue<string>();
                 return Json(AnyForgeConnected && first is not null ? OpenIssues(first) : new JsonArray());
             }
+
+            if (method == "GET" && rest.StartsWith("/comments", StringComparison.Ordinal))
+                return Json(Comments(QueryValue(query, "number")));
 
             if (method == "GET" && rest.StartsWith("/pulls", StringComparison.Ordinal))
                 return Json(Pulls());
@@ -1409,9 +1412,20 @@ public sealed class FakeBackendService
     private static string InitialsOf(string name)
     {
         var parts = name.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 2
-            ? $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}"
-            : name.Length >= 2 ? name[..2].ToUpperInvariant() : name.ToUpperInvariant();
+        return parts.Length switch
+        {
+            0 => "",
+            1 => char.ToUpperInvariant(parts[0][0]).ToString(),
+            _ => $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}",
+        };
+    }
+
+    /// <summary>The conversation on one issue or pull request of the Demo repository.</summary>
+    private JsonArray Comments(string? number)
+    {
+        if (!AnyForgeConnected || number is null || _state.IssueComments?[number] is not JsonArray thread)
+            return [];
+        return (JsonArray)thread.DeepClone();
     }
 
     private JsonArray Pulls()
@@ -1425,6 +1439,11 @@ public sealed class FakeBackendService
             ["title"] = "Product cards cut off long names",
             ["url"] = "https://example.test/42",
             ["body"] = "Long product names ran past the card edge on narrow screens.\n\n- Clamp the name to two lines\n- Keep the price on its own line\n\nCloses #57.",
+            ["labels"] = new JsonArray(
+                new JsonObject { ["name"] = "frontend", ["color"] = "1d76db" },
+                new JsonObject { ["name"] = "ui", ["color"] = "0e8a16" }),
+            ["author"] = "bob",
+            ["comments"] = _state.IssueComments?["42"]?.AsArray().Count ?? 0,
             ["reviews"] = new JsonArray(new JsonObject
             {
                 ["kind"] = "devReviewer",

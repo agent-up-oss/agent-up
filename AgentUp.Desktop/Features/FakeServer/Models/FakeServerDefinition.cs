@@ -61,6 +61,9 @@ public sealed class FakeServerDefinition
     /// <summary>The open issues each workspace's repository offers, per workspace.</summary>
     public JsonNode? Issues => Root["issues"];
 
+    /// <summary>The conversation on each issue and pull request of the Demo repository, by number.</summary>
+    public JsonNode? IssueComments => Root["issueComments"];
+
     public FakeServerDefinition Clone()
         => new(Root.DeepClone());
 

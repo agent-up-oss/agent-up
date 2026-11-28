@@ -638,7 +638,7 @@ test('the demo starts with Bob connected to GitHub and refuses a token without a
   const bob = source.identities.find((identity: { workspaceId: string }) => identity.workspaceId === 'bob');
   assert.equal(bob.connected, true);
   assert.equal(bob.moduleId, 'github');
-  assert.equal(bob.initials, 'BO');
+  assert.equal(bob.initials, 'B');
   assert.equal(bob.endpointUrl, 'https://github.com');
 
   const refused = service.handle({
@@ -838,4 +838,20 @@ test('the Demo task source carries issue and pull request descriptions for the t
   assert.ok(issues.length > 0);
   assert.ok(issues.every((issue: { body?: string }) => (issue.body ?? '').length > 0));
   assert.match(pulls[0].body, /^Long product names/);
+});
+
+test('the Demo task source labels its issues and pulls and serves each conversation by number', () => {
+  const service = backend();
+  const read = (query: string) => JSON.parse(service.handle({ method: 'GET', path: '/api/task-source/comments', query, body: null }).body!);
+  const issue = json(service, 'GET', '/api/task-source/issues').find((item: { number: number }) => item.number === 57);
+  const pull = json(service, 'GET', '/api/task-source/pulls')[0];
+  const thread = read('?moduleId=github&owner=example&repository=repository&number=57');
+  assert.ok(issue.labels.some((label: { name: string }) => label.name === 'bug'));
+  assert.equal(issue.comments, thread.length);
+  assert.deepEqual(thread.map((comment: { author: string }) => comment.author), ['mia', 'bob', 'lucy']);
+  assert.deepEqual([pull.author, pull.comments, pull.labels.length], ['bob', 2, 2]);
+  assert.deepEqual(read('?number=999'), []);
+  assert.deepEqual(read(''), []);
+  json(service, 'DELETE', '/api/task-source');
+  assert.deepEqual(read('?number=57'), []);
 });

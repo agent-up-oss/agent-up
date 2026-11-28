@@ -24,7 +24,7 @@ public sealed class FakeBackendTaskSourceTests
         {
             Assert.That(bob["connected"]!.GetValue<bool>(), Is.True);
             Assert.That(bob["moduleId"]!.GetValue<string>(), Is.EqualTo("github"));
-            Assert.That(bob["initials"]!.GetValue<string>(), Is.EqualTo("BO"));
+            Assert.That(bob["initials"]!.GetValue<string>(), Is.EqualTo("B"));
             Assert.That(bob["endpointUrl"]!.GetValue<string>(), Is.EqualTo("https://github.com"));
             Assert.That(identities.Single(identity => identity!["workspaceId"]!.GetValue<string>() == "frank")!["connected"]!.GetValue<bool>(), Is.False);
         });
@@ -41,7 +41,7 @@ public sealed class FakeBackendTaskSourceTests
         Assert.Multiple(() =>
         {
             Assert.That(repositories.Single()!["name"]!.GetValue<string>(), Is.EqualTo("repository"));
-            Assert.That(repositories.Single()!["members"]!.AsArray().Single()!["initials"]!.GetValue<string>(), Is.EqualTo("BO"));
+            Assert.That(repositories.Single()!["members"]!.AsArray().Single()!["initials"]!.GetValue<string>(), Is.EqualTo("B"));
             Assert.That(issues, Is.Not.Empty);
         });
     }
@@ -201,7 +201,43 @@ public sealed class FakeBackendTaskSourceTests
 
         var pull = Json(backend, Get("/api/task-source/pulls")).AsArray().Single()!;
 
-        Assert.That(pull["body"]!.GetValue<string>(), Does.StartWith("Long product names"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(pull["body"]!.GetValue<string>(), Does.StartWith("Long product names"));
+            Assert.That(pull["labels"]!.AsArray().Select(label => label!["name"]!.GetValue<string>()), Is.EqualTo(new[] { "frontend", "ui" }));
+            Assert.That(pull["comments"]!.GetValue<int>(), Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void AnIssueCarriesItsLabelsAndItsConversationIsReadByNumber()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        var issue = Json(backend, Get("/api/task-source/issues")).AsArray().First(item => item!["number"]!.GetValue<int>() == 57)!;
+        var thread = Json(backend, Get("/api/task-source/comments").WithQuery("?moduleId=github&owner=example&repository=repository&number=57")).AsArray();
+        var none = Json(backend, Get("/api/task-source/comments").WithQuery("?number=999")).AsArray();
+        var unnamed = Json(backend, Get("/api/task-source/comments")).AsArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issue["labels"]!.AsArray().Select(label => label!["name"]!.GetValue<string>()), Does.Contain("bug"));
+            Assert.That(issue["comments"]!.GetValue<int>(), Is.EqualTo(thread.Count));
+            Assert.That(thread.Select(comment => comment!["author"]!.GetValue<string>()), Is.EqualTo(new[] { "mia", "bob", "lucy" }));
+            Assert.That(none, Is.Empty);
+            Assert.That(unnamed, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void NoConversationIsReadWithoutAConnectedToken()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        Run(backend, Delete("/api/task-source"));
+
+        var thread = Json(backend, Get("/api/task-source/comments").WithQuery("?number=57")).AsArray();
+
+        Assert.That(thread, Is.Empty);
     }
 
     private static FakeBackendRequestDtoBuilder Get(string path) => new FakeBackendRequestDtoBuilder().Get(path);
