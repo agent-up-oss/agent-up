@@ -47,6 +47,12 @@ internal sealed class StubForgeCapability : IForgeCapability
 
     public Exception? ListPullRequestsFailure { get; init; }
 
+    public IReadOnlyList<ForgeComment> Comments { get; init; } = [];
+
+    public Exception? ListCommentsFailure { get; init; }
+
+    public int? LastCommentNumber { get; private set; }
+
     public Exception? UpdateRefFailure { get; init; }
 
     public ForgeProposal? Opened { get; init; }
@@ -104,6 +110,15 @@ internal sealed class StubForgeCapability : IForgeCapability
         return ListRepositoriesFailure is not null
             ? Task.FromException<IReadOnlyList<ForgeRepository>>(ListRepositoriesFailure)
             : Task.FromResult(Repositories);
+    }
+
+    public Task<IReadOnlyList<ForgeComment>> ListCommentsAsync(ForgeRequest request, int number, CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastCommentNumber = number;
+        return ListCommentsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeComment>>(ListCommentsFailure)
+            : Task.FromResult(Comments);
     }
 
     public Task<IReadOnlyList<ForgePullRequest>> ListPullRequestsAsync(ForgeRequest request, CancellationToken cancellationToken = default)

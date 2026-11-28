@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { usesSheet } from '@agent-up/chat/providers/SheetProvider';
 import { createNewUiScene } from '@agent-up/design-system/new-ui-scene';
 import { WorkspaceAgentChatScreen } from '@/features/agents/components/WorkspaceAgentChatScreen';
 import { ApplicationSpaceScreen } from '@/features/applications/components/ApplicationSpaceScreen';
@@ -7,7 +8,9 @@ import { FileEditorScreen } from '@/features/files/components/FileEditorScreen';
 import { FilesScreen } from '@/features/files/components/FilesScreen';
 import { GitOverviewScreen } from '@/features/git/components/GitOverviewScreen';
 import { useServers } from '@/features/servers/controllers/ServersContext';
+import { PageSheet } from '@/features/shell/components/PageSheet';
 import { useReadingFrame } from '@/features/shell/components/ReadingFrame';
+import { SheetDockMark } from '@/features/shell/components/SheetLayer';
 import { AppShellProvider } from '@/features/shell/controllers/AppShellContext';
 import { WorkspaceDashboardScreen } from '@/features/workspaces/components/WorkspaceDashboardScreen';
 import { WorkspaceHostProvider, type WorkspaceHost, type WorkspacePlace } from '@/features/workspaces/controllers/WorkspaceHostContext';
@@ -23,14 +26,18 @@ import {
   listCapabilityModules,
   updateCapabilitySettings,
 } from '@/features/capabilities/providers/CapabilityModulesApiProvider';
+import { DockedChatSheet } from './DockedChatSheet';
 import { SceneIcon } from './SceneIcon';
 import { runTaskAction } from '../providers/TaskActionProvider';
+import { repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
+import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
-import { readRepositoryIssues, readRepositoryPulls } from '../providers/TaskSourceProvider';
-import { forgeHostLabel, repositoryId, type TaskSourcePull } from '../models/TaskSource';
-import type { OfferedIssue } from '../models/TaskQueue';
+import { readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
+import { forgeHostLabel, repositoryId } from '../models/TaskSource';
+import type { TaskComment } from '../models/TaskQueue';
 import {
   bindAgent,
+  ChatSheetHostContext,
   enableAgentCapability,
   getAgent,
   getAutonomy,
@@ -47,6 +54,8 @@ import { chatSettingsFields, settingsWorkspaces } from '../providers/ChatSetting
 import {
   agentSettingSave,
   applyMemberIfCurrent,
+  memberSheetLayers,
+  memberMayClose,
   commandCenterScene,
   commandCenterServerLabel,
   memberKindChange,
@@ -59,6 +68,11 @@ import {
 } from '../providers/CommandCenterSceneProvider';
 
 const Scene = createNewUiScene(React, { View, Text, Pressable, ScrollView, Icon: SceneIcon, TextInput });
+// The team stays drawn under an open member's sheet. It is a scene of its own, so the drafts a
+// member's fields keep are never shared with the page underneath.
+const TeamScene = createNewUiScene(React, { View, Text, Pressable, ScrollView, Icon: SceneIcon, TextInput });
+// The application or file sheet over a member is a scene of its own for the same reason.
+const InnerScene = createNewUiScene(React, { View, Text, Pressable, ScrollView, Icon: SceneIcon, TextInput });
 
 type Section = 'overview' | 'chat' | 'git' | 'files' | 'file' | 'settings' | 'application';
 
@@ -86,11 +100,28 @@ function CommandCenterBinder() {
   const [authTab, setAuthTab] = useState<string | null>(null);
   const [forgeTab, setForgeTab] = useState('github');
   const [openRepo, setOpenRepo] = useState<{ moduleId: string; owner: string; name: string } | null>(null);
-  const [repoIssues, setRepoIssues] = useState<OfferedIssue[]>([]);
-  const [pulls, setPulls] = useState<TaskSourcePull[]>([]);
+  // Every repository's issues and pull requests, by repository id: the cards count them, and the
+  // open repository's queues read them.
+  const [repoWork, setRepoWork] = useState<Record<string, RepositoryWork>>({});
+  // The task opened from the open repository, and requests for its sheet and the repository's to close.
+  const [openTask, setOpenTask] = useState<string | null>(null);
+  // The open task's conversation, by repository and number, read when the task opens.
+  const [taskComments, setTaskComments] = useState<Record<string, TaskComment[] | 'failed'>>({});
+  const [commentsNonce, setCommentsNonce] = useState(0);
+  const [closeTask, setCloseTask] = useState(0);
+  const [closeRepo, setCloseRepo] = useState(0);
   const [repoNonce, setRepoNonce] = useState(0);
   const [section, setSection] = useState<Section>('overview');
   const [openAgent, setOpenAgent] = useState<string | null>(null);
+  // Requests for the open member's sheet, and the application or file sheet over it, to slide down.
+  const [closeMember, setCloseMember] = useState(0);
+  const [closeInner, setCloseInner] = useState(0);
+  const [openApplication, setOpenApplication] = useState<string | null>(null);
+  // On a phone a member, an application and a file open as sheets; wider than a phone nothing
+  // overlaps, and each is a page with a back button instead.
+  const phone = usesSheet(useWindowDimensions().width);
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   // The file opened from Files, and a request for its page to leave, which it answers by asking
   // before it discards an edit.
   const [openFile, setOpenFile] = useState<string | null>(null);
@@ -193,30 +224,36 @@ function CommandCenterBinder() {
     void change.catch(() => undefined).finally(() => setModulesNonce(current => current + 1));
   };
 
+  const repositoryList = source.repositories;
   useEffect(() => {
-    if (!activeServer || !openRepo) {
-      setRepoIssues([]);
-      setPulls([]);
-      return;
-    }
+    if (!activeServer || nav !== 1) return;
     let live = true;
-    Promise.all([
-      readRepositoryIssues(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name),
-      readRepositoryPulls(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name),
-    ])
-      .then(([issues, listed]) => { if (live) { setRepoIssues(issues); setPulls(listed); } })
-      .catch(() => { if (live) { setRepoIssues([]); setPulls([]); } });
+    for (const repository of repositoryList) {
+      const id = repositoryId(repository);
+      Promise.all([
+        readRepositoryIssues(activeServer, repository.moduleId, repository.owner, repository.name),
+        readRepositoryPulls(activeServer, repository.moduleId, repository.owner, repository.name),
+      ])
+        .then(([issues, pulls]) => { if (live) setRepoWork(current => ({ ...current, [id]: { issues, pulls } })); })
+        .catch(() => undefined);
+    }
     return () => { live = false; };
-  }, [activeServer, openRepo, repoNonce]);
+  }, [activeServer, nav, repositoryList, repoNonce]);
+  const openRepoId = openRepo ? `${openRepo.moduleId}/${openRepo.owner}/${openRepo.name}` : null;
+  const openWork = openRepoId ? repoWork[openRepoId] : undefined;
+  const repoIssues = openWork?.issues ?? [];
+  const pulls = openWork?.pulls ?? [];
 
   const agent = openAgent === null ? null : standing.team.find(item => item.workspaceId === openAgent) ?? null;
   const workspace = agent ? workspaces.find(item => item.id === agent.workspaceId) ?? null : null;
-  const applicationName = workspace?.applications?.[0]?.name ?? '';
+  const applicationName = workspace?.applications?.find(item => item.name === openApplication)?.name
+    ?? workspace?.applications?.[0]?.name
+    ?? '';
   const boundAgent = chatSession?.boundAgent ?? null;
   const boundModule = modules.find(module => module.id === boundAgent);
   const agentSetting = (key: string) => boundModule?.settings?.find(setting => setting.key === key)?.value ?? '';
 
-  const model = commandCenterScene({
+  const sceneInput: Parameters<typeof commandCenterScene>[0] = {
     surface: 'mobile',
     nav,
     section,
@@ -233,6 +270,7 @@ function CommandCenterBinder() {
     names: tasks.names,
     tasksTab,
     repository: openRepo ? `${openRepo.owner}/${openRepo.name}` : null,
+    repositoryId: openRepo ? repositoryId(openRepo) : null,
     repositories: source.repositories.map(repository => ({
       id: repositoryId(repository),
       name: `${repository.owner}/${repository.name}`,
@@ -244,6 +282,15 @@ function CommandCenterBinder() {
       })),
     })),
     pulls: openRepo ? pulls : undefined,
+    repoCounts: Object.fromEntries(source.repositories.map(repository => {
+      const id = repositoryId(repository);
+      return [id, repositoryCounts({
+        repository: `${repository.owner}/${repository.name}`,
+        queue: tasks.queue,
+        working: tasks.working,
+        work: repoWork[id],
+      })];
+    })),
     authTab: authMember ?? '',
     forgeTab,
     forgeDetail: identity && identity.moduleId === forgeTab
@@ -261,6 +308,7 @@ function CommandCenterBinder() {
     agentEndpoint: agentSetting('endpoint'),
     agentModel: agentSetting('model'),
     systemPrompt,
+    defaultSystemPrompt,
     customizationPrompt,
     promptOverwrite,
     // The application page carries the client's own dock, which replays a flow for real.
@@ -279,7 +327,45 @@ function CommandCenterBinder() {
     validationRunning: false,
     validationPassed: false,
     validationSummary: '',
-  });
+  };
+  const model = commandCenterScene(sceneInput);
+  // What the open member's sheet covers: the page the member was opened from.
+  // On a phone an open repository is a sheet over the Tasks page, the way a member is over the team.
+  const repoSheet = phone && !agent && nav === 1 && openRepo !== null;
+  const team = (agent || repoSheet) && phone
+    ? commandCenterScene({ ...sceneInput, agentOpen: false, openWorkspaceId: null, repository: null })
+    : model;
+  // The task opened from the open repository, read from what its board already holds.
+  const detail = openRepo && openTask
+    ? taskDetail(openTask, {
+      repository: `${openRepo.owner}/${openRepo.name}`,
+      queue: tasks.queue,
+      working: tasks.working,
+      work: openWork,
+      names: tasks.names,
+    })
+    : null;
+  const commentsKey = openRepoId && detail ? `${openRepoId}#${detail.number}` : null;
+  const detailNumber = detail?.number ?? null;
+  useEffect(() => {
+    if (!activeServer || !openRepo || detailNumber === null || !commentsKey) return;
+    let live = true;
+    readTaskComments(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name, detailNumber)
+      .then(thread => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: thread })); })
+      .catch(() => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: 'failed' })); });
+    return () => { live = false; };
+  }, [activeServer, openRepo, detailNumber, commentsKey, commentsNonce]);
+  const comments = commentsKey ? taskComments[commentsKey] ?? null : null;
+  const retryComments = () => {
+    if (commentsKey) setTaskComments(current => { const next = { ...current }; delete next[commentsKey]; return next; });
+    setCommentsNonce(current => current + 1);
+  };
+  // On a phone an open application or file is a sheet over the member page it was opened from.
+  const layers = memberSheetLayers(section, phone);
+  const memberModel = layers.inner ? commandCenterScene({ ...sceneInput, section: layers.base }) : model;
+  const innerModel = layers.inner ? model : null;
+  const sectionRef = useRef(section);
+  sectionRef.current = section;
 
   const host = useCallback((): WorkspaceHost => ({
     open: (place: WorkspacePlace) => {
@@ -287,38 +373,48 @@ function CommandCenterBinder() {
       else if (place.kind === 'files') setSection('files');
       else if (place.kind === 'file') { setOpenFile(place.path); setSection('file'); }
       else if (place.kind === 'agent' || place.kind === 'agentPolicy' || place.kind === 'agentCreate') setSection('chat');
-      else if (place.kind === 'application') setSection('application');
+      else if (place.kind === 'application') { setOpenApplication(place.name); setSection('application'); }
       else setSection('overview');
     },
-    back: fallback => setSection(fallback.kind === 'files' ? 'files' : 'overview'),
+    // On a phone a file or an application is a sheet, which slides down before it goes.
+    back: fallback => {
+      if (phoneRef.current && sectionRef.current === 'file') { setCloseInner(current => current + 1); return; }
+      setSection(fallback.kind === 'files' ? 'files' : 'overview');
+    },
     showsTabBar: false,
   }), []);
   const provide = useMemo(() => () => host(), [host]);
 
-  const content: Record<string, React.ReactNode> = {};
-  if (model.scene === 'mobile-application' && workspace && applicationName) {
+  const contentFor = (scene: string): Record<string, React.ReactNode> => {
+  const content: Record<string, React.ReactNode> = { sheetDock: phone ? <SheetDockMark /> : null };
+  if (scene === 'mobile-application' && workspace && applicationName) {
     content.application = (
       <ApplicationSpaceScreen workspace={workspace} applicationName={applicationName} />
     );
     content.dock = <View />;
   }
-  if (model.scene === 'mobile-chat' && agent && activeServer) {
+  if (scene === 'mobile-chat' && agent && activeServer) {
+    // On a phone a transcript item opens as one more sheet in the member's stack.
     content.transcript = (
-      <WorkspaceAgentChatScreen workspaceId={agent.workspaceId} displayName={agent.displayName} server={activeServer} loopControls={false} />
+      <ChatSheetHostContext.Provider value={phone ? DockedChatSheet : null}>
+        <WorkspaceAgentChatScreen workspaceId={agent.workspaceId} displayName={agent.displayName} server={activeServer} loopControls={false} />
+      </ChatSheetHostContext.Provider>
     );
   }
-  if (model.scene === 'mobile-agent-git' && agent) {
+  if (scene === 'mobile-agent-git' && agent) {
     content.changes = <GitOverviewScreen workspaceId={agent.workspaceId} />;
   }
-  if (model.scene === 'mobile-agent-files' && agent) {
+  if (scene === 'mobile-agent-files' && agent) {
     content.files = <FilesScreen workspaceId={agent.workspaceId} />;
   }
-  if (model.scene === 'mobile-agent-file' && agent && openFile) {
+  if (scene === 'mobile-agent-file' && agent && openFile) {
     content.file = <FileEditorScreen workspaceId={agent.workspaceId} path={openFile} leaveRequest={leaveFile} />;
   }
-  if (model.scene === 'mobile-agent-overview' && workspace) {
+  if (scene === 'mobile-agent-overview' && workspace) {
     content.overview = <WorkspaceDashboardScreen workspace={workspace} />;
   }
+  return content;
+  };
 
   const onAction = (name: string, id: string | null, text?: string, fields?: Record<string, string>) => {
     if (name === 'nav-team') { setOpenAgent(null); setNav(0); return; }
@@ -327,10 +423,19 @@ function CommandCenterBinder() {
     const tab = tasksTabFor(name);
     if (tab) { setTasksTab(tab); return; }
     // An application is an inner page of its agent: back returns to Apps, not to the team.
-    if (name === 'back' && section === 'application') { setSection('overview'); return; }
+    if (name === 'back' && section === 'application') {
+      if (phone) setCloseInner(current => current + 1);
+      else setSection('overview');
+      return;
+    }
     // A file is an inner page of Files; its own page decides whether leaving needs a word first.
     if (name === 'back' && section === 'file') { setLeaveFile(current => current + 1); return; }
-    if (name === 'back') { setOpenAgent(null); setSection('overview'); return; }
+    // The member's own pages return to the team; on a phone the member's sheet slides down first.
+    if (name === 'back') {
+      if (phone) setCloseMember(current => current + 1);
+      else { setOpenAgent(null); setSection('overview'); }
+      return;
+    }
     if (name === 'tab-overview' || name === 'tab-apps') { setSection('overview'); return; }
     if (name === 'tab-chat') { setSection('chat'); return; }
     if (name === 'tab-git') { setSection('git'); return; }
@@ -357,7 +462,13 @@ function CommandCenterBinder() {
       if (moduleId && owner && name) setOpenRepo({ moduleId, owner, name });
       return;
     }
-    if (name === 'tasks-back') { setOpenRepo(null); setTasksTab('issues'); return; }
+    // On a phone the repository is a sheet, which slides down before it goes.
+    if (name === 'tasks-back') {
+      if (phone) setCloseRepo(current => current + 1);
+      else { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }
+      return;
+    }
+    if (name === 'open-task' && id) { setOpenTask(id); return; }
     if (name === 'queue' && openRepo && id && activeServer) {
       void pickIssue(activeServer, null, id, null, fetch, openRepo).then(() => {
         tasks.refresh();
@@ -451,18 +562,101 @@ function CommandCenterBinder() {
     }
   };
 
+  const contentWidth = reading.layout.kind === 'column' ? reading.layout.width : undefined;
+  // Which head the scenes draw: a sheet's grabber on a phone, a back chevron in a page.
+  const shape: Record<string, string> = phone ? { sheeted: '1' } : { stacked: '1' };
+
   return (
     <WorkspaceHostProvider host={provide}>
       <View style={{ flex: 1 }}>
-        <Scene
-          scene={model.scene}
-          text={model.text}
-          items={model.items}
-          state={model.state}
-          content={content}
-          contentWidth={reading.layout.kind === 'column' ? reading.layout.width : undefined}
-          onAction={onAction}
-        />
+        {!phone && detail ? (
+          <TaskSheet detail={detail} comments={comments} mode="page" onClose={() => setOpenTask(null)} onRetry={retryComments} />
+        ) : (
+          <TeamScene
+            scene={team.scene}
+            text={team.text}
+            items={team.items}
+            state={{ ...team.state, ...shape }}
+            content={agent && phone ? {} : contentFor(team.scene)}
+            contentWidth={contentWidth}
+            onAction={onAction}
+          />
+        )}
+        {repoSheet ? (
+          <PageSheet
+            key={openRepoId ?? 'repository'}
+            placement="screen"
+            testID="repo-sheet"
+            closeRequest={closeRepo}
+            onDismiss={() => true}
+            onClosed={() => { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }}>
+            <Scene
+              scene={model.scene}
+              text={model.text}
+              items={model.items}
+              state={{ ...model.state, ...shape }}
+              content={{ sheetDock: <SheetDockMark /> }}
+              contentWidth={contentWidth}
+              onAction={onAction}
+            />
+            {detail ? (
+              <PageSheet
+                key={openTask ?? 'task'}
+                placement="docked"
+                testID="task-sheet-host"
+                closeRequest={closeTask}
+                onDismiss={() => true}
+                onClosed={() => setOpenTask(null)}>
+                <TaskSheet detail={detail} comments={comments} mode="sheet" onClose={() => setCloseTask(current => current + 1)} onRetry={retryComments} />
+              </PageSheet>
+            ) : null}
+          </PageSheet>
+        ) : null}
+        {agent && phone ? (
+          <PageSheet
+            key={agent.workspaceId}
+            placement="screen"
+            testID="member-sheet"
+            closeRequest={closeMember}
+            onDismiss={() => memberMayClose(layers.inner, {
+              leaveFile: () => setLeaveFile(current => current + 1),
+              closeInner: () => setCloseInner(current => current + 1),
+            })}
+            onClosed={() => { setOpenAgent(null); setSection('overview'); }}>
+            <Scene
+              scene={memberModel.scene}
+              text={memberModel.text}
+              items={memberModel.items}
+              state={{ ...memberModel.state, ...shape }}
+              content={contentFor(memberModel.scene)}
+              contentWidth={contentWidth}
+              onAction={onAction}
+            />
+            {innerModel ? (
+              <PageSheet
+                key={`${layers.inner}:${layers.inner === 'file' ? openFile : applicationName}`}
+                placement="docked"
+                testID={layers.inner === 'file' ? 'file-sheet' : 'application-sheet'}
+                closeRequest={closeInner}
+                onDismiss={() => {
+                  // A file with an unsaved edit asks before it goes; once it may, it goes back.
+                  if (layers.inner === 'file') { setLeaveFile(current => current + 1); return false; }
+                  return true;
+                }}
+                onClosed={() => setSection(layers.base)}>
+                <InnerScene
+                  scene={innerModel.scene}
+                  text={innerModel.text}
+                  items={innerModel.items}
+                  state={{ ...innerModel.state, ...shape }}
+                  content={contentFor(innerModel.scene)}
+                  contentWidth={contentWidth}
+                  onAction={onAction}
+                />
+              </PageSheet>
+            ) : null}
+          </PageSheet>
+        ) : null}
       </View>
     </WorkspaceHostProvider>
   );

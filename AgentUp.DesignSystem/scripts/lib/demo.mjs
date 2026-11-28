@@ -98,7 +98,12 @@ export function applyDemo(catalog, demo) {
   write('agent-state-map', 'totalLabel', demo.fleet.agents === 1 ? 'AGENT' : 'AGENTS');
   write('agent-state-map', 'meta', fleetMeta(demo.fleet));
   fill('task-board', 'queue', taskBoard(demo));
-  fill('task-board', 'access', accessAvatars(demo.workspaces));
+  // The phone's Tasks page and the repository sheet read the same Demo board.
+  fill('mobile-task-repos', 'repos', repoCard(demo));
+  if (demo.source) write('mobile-repo-head', 'repository', `${demo.source.owner}/${demo.source.repository}`);
+  fill('mobile-repo-queues', 'queue', taskBoard(demo));
+  const queues = byId.get('mobile-repo-queues');
+  queues.html = withoutWhen(withoutWhen(queues.html, 'devTab'), 'pmTab');
   // The showcase draws the board as it opens, on Issues; the review tabs are the clients' to switch to.
   const board = byId.get('task-board');
   board.html = withoutWhen(withoutWhen(withoutWhen(board.html, 'devTab'), 'pmTab'), 'repoList');
@@ -110,6 +115,11 @@ export function applyDemo(catalog, demo) {
     ),
     'promptOverwrite',
   );
+  // The showcase is a phone, where a member, an application and a file open as sheets.
+  for (const head of ['mobile-agent-head', 'mobile-application-head', 'mobile-file-head', 'mobile-repo-head']) {
+    const component = byId.get(head);
+    component.html = withoutWhen(component.html, 'stacked');
+  }
   fill('member-overview', 'overview', memberOverview(demo));
   const open = demo.open;
   fill('mobile-agent-head', 'member', memberHead(open));
@@ -118,9 +128,9 @@ export function applyDemo(catalog, demo) {
   fill('application-validation', 'rail', validationRail(demo.flows));
   fill('application-dock', 'dock', validationDock(demo.flows));
   // An empty state is a client's to show when its read comes back empty; the Demo has a team and a board.
-  const empty = { fleet: demo.fleet.agents === 0, queue: !demo.working.length && !demo.waiting.length && !demo.offered.length };
+  const empty = { fleet: demo.fleet.agents === 0, queue: !demo.working.length && !demo.waiting.length && !demo.offered.length, repos: false };
   for (const component of byId.values()) {
-    component.html = component.html.replace(/\s*<p\b[^>]*data-au-empty="(fleet|queue)"[^>]*>[^<]*<\/p>/g, (match, slot) => (empty[slot] ? match : ''));
+    component.html = component.html.replace(/\s*<p\b[^>]*data-au-empty="(fleet|queue|repos)"[^>]*>[^<]*<\/p>/g, (match, slot) => (empty[slot] ? match : ''));
   }
 }
 
@@ -294,7 +304,7 @@ function taskBoard(demo) {
     ['Queue', demo.waiting, task => queuedRow(task, demo.names, 'Dequeue', 'aun-btn aun-btn--danger', true)],
     ['Open issues', demo.offered, issue => {
       const login = issue.assigneeLogin;
-      const face = login ? `<span class="aun-avatar aun-avatar--sm">${esc(initialsOf(login))}</span>` : '';
+      const face = login ? avatar(login) : '';
       return `
       <div class="aun-task-row">
         ${face}
@@ -315,7 +325,7 @@ function queuedRow(task, names, action, buttonClass, grip) {
   const holderId = task.heldByWorkspaceId || task.targetWorkspaceId;
   const holder = holderId ? names.get(holderId) : null;
   const who = holder ? `<span class="aun-task-row__agent">${esc(holder)}</span>` : '';
-  const face = holder ? `<span class="aun-avatar aun-avatar--sm">${esc(initialsOf(holder))}</span>` : '';
+  const face = holder ? avatar(holder) : '';
   const handle = grip ? '<span class="aun-task__grip" aria-hidden="true"><span></span><span></span><span></span></span>' : '';
   return `
     <div class="aun-task-row">
@@ -330,15 +340,43 @@ function queuedRow(task, names, action, buttonClass, grip) {
     </div>`;
 }
 
-function accessAvatars(workspaces) {
-  return workspaces.map(workspace => `<span class="aun-avatar aun-avatar--sm">${esc(initialsOf(workspace.displayName))}</span>`).join('');
+/** The Demo repository as the phone's Tasks page draws it, counted the way the client counts it. */
+function repoCard(demo) {
+  const name = demo.source ? `${demo.source.owner}/${demo.source.repository}` : 'example/repository';
+  const count = (label, value) => `<span class="aun-repo-count"><span class="aun-repo-count__label">${label}</span><span class="aun-repo-count__value">${value}</span></span>`;
+  return `
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <svg class="aun-repo-card__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"></path></svg>
+        <span class="aun-repo-card__name">${esc(name)}</span>
+        <span class="aun-repo-card__host">GitHub</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        ${count('Issues', `${demo.working.length}/${demo.waiting.length}/${demo.offered.length}`)}
+        ${count('Dev', '0/0')}
+        ${count('PM', '0/0')}
+      </div>
+    </div>`;
 }
 
+/** A member's round banner as the scene draws it: their initials on the fill their initials pick. */
+function avatar(name) {
+  const initials = initialsOf(name);
+  return `<span class="aun-avatar aun-avatar--sm ${hueClass(initials)}">${esc(initials)}</span>`;
+}
+
+/** Two words give the first letter of each; one word gives its first letter. */
 function initialsOf(name) {
   const parts = String(name ?? '').split(/[\s\-_]+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  const trimmed = String(name ?? '');
-  return (trimmed.length >= 2 ? trimmed.slice(0, 2) : trimmed).toUpperCase();
+  const first = part => (part ? Array.from(part)[0] : '').toUpperCase();
+  return parts.length >= 2 ? first(parts[0]) + first(parts[1]) : first(parts[0]);
+}
+
+/** The fill the scene renderers pick for the same text, so the showcase matches the clients. */
+function hueClass(text) {
+  let hash = 0;
+  for (let at = 0; at < text.length; at++) hash = (Math.imul(hash, 31) + text.charCodeAt(at)) >>> 0;
+  return `aun-hue-${hash % 8}`;
 }
 
 

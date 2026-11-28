@@ -45,6 +45,75 @@ public sealed class FakeBackendServiceTests
     }
 
     [Test]
+    public void AgentEventsAfter_replaysAPastConversation_andAgainAfterAReset()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        var replayed = backend.AgentEventsAfter("frank", 0);
+        backend.Reset();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(replayed.Count(item => item.Type == "user_message"), Is.GreaterThanOrEqualTo(25));
+            Assert.That(backend.AgentEventsAfter("frank", 0), Has.Count.EqualTo(replayed.Count));
+            Assert.That(backend.AgentEventsAfter("mia", 0), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void AgentEventsAfter_aCursorFromBeforeAResetStillSeesTheReseededHistory()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        var cursor = backend.AgentEventsAfter("frank", 0)[^1].Sequence;
+        backend.Reset();
+
+        Assert.That(backend.AgentEventsAfter("frank", cursor), Is.Not.Empty);
+    }
+
+    [Test]
+    public void AgentEventsAfter_replaysOnlyHistoryThatNamesAnEvent()
+    {
+        var definition = new FakeServerDefinition(JsonNode.Parse("""
+            {
+              "workspaces": [],
+              "agents": {
+                "gone": null,
+                "quiet": { "session": {} },
+                "talker": { "history": [
+                  { "type": "user_message", "payload": { "text": "hi" } },
+                  { "type": "prompt_result" },
+                  { "payload": { "text": "no type" } }
+                ] }
+              }
+            }
+            """)!);
+        var backend = new FakeBackendService(definition);
+        var replayed = backend.AgentEventsAfter("talker", 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(replayed.Select(item => item.Type), Is.EqualTo(new[] { "user_message", "prompt_result" }));
+            Assert.That(replayed[1].Payload.ToJsonString(), Is.EqualTo("{}"));
+            Assert.That(backend.AgentEventsAfter("quiet", 0), Is.Empty);
+            Assert.That(new FakeBackendService(new FakeServerDefinition(JsonNode.Parse("""{"workspaces":[]}""")!)).AgentEventsAfter("talker", 0), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void Handle_frankCarriesEnoughOfEverythingToScroll()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        var frank = Json(backend, Get("/api/workspaces")).AsArray()
+            .Single(entry => entry!["id"]!.GetValue<string>() == "frank")!;
+        var changes = Json(backend, Get("/api/workspaces/frank/git/changes"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(frank["applications"]!.AsArray(), Has.Count.GreaterThanOrEqualTo(50));
+            Assert.That(changes["fileCount"]!.GetValue<int>(), Is.GreaterThanOrEqualTo(50));
+        });
+    }
+
+    [Test]
     public void Handle_permissionPolicyReadsBackWhatWasSaved_perWorkspace()
     {
         var backend = FakeServerTestComposition.Backend();
@@ -636,10 +705,12 @@ public sealed class FakeBackendServiceTests
     [Test]
     public void Handle_agentEventsReplayAndUnknownWorkspace()
     {
-        var backend = FakeServerTestComposition.Backend();
+        // No scheduled agent steps: a delayed event would move past the cursor read below.
+        var backend = FakeServerTestComposition.Backend(schedule: (_, _) => { });
         Run(backend, Post("/api/workspaces/bob/agent/messages", """{"message":"hi"}"""));
         var stream = Run(backend, Get("/api/workspaces/bob/agent/events").WithQuery("?after=0"));
-        var later = Run(backend, Get("/api/workspaces/bob/agent/events").WithQuery("after=99"));
+        var last = backend.AgentEventsAfter("bob", 0).Max(item => item.Sequence);
+        var later = Run(backend, Get("/api/workspaces/bob/agent/events").WithQuery($"after={last}"));
 
         Assert.That(stream.ContentType, Is.EqualTo("text/event-stream"));
         Assert.That(stream.Body, Does.Contain("user_message"));

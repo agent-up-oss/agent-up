@@ -302,28 +302,27 @@
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
-  font-size: var(--au-font-size-ui-xs);
-  background: var(--au-color-canvas);
-  border: var(--au-stroke) solid var(--au-color-border-strong);
-  color: var(--au-color-text-secondary);
-  /* A native Text does not centre on flex alone: the line fills the ring inside its hairline. */
+  font-size: var(--au-font-size-ui-sm);
+  background: var(--au-color-avatar-0);
+  color: var(--au-color-on-avatar);
+  /* A native Text does not centre on flex alone: the line fills the circle. */
   text-align: center;
-  line-height: 1.875rem;
+  line-height: 2rem;
 }
 
-.aun-avatar--sm { width: 1.25rem; height: 1.25rem; font-size: 9px; line-height: 1.125rem; }
-.aun-avatar--md { width: 2.25rem; height: 2.25rem; font-size: var(--au-font-size-ui-sm); line-height: 2.125rem; }
-.aun-avatar--lg { width: 3.25rem; height: 3.25rem; font-size: var(--au-font-size-ui-lg); line-height: 3.125rem; }
+/* One person keeps one fill: the scene picks the hue from the name it draws (data-au-hue). */
+.aun-hue-0 { background: var(--au-color-avatar-0); }
+.aun-hue-1 { background: var(--au-color-avatar-1); }
+.aun-hue-2 { background: var(--au-color-avatar-2); }
+.aun-hue-3 { background: var(--au-color-avatar-3); }
+.aun-hue-4 { background: var(--au-color-avatar-4); }
+.aun-hue-5 { background: var(--au-color-avatar-5); }
+.aun-hue-6 { background: var(--au-color-avatar-6); }
+.aun-hue-7 { background: var(--au-color-avatar-7); }
 
-.aun-task-access {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
-}
-.aun-task-access .aun-avatar {
-  box-shadow: 0 0 0 2px var(--au-color-canvas);
-}
+.aun-avatar--sm { width: 1.75rem; height: 1.75rem; font-size: var(--au-font-size-ui-xs); line-height: 1.75rem; }
+.aun-avatar--md { width: 2.25rem; height: 2.25rem; font-size: var(--au-font-size-ui-sm); line-height: 2.25rem; }
+.aun-avatar--lg { width: 3.25rem; height: 3.25rem; font-size: var(--au-font-size-ui-lg); line-height: 3.25rem; }
 
 /* Tasks, Settings and a member's Settings follow the Team page: canvas black, one faint
  * hairline, an xl radius, no grey fill and no divider lines inside. */
@@ -368,6 +367,36 @@
 .aun-task__grip { display: flex; flex: 0 0 auto; flex-direction: column; gap: 3px; }
 .aun-task__grip span { width: 18px; height: 2px; border-radius: 1px; background: var(--au-color-text-muted); }
 .aun-task-row > .aun-btn { flex: 0 0 auto; }
+
+/* The phone's Tasks page: repositories as cards, counts as quiet pills, a legend under them. */
+.aun-repo-list { display: flex; flex-direction: column; gap: var(--au-space-3); width: min(100%, 36rem); align-self: center; }
+.aun-repo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--au-space-3);
+  padding: var(--au-space-4);
+  border: var(--au-stroke) solid var(--au-color-border-subtle);
+  border-radius: var(--au-radius-xl);
+  background: var(--au-color-canvas);
+}
+.aun-repo-card__head { display: flex; flex-direction: row; align-items: center; gap: var(--au-space-2); min-width: 0; }
+.aun-repo-card__icon { width: 1rem; height: 1rem; stroke: var(--au-color-text-muted); }
+.aun-repo-card__name { overflow: hidden; color: var(--au-color-text-primary); font-size: var(--au-font-size-ui-md); font-weight: var(--au-weight-ui-strong); text-overflow: ellipsis; white-space: nowrap; }
+.aun-repo-card__host { color: var(--au-color-text-faint); font-size: var(--au-font-size-ui-sm); }
+.aun-repo-card__counts { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--au-space-2); }
+.aun-repo-count {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.5rem;
+  border: var(--au-stroke) solid var(--au-color-border-subtle);
+  border-radius: var(--au-radius-pill);
+  background: var(--au-color-canvas);
+}
+.aun-repo-count__label { color: var(--au-color-text-muted); font-size: var(--au-font-size-ui-xs); }
+.aun-repo-count__value { color: var(--au-color-text-primary); font-family: var(--au-font-mono); font-size: var(--au-font-size-ui-xs); font-weight: var(--au-weight-ui-strong); font-variant-numeric: tabular-nums; }
+.aun-repo-queues { display: flex; flex-direction: column; gap: var(--au-space-2); width: min(100%, 36rem); align-self: center; }
 
 .aun-settings {
   align-self: center;
@@ -704,6 +733,14 @@
   padding: 6px var(--au-space-2);
 }
 .aun-agent-head { display: flex; align-items: center; gap: var(--au-space-2); }
+/* On a phone a team member, an open application and an open file are sheets. Their grabber tops
+ * the head: tap it, or drag the head down, to close the sheet. It sits in the head's top padding. */
+.aun-agent-sheet-head { display: flex; flex-direction: column; }
+/* Where a sheet opened under a head docks: a mark with no height of its own. */
+.aun-sheet-dock { height: 0; }
+.aun-agent-grabber { width: 100%; margin: -8px 0 4px; padding: 0 0 4px; border: 0; background: transparent; }
+/* A prompt is a labelled field: the small label over a full-width text area. */
+.aun-settings__prompt { display: flex; flex-direction: column; gap: var(--au-space-2); padding: var(--au-space-3) var(--au-space-4); }
 
 .aun-validate { position: relative; flex-shrink: 0; }
 .aun-validate__player { position: relative; }

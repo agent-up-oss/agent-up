@@ -43,7 +43,16 @@ public sealed record ForgeIssueDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string Url,
-    string? AssigneeLogin = null);
+    string? AssigneeLogin = null,
+    IReadOnlyList<ForgeLabelDto>? Labels = null,
+    string? Author = null,
+    int Comments = 0);
+
+/// <summary>A label on an issue or pull request, with the host's hex colour without the hash.</summary>
+public sealed record ForgeLabelDto(string Name, string? Color);
+
+/// <summary>A conversation comment on an issue or pull request.</summary>
+public sealed record ForgeCommentDto(string Id, string Author, string Body, DateTimeOffset CreatedAt, string Url);
 
 /// <summary>The owner and repository a workspace's checkout points at.</summary>
 public sealed record ForgeRepositoryDto(string Owner, string Repository);

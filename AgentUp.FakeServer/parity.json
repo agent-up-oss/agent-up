@@ -11,7 +11,8 @@
       "session": "absent-session",
       "owner": "absent",
       "repository": "absent",
-      "moduleId": "github"
+      "moduleId": "github",
+      "number": "1"
     },
     "demo": {
       "workspace": "bob",
@@ -24,7 +25,8 @@
       "session": "absent-session",
       "owner": "shop",
       "repository": "store",
-      "moduleId": "github"
+      "moduleId": "github",
+      "number": "57"
     }
   },
   "operations": [
@@ -453,6 +455,22 @@
         "keys": [
           "identities"
         ]
+      }
+    },
+    {
+      "route": "GET /api/task-source/comments",
+      "query": {
+        "moduleId": "moduleId",
+        "owner": "owner",
+        "repository": "repository",
+        "number": "number"
+      },
+      "demo": {
+        "status": 200
+      },
+      "server": {
+        "status": 200,
+        "body": "array"
       }
     },
     {

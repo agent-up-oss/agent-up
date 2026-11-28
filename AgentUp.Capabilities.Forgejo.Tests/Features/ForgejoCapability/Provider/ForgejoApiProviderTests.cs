@@ -132,6 +132,49 @@ public sealed class ForgejoApiProviderTests
     }
 
     [Test]
+    public async Task ListIssuesAsync_readsLabelsWithoutTheirHashAuthorAndHowManyComments()
+    {
+        var issues = await new ForgejoForgeCapability(Recorded(
+                ("GET /repos/acme/widgets/issues?state=open&type=issues&sort=recentupdate&limit=100", """
+                    [{"id":7,"number":3,"title":"Cart","body":"","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","html_url":"https://git.example.test/acme/widgets/issues/3",
+                      "user":{"login":"mia"},"comments":2,"labels":[{"name":"bug","color":"#d73a4a"},{"name":"ui","color":"0e8a16"},{"name":"bare"},{"color":"ffffff"},1]}]
+                    """)))
+            .ListIssuesAsync(Request());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issues.Single().Labels, Is.EqualTo(new[] { new ForgeLabel("bug", "d73a4a"), new ForgeLabel("ui", "0e8a16"), new ForgeLabel("bare") }));
+            Assert.That((issues.Single().Author, issues.Single().Comments), Is.EqualTo(("mia", 2)));
+        });
+    }
+
+    [Test]
+    public async Task ListCommentsAsync_readsTheConversation()
+    {
+        var comments = await new ForgejoForgeCapability(Recorded(
+                ("GET /repos/acme/widgets/issues/3/comments", """
+                    [{"id":11,"user":{"login":"bob"},"body":"On it.","created_at":"2026-01-02T00:00:00Z","html_url":"https://git.example.test/acme/widgets/issues/3#issuecomment-11"},
+                     {"id":12,"created_at":"2026-01-03T00:00:00Z"}]
+                    """)))
+            .ListCommentsAsync(Request(), 3);
+
+        Assert.That(comments.Select(comment => (comment.Author, comment.Body, comment.Url)), Is.EqualTo(new[]
+        {
+            ("bob", "On it.", "https://git.example.test/acme/widgets/issues/3#issuecomment-11"),
+            ("", "", ""),
+        }));
+    }
+
+    [Test]
+    public async Task ListCommentsAsync_returnsEmptyWhenThePayloadIsNotAnArray()
+    {
+        var comments = await new ForgejoForgeCapability(Recorded(("GET /repos/acme/widgets/issues/3/comments", "{}")))
+            .ListCommentsAsync(Request(), 3);
+
+        Assert.That(comments, Is.Empty);
+    }
+
+    [Test]
     public async Task ListIssuesAsync_readsMissingOrNullTextAsEmpty()
     {
         var issues = await new ForgejoForgeCapability(Recorded(
@@ -860,7 +903,7 @@ public sealed class ForgejoApiProviderTests
     {
         var handler = Recorded(
             ("GET /repos/acme/widgets/pulls?state=open&limit=50&page=1", """
-                [{"id":9,"number":42,"title":"Product cards","html_url":"https://git.example.test/acme/widgets/pulls/42","body":"Ship the cards.","head":{"ref":"feature","sha":"aaa"},"base":{"ref":"main"},"requested_reviewers":[{"login":"hector"}]}]
+                [{"id":9,"number":42,"title":"Product cards","html_url":"https://git.example.test/acme/widgets/pulls/42","body":"Ship the cards.","head":{"ref":"feature","sha":"aaa"},"base":{"ref":"main"},"requested_reviewers":[{"login":"hector"}],"user":{"login":"bob"},"labels":[{"name":"ui","color":"0e8a16"}],"comments":1}]
                 """),
             ("GET /repos/acme/widgets/pulls/42/reviews?limit=100", """
                 [{"user":{"login":"lucy"},"state":"APPROVED","submitted_at":"2026-01-02T00:00:00Z","commit_id":"abc123"}]

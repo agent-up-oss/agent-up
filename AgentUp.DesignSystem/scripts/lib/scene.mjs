@@ -123,6 +123,7 @@ function recordNode(node, slots, states, actions, insideRepeat) {
     });
   }
   if (node.action) actions.add(node.action);
+  if (node.open) actions.add(node.open);
   for (const action of node.actions ?? []) actions.add(action);
   if (node.selection) states.add(node.selection[0]);
   for (const flag of node.flags ?? []) states.add(flag[0]);
@@ -281,6 +282,13 @@ function nodeFrom(tag) {
   if (part) node.part = part;
   const action = data(tag.attrs, 'action');
   if (action) node.action = action;
+  // data-au-open is an action a repeated row keeps whatever its item's own action is: tapping
+  // the row opens it, while the row's button still runs the item's action.
+  const open = data(tag.attrs, 'open');
+  if (open) node.open = open;
+  // data-au-hue names the text a fill colour is picked from, so one person keeps one colour.
+  const hue = data(tag.attrs, 'hue');
+  if (hue) node.hue = hue;
   const label = attr(tag.attrs, 'aria-label');
   if (label) node.label = decode(label);
   const id = data(tag.attrs, 'id');
@@ -628,6 +636,14 @@ export function createNewUiScene(React, native) {
     }
     const classes = [...(node.c ?? []), ...flagged(node, model, item)];
     if (node.tone && item?.action && node.tone[item.action]) classes.push(node.tone[item.action]);
+    if (node.hue) {
+      const named = String(item?.text?.[node.hue] ?? model.text[node.hue] ?? '');
+      if (named) {
+        let hash = 0;
+        for (let at = 0; at < named.length; at++) hash = (Math.imul(hash, 31) + named.charCodeAt(at)) >>> 0;
+        classes.push('aun-hue-' + (hash % 8));
+      }
+    }
     // A row's state names its host; a status dot inside it takes only a dot state.
     const dot = (node.c ?? []).includes('au-status-dot');
     if (item?.state && (node.kindHost || (node.c ?? []).includes('au-workspace') || (dot && item.state.startsWith('au-status-dot')))) classes.push(item.state);
@@ -661,7 +677,7 @@ export function createNewUiScene(React, native) {
       : (labelled ?? node.x ?? (words || undefined));
     const childNodes = words ? [] : (node.k ?? []);
     const children = childNodes.map((child, index) => render(child, model, item, index, inner)).filter(child => child != null);
-    const action = node.action ? (item?.action || node.action) : null;
+    const action = node.open ? node.open : node.action ? (item?.action || node.action) : null;
     const actionId = item?.id ?? node.id ?? null;
     if (node.t === 'input' || node.t === 'textarea') {
       if (!TextInput) return h(View, { key, style: [box, { minHeight: node.multiline === true ? 80 : 36 }] });
@@ -678,6 +694,8 @@ export function createNewUiScene(React, native) {
         key: node.text ? \`\${key}:\${fieldValue}\` : key,
         defaultValue: (node.action ? drafts[node.action] : undefined) ?? fieldValue,
         placeholder: node.placeholder,
+        // A field's name for assistive technology, so two fields under visible labels stay distinct.
+        accessibilityLabel: node.label,
         secureTextEntry: node.secret === true,
         multiline: node.multiline === true,
         textAlignVertical: node.multiline === true ? 'top' : undefined,
@@ -686,8 +704,9 @@ export function createNewUiScene(React, native) {
       });
     }
     const block = !inlineTags.has(node.t) && (!node.flow || node.flow.d === 'column');
-    if (action && block) {
-      // A card that opens something is still a card: it stacks and spans its column.
+    if (action && (block || node.open)) {
+      // A card that opens something is still a card: it stacks and spans its column. A row that
+      // opens something keeps its own row layout rather than becoming a centred button.
       const body = textValue ? [h(Text, { key: 'label', style: ink }, textValue), ...children] : children;
       return h(Pressable, {
         key,
@@ -695,7 +714,7 @@ export function createNewUiScene(React, native) {
         accessibilityLabel: node.label,
         onPress: () => model.onAction(action, actionId, drafts[action], { ...drafts }),
         style: [box, measure(node.c, model), layoutStyle(node), { alignSelf: 'stretch' }, node.push ? { marginLeft: 'auto' } : null],
-      }, body);
+      }, arrange(h, View, body, node.layout));
     }
     if (node.t === 'button' || action) {
       const column = node.flow?.d === 'column';
@@ -1031,6 +1050,13 @@ public sealed class NewUiScene : UserControl
             : labelled ?? node.X;
         var classes = new List<string>(node.C ?? []);
         if (node.Tone is not null && item?.Action is { } toneAction && node.Tone.TryGetValue(toneAction, out var tone)) classes.Add(tone);
+        if (node.Hue is not null
+            && (item is not null && item.Text.TryGetValue(node.Hue, out var hueItem) ? hueItem : _text.TryGetValue(node.Hue, out var hueModel) ? hueModel : null) is { Length: > 0 } named)
+        {
+            uint hash = 0;
+            foreach (var unit in named) hash = unchecked(hash * 31 + unit);
+            classes.Add("aun-hue-" + (hash % 8));
+        }
         // A selection names a fixed index, or @id: the row whose id the state names is selected.
         if (node.Selection is { Count: 3 } selection
             && _state.TryGetValue(selection[0], out var selected)
@@ -1644,6 +1670,7 @@ public sealed class NewUiScene : UserControl
             Text = _drafts.TryGetValue(action, out var draft) ? draft : boundValue,
         };
         box.TextChanged += (_, _) => _drafts[action] = box.Text ?? "";
+        if (!string.IsNullOrEmpty(node.Label)) AutomationProperties.SetName(box, node.Label);
         Paint(box, node.C ?? []);
         box.HorizontalAlignment = HorizontalAlignment.Stretch;
         box.VerticalAlignment = VerticalAlignment.Center;
@@ -1811,6 +1838,7 @@ internal sealed class SceneNode
     public bool? Nowrap { get; set; }
     public List<List<string>>? Groups { get; set; }
     public Dictionary<string, string>? Tone { get; set; }
+    public string? Hue { get; set; }
     public Dictionary<string, string>? Labels { get; set; }
     public List<string>? For { get; set; }
     public string? Empty { get; set; }

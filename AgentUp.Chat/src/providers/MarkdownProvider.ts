@@ -97,8 +97,13 @@ export function parseMarkdown(markdown: string | null | undefined): MarkdownBloc
       flush();
       const depth = Math.floor(item[1].replace(/\t/g, '  ').length / 2);
       const bullet = item[2];
-      const marker = /\d/.test(bullet[0]) ? `${bullet.replace(/[.)]$/, '')}.` : '•';
-      blocks.push({ kind: 'listItem', depth, marker, inlines: parseInlines(item[3]) });
+      // A task list item (`- [ ]`, `- [x]`) is drawn as its box, not as brackets.
+      // An ordered task item keeps its number beside the box.
+      const task = /^\[([ xX])\](?:\s+(.*))?$/.exec(item[3].trimEnd());
+      const number = /\d/.test(bullet[0]) ? `${bullet.replace(/[.)]$/, '')}.` : null;
+      const box = task ? (task[1] === ' ' ? '☐' : '☑') : null;
+      const marker = box ? (number ? `${number} ${box}` : box) : number ?? '•';
+      blocks.push({ kind: 'listItem', depth, marker, inlines: parseInlines(task ? task[2] ?? '' : item[3]) });
       continue;
     }
     if (trimmed.startsWith('>')) {

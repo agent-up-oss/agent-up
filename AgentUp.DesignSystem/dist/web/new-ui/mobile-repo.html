@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tasks · Repository — Agent-Up new UI</title>
+  <link rel="stylesheet" href="../new-ui.css" />
+  <style>
+    html, body { margin: 0; padding: 0; background: var(--au-color-canvas); }
+    .aun-frame { width: 390px; height: 844px; overflow: hidden; display: flex; }
+    .aun-frame > * { flex: 1 1 auto; min-width: 0; }
+  </style>
+</head>
+<body>
+<div class="aun-frame">
+<div class="aun-phone">
+      <header class="aun-phone__head"><div class="aun-agent-sheet-head">
+        <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="tasks-back" aria-label="Back to the repositories"><span class="au-sheet-grabber"></span></button>
+        <div class="aun-agent-head">
+        <div class="aun-phone__head-copy"><h1 class="au-page-title aun-phone__line">example/repository</h1><span class="aun-phone__subtitle aun-phone__line">GitHub</span></div>
+        </div>
+      </div></header>
+      <div class="aun-sheet-dock" data-au-slot="sheetDock"></div>
+      <div class="aun-phone__body"><div class="aun-repo-queues">
+        <div class="aun-group" data-au-when="issuesTab">
+          <div class="aun-group" data-au-demo="queue" data-au-repeat="task-row" data-au-groups="stop:In progress; dequeue:Queue; queue:Open issues">
+    <div class="aun-group">
+      <p class="au-field-label">In progress · 3</p>
+      
+    <div class="aun-task-row">
+      
+      <span class="aun-avatar aun-avatar--sm aun-hue-2">B</span>
+      <span class="aun-task-row__body">
+        <span class="aun-task-row__title">#44 · Restock featured products</span>
+        <span class="aun-task-row__agent">Bob</span>
+        <span class="aun-task-row__repo">example/repository</span>
+      </span>
+      <button class="aun-btn aun-btn--danger" type="button">Stop</button>
+    </div>
+    <div class="aun-task-row">
+      
+      <span class="aun-avatar aun-avatar--sm aun-hue-6">F</span>
+      <span class="aun-task-row__body">
+        <span class="aun-task-row__title">#39 · Product cards cut off long names</span>
+        <span class="aun-task-row__agent">Frank</span>
+        <span class="aun-task-row__repo">example/repository</span>
+      </span>
+      <button class="aun-btn aun-btn--danger" type="button">Stop</button>
+    </div>
+    <div class="aun-task-row">
+      
+      <span class="aun-avatar aun-avatar--sm aun-hue-5">M</span>
+      <span class="aun-task-row__body">
+        <span class="aun-task-row__title">#36 · Search forgets the last query</span>
+        <span class="aun-task-row__agent">Mia</span>
+        <span class="aun-task-row__repo">example/repository</span>
+      </span>
+      <button class="aun-btn aun-btn--danger" type="button">Stop</button>
+    </div>
+    </div>
+    <div class="aun-group">
+      <p class="au-field-label">Queue · 2</p>
+      
+    <div class="aun-task-row">
+      <span class="aun-task__grip" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="aun-avatar aun-avatar--sm aun-hue-0">H</span>
+      <span class="aun-task-row__body">
+        <span class="aun-task-row__title">#51 · Broken anchors in the docs nav</span>
+        <span class="aun-task-row__agent">Hector</span>
+        <span class="aun-task-row__repo">example/repository</span>
+      </span>
+      <button class="aun-btn aun-btn--danger" type="button">Dequeue</button>
+    </div>
+    <div class="aun-task-row">
+      <span class="aun-task__grip" aria-hidden="true"><span></span><span></span><span></span></span>
+      
+      <span class="aun-task-row__body">
+        <span class="aun-task-row__title">#48 · Express checkout drops the promo code</span>
+        
+        <span class="aun-task-row__repo">example/repository</span>
+      </span>
+      <button class="aun-btn aun-btn--danger" type="button">Dequeue</button>
+    </div>
+    </div>
+    <div class="aun-group">
+      <p class="au-field-label">Open issues · 3</p>
+      
+      <div class="aun-task-row">
+        <span class="aun-avatar aun-avatar--sm aun-hue-2">B</span>
+        <span class="aun-task-row__body"><span class="aun-task-row__title">#57 · Cart badge lags behind the cart</span></span>
+        <button class="aun-btn aun-btn--primary" type="button">Queue</button>
+      </div>
+      <div class="aun-task-row">
+        
+        <span class="aun-task-row__body"><span class="aun-task-row__title">#58 · Search ignores a trailing space</span></span>
+        <button class="aun-btn aun-btn--primary" type="button">Queue</button>
+      </div>
+      <div class="aun-task-row">
+        
+        <span class="aun-task-row__body"><span class="aun-task-row__title">#61 · Order confirmation email omits tax</span></span>
+        <button class="aun-btn aun-btn--primary" type="button">Queue</button>
+      </div>
+    </div></div>
+        </div>
+      </div></div>
+      <nav class="au-mobile-tab-bar" role="tablist" aria-label="Repository queues">
+        <button class="au-subtab au-nav-tab au-subtab--selected" type="button" aria-selected="true" data-au-action="tasks-issues" data-au-selection="tasksTab:issues:au-subtab--selected">
+          <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>
+          Issues
+        </button>
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tasks-dev-review" data-au-selection="tasksTab:dev:au-subtab--selected">
+          <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 8-4 4 4 4"></path><path d="m15 8 4 4-4 4"></path></svg>
+          Dev review
+        </button>
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tasks-pm-review" data-au-selection="tasksTab:pm:au-subtab--selected">
+          <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          PM review
+        </button>
+      </nav>
+    </div>
+</div>
+</body>
+</html>

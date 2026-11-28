@@ -97,6 +97,9 @@ public sealed class GithubForgeCapability : IForgeCapability
     public Task<IReadOnlyList<ForgePullRequest>> ListPullRequestsAsync(ForgeRequest request, CancellationToken cancellationToken = default)
         => _api.ListPullRequestsAsync(request, cancellationToken);
 
+    public Task<IReadOnlyList<ForgeComment>> ListCommentsAsync(ForgeRequest request, int number, CancellationToken cancellationToken = default)
+        => _api.ListCommentsAsync(request, number, cancellationToken);
+
     public Task<ForgeTokenAccess> ReadTokenAccessAsync(
         string token,
         string endpointUrl,

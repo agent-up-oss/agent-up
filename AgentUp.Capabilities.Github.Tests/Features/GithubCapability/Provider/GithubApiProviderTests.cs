@@ -284,6 +284,67 @@ public sealed class GithubApiProviderTests
     }
 
     [Test]
+    public async Task ListIssuesAsync_readsLabelsAuthorAndHowManyComments()
+    {
+        var handler = Recorded(
+            ("GET /repos/acme/widgets/issues?state=open&sort=updated&direction=desc&per_page=100", """
+                [{"id":7,"number":3,"title":"Cart","body":"","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/3",
+                  "user":{"login":"mia"},"comments":4,"labels":[{"name":"bug","color":"d73a4a"},{"name":"","color":"000000"},{"name":"ui"},"stray"]}]
+                """));
+
+        var issue = (await new GithubForgeCapability(handler).ListIssuesAsync(Request())).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issue.Labels, Is.EqualTo(new[] { new ForgeLabel("bug", "d73a4a"), new ForgeLabel("ui") }));
+            Assert.That(issue.Author, Is.EqualTo("mia"));
+            Assert.That(issue.Comments, Is.EqualTo(4));
+        });
+    }
+
+    [Test]
+    public async Task ListCommentsAsync_readsTheConversationOldestFirst()
+    {
+        var handler = Recorded(
+            ("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=1", """
+                [{"id":11,"user":{"login":"bob"},"body":"On it.","created_at":"2026-01-02T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/3#c11"},
+                 {"id":12,"user":null,"created_at":"2026-01-03T00:00:00Z"}]
+                """));
+
+        var comments = await new GithubForgeCapability(handler).ListCommentsAsync(Request(), 3);
+
+        Assert.That(comments.Select(comment => (comment.Id, comment.Author, comment.Body, comment.Url)), Is.EqualTo(new[]
+        {
+            ("11", "bob", "On it.", "https://github.com/acme/widgets/issues/3#c11"),
+            ("12", "", "", ""),
+        }));
+    }
+
+    [Test]
+    public async Task ListCommentsAsync_readsEveryPageSoTheNewestCommentIsKept()
+    {
+        var full = "[" + string.Join(",", Enumerable.Range(1, 100).Select(id =>
+            $"{{\"id\":{id},\"user\":{{\"login\":\"bob\"}},\"body\":\"c{id}\",\"created_at\":\"2026-01-01T00:00:00Z\"}}")) + "]";
+        var handler = Recorded(
+            ("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=1", full),
+            ("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=2", """
+                [{"id":101,"user":{"login":"mia"},"body":"newest","created_at":"2026-01-02T00:00:00Z"}]
+                """));
+
+        var comments = await new GithubForgeCapability(handler).ListCommentsAsync(Request(), 3);
+
+        Assert.That((comments.Count, comments[^1].Body), Is.EqualTo((101, "newest")));
+    }
+
+    [Test]
+    public async Task ListCommentsAsync_returnsEmptyWhenThePayloadIsNotAnArray()
+    {
+        var handler = Recorded(("GET /repos/acme/widgets/issues/3/comments?per_page=100&page=1", "{}"));
+
+        Assert.That(await new GithubForgeCapability(handler).ListCommentsAsync(Request(), 3), Is.Empty);
+    }
+
+    [Test]
     public async Task ListIssuesAsync_leavesOutPullRequests()
     {
         var handler = Recorded(
@@ -583,7 +644,7 @@ public sealed class GithubApiProviderTests
     {
         var handler = Recorded(
             ("GET /repos/acme/widgets/pulls?state=open&sort=updated&direction=desc&per_page=100&page=1", """
-                [{"id":9,"number":42,"title":"Product cards","html_url":"https://github.com/acme/widgets/pull/42","body":"Ship the cards.","head":{"ref":"feature","sha":"aaa"},"base":{"ref":"main"},"requested_reviewers":[{"login":"hector"}]}]
+                [{"id":9,"number":42,"title":"Product cards","html_url":"https://github.com/acme/widgets/pull/42","body":"Ship the cards.","head":{"ref":"feature","sha":"aaa"},"base":{"ref":"main"},"requested_reviewers":[{"login":"hector"}],"user":{"login":"bob"},"labels":[{"name":"ui","color":"0e8a16"}]}]
                 """),
             ("GET /repos/acme/widgets/pulls/42/reviews?per_page=100", """
                 [{"user":{"login":"lucy"},"state":"APPROVED","submitted_at":"2026-01-02T00:00:00Z"}]
@@ -601,6 +662,8 @@ public sealed class GithubApiProviderTests
             Assert.That(pulls.Single().HeadSha, Is.EqualTo("aaa"));
             Assert.That(pulls.Single().Body, Is.EqualTo("Ship the cards."));
             Assert.That(pulls.Single().HeadOwner, Is.Null);
+            Assert.That((pulls.Single().Author, pulls.Single().Labels!.Single().Name), Is.EqualTo(("bob", "ui")));
+            Assert.That(pulls.Single().Comments, Is.Zero, "the pull list carries no comment count");
         });
     }
 

@@ -29,6 +29,7 @@
   <section data-au-layout="mobile-command">
     <div data-au-use="phone">
       <header class="aun-phone__head" data-au-slot="head"></header>
+      <div data-au-slot="sheetDock"></div>
       <div class="aun-phone__body" data-au-slot="body"></div>
       <div class="aun-phone__dock" data-au-slot="dock"></div>
       <div data-au-slot="session"></div>
@@ -36,11 +37,15 @@
     </div>
   </section>
 
+  <!-- A team member: the head, the page, then the member's own tabs as an app bar on the bottom
+       edge. On a phone it is a sheet over the team. `sheetDock` marks the bottom of the head, where
+       a sheet opened inside the page docks so the head stays in view. -->
   <section data-au-layout="mobile-agent">
     <div data-au-use="phone">
       <header class="aun-phone__head" data-au-slot="head"></header>
-      <div data-au-slot="tabs"></div>
+      <div data-au-slot="sheetDock"></div>
       <div class="aun-phone__body" data-au-slot="body"></div>
+      <div data-au-slot="tabs"></div>
     </div>
   </section>
 
@@ -48,8 +53,9 @@
   <section data-au-layout="mobile-agent-page">
     <div data-au-use="phone">
       <header class="aun-phone__head" data-au-slot="head"></header>
-      <div data-au-slot="tabs"></div>
+      <div data-au-slot="sheetDock"></div>
       <div class="aun-phone__body aun-phone__body--page" data-au-slot="body"></div>
+      <div data-au-slot="tabs"></div>
     </div>
   </section>
 
@@ -62,6 +68,7 @@
   <section data-au-screen="agent-file" data-au-title="Agent · File" data-au-desktop="agent-file" data-au-mobile="mobile-agent-file"></section>
   <section data-au-screen="agent-settings" data-au-title="Agent · Settings" data-au-desktop="agent-settings" data-au-mobile="mobile-agent-settings"></section>
   <section data-au-screen="tasks" data-au-title="Tasks" data-au-desktop="tasks" data-au-mobile="mobile-tasks"></section>
+  <section data-au-screen="tasks-repository" data-au-title="Tasks · Repository" data-au-mobile="mobile-repo"></section>
   <section data-au-screen="settings" data-au-title="Settings" data-au-desktop="settings" data-au-mobile="mobile-settings"></section>
 
   <section data-au-scene="team" data-au-platform="desktop" data-au-view="team" data-au-title="Team" data-au-layout="desktop">
@@ -134,49 +141,63 @@
 
   <section data-au-scene="mobile-tasks" data-au-platform="mobile" data-au-view="tasks" data-au-title="Tasks" data-au-layout="mobile-command">
     <div data-au-region="head" data-au-use="mobile-head-tasks"></div>
-    <div data-au-region="body" data-au-use="task-board" data-au-props="parts="></div>
+    <div data-au-region="body" data-au-use="mobile-task-repos"></div>
     <div data-au-region="session" data-au-use="rail-session"></div>
     <div data-au-region="nav" data-au-use="mobile-tabbar" data-au-state="selected:1"></div>
   </section>
 
+  <section data-au-scene="mobile-repo" data-au-platform="mobile" data-au-view="repository" data-au-title="Tasks · Repository" data-au-layout="mobile-agent">
+    <div data-au-region="head" data-au-use="mobile-repo-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
+    <div data-au-region="tabs" data-au-use="mobile-repo-tabs"></div>
+    <div data-au-region="body" data-au-use="mobile-repo-queues"></div>
+  </section>
+
   <section data-au-scene="mobile-application" data-au-platform="mobile" data-au-view="application" data-au-title="Agent · Application" data-au-layout="mobile-command">
     <div data-au-region="head" data-au-use="mobile-application-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="body" data-au-use="application-host"></div>
     <div data-au-region="dock" data-au-use="application-dock"></div>
   </section>
 
   <section data-au-scene="mobile-agent-overview" data-au-platform="mobile" data-au-view="apps" data-au-title="Agent · Overview" data-au-layout="mobile-agent">
     <div data-au-region="head" data-au-use="mobile-agent-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="tabs" data-au-use="mobile-tabs-apps"></div>
     <div data-au-region="body" data-au-use="mobile-apps-body"></div>
   </section>
 
   <section data-au-scene="mobile-chat" data-au-platform="mobile" data-au-view="chat" data-au-title="Agent · Chat" data-au-layout="mobile-agent">
     <div data-au-region="head" data-au-use="mobile-agent-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="tabs" data-au-use="mobile-tabs-chat"></div>
     <div data-au-region="body" data-au-use="mobile-chat"></div>
   </section>
 
   <section data-au-scene="mobile-agent-git" data-au-platform="mobile" data-au-view="git" data-au-title="Agent · Git" data-au-layout="mobile-agent-page">
     <div data-au-region="head" data-au-use="mobile-agent-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="tabs" data-au-use="mobile-tabs-git"></div>
     <div data-au-region="body" data-au-use="mobile-git-body"></div>
   </section>
 
   <section data-au-scene="mobile-agent-files" data-au-platform="mobile" data-au-view="files" data-au-title="Agent · Files" data-au-layout="mobile-agent">
     <div data-au-region="head" data-au-use="mobile-agent-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="tabs" data-au-use="mobile-tabs-files"></div>
     <div data-au-region="body" data-au-use="mobile-files-body"></div>
   </section>
 
   <section data-au-scene="mobile-agent-settings" data-au-platform="mobile" data-au-view="member-settings" data-au-title="Agent · Settings" data-au-layout="mobile-agent">
     <div data-au-region="head" data-au-use="mobile-agent-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="tabs" data-au-use="mobile-tabs-settings"></div>
     <div data-au-region="body" data-au-use="member-settings"></div>
   </section>
 
   <section data-au-scene="mobile-agent-file" data-au-platform="mobile" data-au-view="file" data-au-title="Agent · File" data-au-layout="mobile-command">
     <div data-au-region="head" data-au-use="mobile-file-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
     <div data-au-region="body" data-au-use="mobile-file-body"></div>
   </section>
 

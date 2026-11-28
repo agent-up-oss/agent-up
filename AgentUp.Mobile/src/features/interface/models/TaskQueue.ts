@@ -8,6 +8,8 @@ export type QueuedTask = {
   repository: string;
   number: number;
   title: string;
+  /** The issue's description as it was when the task was picked. */
+  body?: string | null;
   url: string;
   /** The one workspace allowed to take this, or null to let whoever asks next take it. */
   targetWorkspaceId: string | null;
@@ -43,7 +45,20 @@ export type OfferedIssue = {
   url: string;
   /** The host's one assignee login, when the issue names one. */
   assigneeLogin?: string | null;
+  /** The issue's description, as the host holds it: markdown, or plain text read as markdown. */
+  body?: string | null;
+  labels?: TaskLabel[] | null;
+  /** The account that opened it. */
+  author?: string | null;
+  /** How many conversation comments it has. */
+  comments?: number;
 };
+
+/** A label on an issue or pull request, with the host's hex colour without the hash. */
+export type TaskLabel = { name: string; color?: string | null };
+
+/** One conversation comment on an issue or pull request. */
+export type TaskComment = { id: string; author: string; body: string; createdAt: string; url: string };
 
 /** How a row names the task, as the queue and the host both label it. */
 export function taskLabel(task: QueuedTask): string {

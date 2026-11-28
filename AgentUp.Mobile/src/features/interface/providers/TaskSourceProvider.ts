@@ -1,5 +1,5 @@
 import { jsonBody, requestServerJson, type ServerSession } from '@/features/servers/providers/ServerRequestProvider';
-import type { OfferedIssue } from '../models/TaskQueue';
+import type { OfferedIssue, TaskComment } from '../models/TaskQueue';
 import type { TaskSource, TaskSourcePull, TaskSourceRepository } from '../models/TaskSource';
 
 /** The forge connections, without their tokens. */
@@ -69,6 +69,25 @@ export async function readRepositoryIssues(
   return (await requestServerJson<OfferedIssue[]>(
     server,
     `/api/task-source/issues?${query}`,
+    undefined,
+    undefined,
+    request,
+  )) ?? [];
+}
+
+/** The conversation on one issue or pull request of a repository, oldest first. */
+export async function readTaskComments(
+  server: ServerSession,
+  moduleId: string,
+  owner: string,
+  repository: string,
+  number: number,
+  request: typeof fetch = fetch,
+): Promise<TaskComment[]> {
+  const query = new URLSearchParams({ moduleId, owner, repository, number: String(number) });
+  return (await requestServerJson<TaskComment[]>(
+    server,
+    `/api/task-source/comments?${query}`,
     undefined,
     undefined,
     request,

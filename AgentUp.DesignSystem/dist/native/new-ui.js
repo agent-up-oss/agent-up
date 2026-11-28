@@ -13,6 +13,12 @@ export const newUiTheme = Object.freeze({
     surfaceSelectedSoft: "#11211b",
     surfaceSelected: "#10281d",
     surfaceSelectedStrong: "#0f3220",
+    diffAdded: "#00b85017",
+    diffAddedGutter: "#00b85029",
+    diffAddedWord: "#00b8504d",
+    diffDeleted: "#d84f4f1c",
+    diffDeletedGutter: "#d84f4f30",
+    diffDeletedWord: "#d84f4f57",
     borderSubtle: "#ffffff14",
     borderStrong: "#ffffff29",
     borderSelected: "#00b85059",
@@ -47,6 +53,15 @@ export const newUiTheme = Object.freeze({
     gitLane5: "#ffd66b",
     gitLane6: "#00d66b",
     gitLane7: "#c2d2ca",
+    avatar0: "#4c5fc4",
+    avatar1: "#2f8378",
+    avatar2: "#a34f7d",
+    avatar3: "#b1652f",
+    avatar4: "#3a78b8",
+    avatar5: "#7351bd",
+    avatar6: "#3b8a4f",
+    avatar7: "#a8463f",
+    onAvatar: "#ffffff",
   }),
   spacing: Object.freeze({
     1: 4,
@@ -1789,6 +1804,149 @@ export const newUiTheme = Object.freeze({
     cartRow: Object.freeze({
 
     }),
+    diffView: Object.freeze({
+      minHeight: 0,
+      color: "#f5fbf7",
+      backgroundColor: "#0a0b0c",
+    }),
+    diffFile: Object.freeze({
+      minHeight: 44,
+      paddingTop: 8,
+      paddingRight: 16,
+      paddingBottom: 8,
+      paddingLeft: 16,
+      backgroundColor: "#0a0b0c",
+      borderBottomWidth: 1,
+      borderBottomColor: "#ffffff14",
+    }),
+    diffKind: Object.freeze({
+      minWidth: 24,
+      paddingTop: 1,
+      paddingRight: 5,
+      paddingBottom: 1,
+      paddingLeft: 5,
+      color: "#8a9a92",
+      fontSize: 10,
+      fontWeight: '600',
+      letterSpacing: 0.2,
+      textAlign: 'center',
+      borderWidth: 1,
+      borderColor: "#ffffff14",
+      borderRadius: 6,
+    }),
+    diffName: Object.freeze({
+      color: "#f5fbf7",
+      fontSize: 13,
+      fontWeight: '600',
+    }),
+    diffFolder: Object.freeze({
+      color: "#718077",
+      fontSize: 12,
+    }),
+    diffCountAdded: Object.freeze({
+      color: "#2bf27a",
+      fontSize: 12,
+    }),
+    diffCountDeleted: Object.freeze({
+      color: "#e48989",
+      fontSize: 12,
+    }),
+    diffBody: Object.freeze({
+      backgroundColor: "#0a0b0c",
+    }),
+    diffBlock: Object.freeze({
+
+    }),
+    diffLine: Object.freeze({
+      height: 20,
+    }),
+    diffLineAdded: Object.freeze({
+      backgroundColor: "#00b85017",
+    }),
+    diffLineDeleted: Object.freeze({
+      backgroundColor: "#d84f4f1c",
+    }),
+    diffNumber: Object.freeze({
+      width: 44,
+      height: 20,
+      paddingRight: 10,
+      color: "#718077",
+      fontSize: 11,
+      lineHeight: 20,
+      textAlign: 'right',
+    }),
+    diffNumberAdded: Object.freeze({
+      color: "#2bf27a",
+      backgroundColor: "#00b85029",
+      borderLeftWidth: 2,
+      borderLeftColor: "#00b850",
+    }),
+    diffNumberDeleted: Object.freeze({
+      color: "#e48989",
+      backgroundColor: "#d84f4f30",
+      borderLeftWidth: 2,
+      borderLeftColor: "#d84f4f",
+    }),
+    diffCode: Object.freeze({
+      paddingTop: 0,
+      paddingRight: 12,
+      paddingBottom: 0,
+      paddingLeft: 12,
+      color: "#c2d2ca",
+      fontSize: 12,
+      lineHeight: 20,
+    }),
+    diffWordAdded: Object.freeze({
+      backgroundColor: "#00b8504d",
+      borderRadius: 3,
+    }),
+    diffWordDeleted: Object.freeze({
+      backgroundColor: "#d84f4f57",
+      borderRadius: 3,
+    }),
+    diffFold: Object.freeze({
+      minHeight: 32,
+      paddingTop: 0,
+      paddingRight: 12,
+      paddingBottom: 0,
+      paddingLeft: 0,
+      backgroundColor: "#121416",
+      borderTopWidth: 1,
+      borderTopColor: "#ffffff14",
+      borderBottomWidth: 1,
+      borderBottomColor: "#ffffff14",
+    }),
+    diffFoldRule: Object.freeze({
+      width: 44,
+      color: "#718077",
+      fontSize: 11,
+      textAlign: 'center',
+    }),
+    diffFoldLabel: Object.freeze({
+      color: "#8a9a92",
+      fontSize: 11,
+    }),
+    diffExpand: Object.freeze({
+      paddingTop: 3,
+      paddingRight: 10,
+      paddingBottom: 3,
+      paddingLeft: 10,
+      color: "#c2d2ca",
+      fontSize: 11,
+      fontWeight: '600',
+      backgroundColor: "#0a0b0c",
+      borderWidth: 1,
+      borderColor: "#ffffff14",
+      borderRadius: 999,
+    }),
+    diffNote: Object.freeze({
+      paddingTop: 16,
+      paddingRight: 16,
+      paddingBottom: 16,
+      paddingLeft: 16,
+      color: "#8a9a92",
+      fontSize: 12,
+    }),
     fileViewer: Object.freeze({
       minHeight: 256,
       minWidth: 288,
@@ -2645,37 +2803,53 @@ export const newUiTheme = Object.freeze({
       fontWeight: '700',
       width: 32,
       height: 32,
-      fontSize: 11,
-      backgroundColor: "#0a0b0c",
-      borderWidth: 1,
-      borderColor: "#ffffff29",
-      color: "#c2d2ca",
+      fontSize: 12,
+      backgroundColor: "#4c5fc4",
+      color: "#ffffff",
       textAlign: 'center',
-      lineHeight: 30,
+      lineHeight: 32,
+    }),
+    aunHue0: Object.freeze({
+      backgroundColor: "#4c5fc4",
+    }),
+    aunHue1: Object.freeze({
+      backgroundColor: "#2f8378",
+    }),
+    aunHue2: Object.freeze({
+      backgroundColor: "#a34f7d",
+    }),
+    aunHue3: Object.freeze({
+      backgroundColor: "#b1652f",
+    }),
+    aunHue4: Object.freeze({
+      backgroundColor: "#3a78b8",
+    }),
+    aunHue5: Object.freeze({
+      backgroundColor: "#7351bd",
+    }),
+    aunHue6: Object.freeze({
+      backgroundColor: "#3b8a4f",
+    }),
+    aunHue7: Object.freeze({
+      backgroundColor: "#a8463f",
     }),
     aunAvatarSm: Object.freeze({
-      width: 20,
-      height: 20,
-      fontSize: 9,
-      lineHeight: 18,
+      width: 28,
+      height: 28,
+      fontSize: 11,
+      lineHeight: 28,
     }),
     aunAvatarMd: Object.freeze({
       width: 36,
       height: 36,
       fontSize: 12,
-      lineHeight: 34,
+      lineHeight: 36,
     }),
     aunAvatarLg: Object.freeze({
       width: 52,
       height: 52,
       fontSize: 14,
-      lineHeight: 50,
-    }),
-    aunTaskAccess: Object.freeze({
-
-    }),
-    aunTaskAccess__aunAvatar: Object.freeze({
-
+      lineHeight: 52,
     }),
     aunCard: Object.freeze({
       borderWidth: 1,
@@ -2730,6 +2904,60 @@ export const newUiTheme = Object.freeze({
       marginLeft: 0,
     }),
     aunTaskGrip: Object.freeze({
+
+    }),
+    aunRepoList: Object.freeze({
+
+    }),
+    aunRepoCard: Object.freeze({
+      paddingTop: 16,
+      paddingRight: 16,
+      paddingBottom: 16,
+      paddingLeft: 16,
+      borderWidth: 1,
+      borderColor: "#ffffff14",
+      borderRadius: 16,
+      backgroundColor: "#0a0b0c",
+    }),
+    aunRepoCardHead: Object.freeze({
+      minWidth: 0,
+    }),
+    aunRepoCardIcon: Object.freeze({
+      width: 16,
+      height: 16,
+    }),
+    aunRepoCardName: Object.freeze({
+      color: "#f5fbf7",
+      fontSize: 13,
+      fontWeight: '600',
+    }),
+    aunRepoCardHost: Object.freeze({
+      color: "#718077",
+      fontSize: 12,
+    }),
+    aunRepoCardCounts: Object.freeze({
+
+    }),
+    aunRepoCount: Object.freeze({
+      paddingTop: 3,
+      paddingRight: 8,
+      paddingBottom: 3,
+      paddingLeft: 8,
+      borderWidth: 1,
+      borderColor: "#ffffff14",
+      borderRadius: 999,
+      backgroundColor: "#0a0b0c",
+    }),
+    aunRepoCountLabel: Object.freeze({
+      color: "#8a9a92",
+      fontSize: 11,
+    }),
+    aunRepoCountValue: Object.freeze({
+      color: "#f5fbf7",
+      fontSize: 11,
+      fontWeight: '600',
+    }),
+    aunRepoQueues: Object.freeze({
 
     }),
     aunSettings: Object.freeze({
@@ -3317,6 +3545,31 @@ export const newUiTheme = Object.freeze({
     }),
     aunAgentHead: Object.freeze({
 
+    }),
+    aunAgentSheetHead: Object.freeze({
+
+    }),
+    aunSheetDock: Object.freeze({
+      height: 0,
+    }),
+    aunAgentGrabber: Object.freeze({
+      marginTop: -8,
+      marginRight: 0,
+      marginBottom: 4,
+      marginLeft: 0,
+      paddingTop: 0,
+      paddingRight: 0,
+      paddingBottom: 4,
+      paddingLeft: 0,
+      borderWidth: 0,
+      borderColor: "#00000000",
+      backgroundColor: "transparent",
+    }),
+    aunSettingsPrompt: Object.freeze({
+      paddingTop: 12,
+      paddingRight: 16,
+      paddingBottom: 12,
+      paddingLeft: 16,
     }),
     aunValidate: Object.freeze({
 

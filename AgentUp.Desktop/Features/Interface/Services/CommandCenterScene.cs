@@ -148,9 +148,6 @@ public static class CommandCenterScene
         binding.Items["devReview"] = (input.DevReviews ?? []).Select(Task).ToArray();
         binding.Items["pmReview"] = (input.PmReviews ?? []).Select(Task).ToArray();
         binding.Items["repos"] = (input.Repositories ?? []).Select(Repository).ToArray();
-        var openRepo = (input.Repositories ?? []).FirstOrDefault(repo =>
-            string.Equals(repo.Name, input.OpenRepository, StringComparison.OrdinalIgnoreCase));
-        binding.Items["access"] = (openRepo?.Members ?? []).Select(Avatar).ToArray();
         binding.Text["repository"] = input.OpenRepository ?? "";
         binding.Text["forgeDetail"] = input.ForgeDetail;
         binding.Text["forgeEndpoint"] = input.ForgeEndpoint;
@@ -164,7 +161,8 @@ public static class CommandCenterScene
         }
         binding.State["memberKind"] = input.MemberKind.Length > 0 ? input.MemberKind : "Author";
         binding.Text["memberId"] = input.OpenWorkspaceId ?? input.AuthTab;
-        binding.Text["systemPrompt"] = input.SystemPrompt;
+        // An unedited system prompt is the default for the member's type, so the field shows that.
+        binding.Text["systemPrompt"] = input.SystemPrompt.Length > 0 ? input.SystemPrompt : input.DefaultSystemPrompt;
         binding.Text["customizationPrompt"] = input.CustomizationPrompt;
         if (input.PromptOverwrite)
             binding.State["promptOverwrite"] = "1";
@@ -271,19 +269,6 @@ public static class CommandCenterScene
         {
             ["name"] = repository.Name,
             ["host"] = repository.Host,
-        },
-        Items = new Dictionary<string, List<NewUiSlotItem>>(StringComparer.Ordinal)
-        {
-            ["access"] = (repository.Members ?? []).Select(Avatar).ToList(),
-        },
-    };
-
-    private static NewUiSlotItem Avatar(CommandCenterMemberSlot member) => new()
-    {
-        Id = member.Id,
-        Text = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["initials"] = member.Initials,
         },
     };
 

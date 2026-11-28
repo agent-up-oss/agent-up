@@ -42,6 +42,24 @@ public sealed class ForgeCapabilityDefaultsTests
     }
 
     [Test]
+    public async Task A_host_that_cannot_list_comments_answers_with_an_empty_conversation()
+    {
+        IForgeCapability forge = new MinimalForge();
+
+        var comments = await forge.ListCommentsAsync(new ForgeRequest("token", "acme", "widgets", "main"), 57);
+
+        Assert.That(comments, Is.Empty);
+    }
+
+    [Test]
+    public void An_issue_read_before_labels_existed_has_none_and_no_comments()
+    {
+        var issue = new ForgeIssue("1", 57, "Cart", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://host/57");
+
+        Assert.That((issue.Labels, issue.Author, issue.Comments), Is.EqualTo(((IReadOnlyList<ForgeLabel>?)null, (string?)null, 0)));
+    }
+
+    [Test]
     public void A_review_can_carry_findings_at_code_locations()
     {
         var review = new ForgeSubmitReviewCommand("7", "Two things.", "REQUEST_CHANGES",

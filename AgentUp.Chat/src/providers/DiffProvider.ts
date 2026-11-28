@@ -90,6 +90,42 @@ function compare(before: string[], after: string[]): DiffLine[] {
   return lines;
 }
 
+/**
+ * The diff as unified text, for a host that reads diffs that way. Each run between hunk markers
+ * becomes one hunk headed by where it starts in both files, so a run the agent reported without
+ * a header still lands at its own line numbers.
+ */
+export function unifiedFromDiff(diff: Diff): string {
+  // Each run keeps the header it came under: a side with no lines of its own still sits where
+  // that header put it, which the line numbers alone cannot say.
+  const runs: { header?: string; lines: DiffLine[] }[] = [{ lines: [] }];
+  for (const line of diff.lines) {
+    if (line.kind === 'hunk') {
+      if (runs[runs.length - 1]!.lines.length) runs.push({ lines: [] });
+      runs[runs.length - 1]!.header = line.text;
+      continue;
+    }
+    runs[runs.length - 1]!.lines.push(line);
+  }
+  const out: string[] = [];
+  let oldNext = 1;
+  let newNext = 1;
+  for (const { header, lines: run } of runs.filter(entry => entry.lines.length)) {
+    const placed = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(header ?? '');
+    const oldStart = run.find(line => line.oldNumber !== undefined)?.oldNumber ?? oldNext;
+    const newStart = run.find(line => line.newNumber !== undefined)?.newNumber ?? newNext;
+    const oldCount = run.filter(line => line.kind !== 'added').length;
+    const newCount = run.filter(line => line.kind !== 'deleted').length;
+    const oldAt = oldCount ? oldStart : placed ? Number(placed[1]) : oldStart - 1;
+    const newAt = newCount ? newStart : placed ? Number(placed[2]) : newStart - 1;
+    out.push(`@@ -${oldAt},${oldCount} +${newAt},${newCount} @@`);
+    for (const line of run) out.push(`${line.kind === 'added' ? '+' : line.kind === 'deleted' ? '-' : ' '}${line.text}`);
+    oldNext = (oldCount ? oldStart : oldAt + 1) + oldCount;
+    newNext = (newCount ? newStart : newAt + 1) + newCount;
+  }
+  return out.length ? `${out.join('\n')}\n` : '';
+}
+
 function counted(path: string | undefined, lines: DiffLine[]): Diff {
   return {
     ...(path ? { path } : {}),

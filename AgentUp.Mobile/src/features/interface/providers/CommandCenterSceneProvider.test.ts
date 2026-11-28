@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { TeamStanding } from '../models/TeamStanding';
-import { agentSettingSave, applyMemberIfCurrent, commandCenterScene, commandCenterSceneId, commandCenterServerLabel, fleetHeadline, memberKindChange, moduleRow, prefillEndpoint, promptSave, systemPromptWasCustomized, TASK_SOURCE_REFRESH_MS, tasksTabFor, tokenSave } from './CommandCenterSceneProvider';
+import { agentSettingSave, applyMemberIfCurrent, commandCenterScene, commandCenterSceneId, commandCenterServerLabel, fleetHeadline, memberKindChange, moduleRow, prefillEndpoint, promptSave, systemPromptWasCustomized, TASK_SOURCE_REFRESH_MS, tasksTabFor, tokenSave,
+  memberSheetLayers,
+  memberMayClose,
+} from './CommandCenterSceneProvider';
 
 function standing(patch: Partial<TeamStanding> & Pick<TeamStanding, 'workspaceId' | 'displayName' | 'kind'>): TeamStanding {
   return {
@@ -156,7 +159,7 @@ test('the board hands over every row with the action it offers, in no particular
 
   assert.deepEqual(scene.items.queue.map(item => [item.id, item.action]), [['w1', 'stop'], ['q1', 'dequeue'], ['o1', 'queue']]);
   assert.deepEqual(scene.items.queue.map(item => item.text?.agent), ['Bob', '', '']);
-  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['BO', '', '']);
+  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['B', '', '']);
   assert.equal(scene.items.queue[0]?.parts?.includes('assignee'), true);
 });
 
@@ -177,7 +180,7 @@ test('one assignee is the round initials, from the holder, the target, or the ho
     validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
   });
 
-  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['BO', 'FR', 'HE']);
+  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['B', 'F', 'H']);
 });
 
 test('auth tabs are one per team member and the open repository names who can see it', () => {
@@ -201,7 +204,9 @@ test('auth tabs are one per team member and the open repository names who can se
 
   assert.deepEqual(scene.items.authMembers.map(item => item.text?.name), ['Bob', 'Frank']);
   assert.equal(scene.state.authTab, 'frank');
-  assert.deepEqual(scene.items.access.map(item => item.text?.initials), ['BO', 'FR']);
+  // A repository wears no avatar: only people do.
+  assert.equal(scene.items.access, undefined);
+  assert.equal(scene.items.repos[0].items, undefined);
 });
 
 // The Tasks board has three queues; the open one is the scene's state, and each review queue is
@@ -354,4 +359,59 @@ test('a capability whose software was not found offers no Enable and names what 
 
   assert.deepEqual([noNix.action, noNix.parts, noNix.text?.why], ['module-unavailable', ['blocked'], 'Needs Nix']);
   assert.equal(noCli.text?.why, 'Not found');
+});
+
+test('on a phone an application or a file opens as a sheet over the page it came from', () => {
+  assert.deepEqual(memberSheetLayers('application', true), { base: 'overview', inner: 'application' });
+  assert.deepEqual(memberSheetLayers('file', true), { base: 'files', inner: 'file' });
+  assert.deepEqual(memberSheetLayers('git', true), { base: 'git', inner: null });
+});
+
+test('wider than a phone an application or a file is the page itself', () => {
+  assert.deepEqual(memberSheetLayers('application', false), { base: 'application', inner: null });
+  assert.deepEqual(memberSheetLayers('file', false), { base: 'file', inner: null });
+});
+
+test('an unedited system prompt shows the default for the member\'s type', () => {
+  const scene = commandCenterScene({
+    surface: 'mobile', nav: 0, section: 'settings', agentOpen: true, serverLabel: 'Demo', openWorkspaceId: 'bob',
+    team: [standing({ workspaceId: 'bob', displayName: 'Bob', kind: 'idle' })],
+    queue: [], working: [], offered: [], names: new Map(), flows: [],
+    systemPrompt: '',
+    defaultSystemPrompt: 'Edit the files.',
+    validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
+  });
+
+  assert.equal(scene.text.systemPrompt, 'Edit the files.');
+  assert.equal(scene.text.customizationPrompt, '');
+});
+
+test('an open repository is its own scene, named with its host, and each card carries its counts', () => {
+  const base = {
+    surface: 'mobile' as const, nav: 1 as const, section: 'overview' as const, agentOpen: false, serverLabel: 'Demo', openWorkspaceId: null,
+    team: [], queue: [], working: [], offered: [], names: new Map<string, string>(), flows: [],
+    repositories: [{ id: 'github/shop/store', name: 'shop/store', host: 'GitHub' }, { id: 'forgejo/shop/store', name: 'shop/store', host: 'Forgejo' }],
+    repoCounts: { 'github/shop/store': { issues: '1/3/9', dev: '2/7', pm: '0/4' } },
+    validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
+  };
+  const list = commandCenterScene({ ...base, repository: null });
+  const open = commandCenterScene({ ...base, repository: 'shop/store', repositoryId: 'github/shop/store' });
+  const forgejo = commandCenterScene({ ...base, repository: 'shop/store', repositoryId: 'forgejo/shop/store' });
+
+  assert.equal(list.scene, 'mobile-tasks');
+  assert.deepEqual(list.items.repos[0].text, { name: 'shop/store', host: 'GitHub', issues: '1/3/9', dev: '2/7', pm: '0/4' });
+  assert.equal(open.scene, 'mobile-repo');
+  assert.equal(open.text.repoHost, 'GitHub');
+  // The same owner/name on two hosts opens the one that was tapped.
+  assert.equal(forgejo.text.repoHost, 'Forgejo');
+  assert.equal(open.state.selected, '1');
+});
+
+test('a member does not close over an open file or application: the open sheet goes first', () => {
+  const asked: string[] = [];
+  const close = { leaveFile: () => asked.push('file'), closeInner: () => asked.push('application') };
+  assert.equal(memberMayClose('file', close), false);
+  assert.equal(memberMayClose('application', close), false);
+  assert.equal(memberMayClose(null, close), true);
+  assert.deepEqual(asked, ['file', 'application']);
 });

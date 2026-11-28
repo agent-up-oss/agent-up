@@ -44,7 +44,10 @@ public sealed class TaskSourceHttpController(TaskSourceController source) : Cont
             issue.CreatedAt,
             issue.UpdatedAt,
             issue.Url,
-            issue.AssigneeLogin)));
+            issue.AssigneeLogin,
+            issue.Labels?.Select(label => new ForgeLabelDto(label.Name, label.Color)).ToArray() ?? [],
+            issue.Author,
+            issue.Comments)));
     }
 
     [HttpGet("pulls")]
@@ -54,4 +57,22 @@ public sealed class TaskSourceHttpController(TaskSourceController source) : Cont
         string repository,
         CancellationToken cancellationToken)
         => Ok(await source.ListPullsAsync(moduleId, owner, repository, cancellationToken));
+
+    /// <summary>The conversation on one issue or pull request of a named repository, oldest first.</summary>
+    [HttpGet("comments")]
+    public async Task<ActionResult<IReadOnlyList<ForgeCommentDto>>> Comments(
+        string moduleId,
+        string owner,
+        string repository,
+        int number,
+        CancellationToken cancellationToken)
+    {
+        var comments = await source.ListCommentsAsync(moduleId, owner, repository, number, cancellationToken);
+        return Ok(comments.Select(comment => new ForgeCommentDto(
+            comment.Id,
+            comment.Author,
+            comment.Body,
+            comment.CreatedAt,
+            comment.Url)));
+    }
 }

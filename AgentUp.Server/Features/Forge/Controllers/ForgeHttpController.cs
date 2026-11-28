@@ -26,7 +26,10 @@ public sealed class ForgeHttpController(ForgeController forge) : ControllerBase
             issue.CreatedAt,
             issue.UpdatedAt,
             issue.Url,
-            issue.AssigneeLogin)));
+            issue.AssigneeLogin,
+            issue.Labels?.Select(label => new ForgeLabelDto(label.Name, label.Color)).ToArray() ?? [],
+            issue.Author,
+            issue.Comments)));
     }
 
     [HttpPost("login")]

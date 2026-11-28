@@ -1,3 +1,5 @@
+using AgentUp.Server.Features.Forge.DTOs;
+
 namespace AgentUp.Server.Features.TaskSource.DTOs;
 
 /// <summary>
@@ -48,7 +50,10 @@ public sealed record TaskSourcePullDto(
     string? BaseRef = null,
     string? HeadSha = null,
     string? Body = null,
-    string? HeadOwner = null);
+    string? HeadOwner = null,
+    IReadOnlyList<ForgeLabelDto>? Labels = null,
+    string? Author = null,
+    int Comments = 0);
 
 /// <summary>
 /// One kind of review a pull request still needs or has already received.

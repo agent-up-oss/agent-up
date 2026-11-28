@@ -20,6 +20,12 @@ test('parseMarkdown keeps fenced code verbatim and draws an unclosed fence as co
   assert.deepEqual(streaming.at(-1), { kind: 'code', code: 'npm test', language: 'bash' });
 });
 
+test('parseMarkdown draws task list items as their boxes', () => {
+  const blocks = parseMarkdown('- [ ] Fix the cause\n- [x] Cover it with a test\n- [link](x)\n- [ ]\n- [x]\n1. [x] Done');
+  assert.deepEqual(blocks.map(block => block.kind === 'listItem' ? block.marker : ''), ['☐', '☑', '•', '☐', '☑', '1. ☑']);
+  assert.deepEqual(blocks.map(plain), ['Fix the cause', 'Cover it with a test', 'link', '', '', 'Done']);
+});
+
 test('parseMarkdown marks nested list depth', () => {
   const blocks = parseMarkdown('- top\n  - nested\n    1) deeper');
   assert.deepEqual(blocks.map(block => block.kind === 'listItem' ? [block.depth, block.marker] : null), [[0, '•'], [1, '•'], [2, '1.']]);

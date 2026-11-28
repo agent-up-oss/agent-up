@@ -46,6 +46,7 @@ public sealed class FakeBackendService
             _ = Task.Delay(TimeSpan.FromMilliseconds(delay)).ContinueWith(_ => work(), TaskScheduler.Default);
         });
         CaptureTemplates();
+        SeedAgentHistory();
     }
 
     public FakeServerConnectionDto Catalog(string? activeServerId)
@@ -64,7 +65,8 @@ public sealed class FakeBackendService
             _fileEdits.Clear();
             _permissionPolicies.Clear();
             _agentEvents.Clear();
-            _agentSequence = 0;
+            // The sequence keeps climbing across a reset: a chat still holding a cursor from before
+            // it must not skip the reseeded history or anything after it.
             _autonomyEnabled = false;
             _loopGeneration++;
             _tokens.Clear();
@@ -74,6 +76,7 @@ public sealed class FakeBackendService
             _tokens["bob"] = ("github", "https://github.com", "demo");
             CancelLifecycle();
             CaptureTemplates();
+            SeedAgentHistory();
         }
     }
 
@@ -147,7 +150,7 @@ public sealed class FakeBackendService
         if (path.StartsWith("/api/tasks/", StringComparison.Ordinal))
             return TaskMutation(method, path["/api/tasks/".Length..], request.Body);
         if (path.StartsWith("/api/task-source", StringComparison.Ordinal))
-            return TaskSourceRoute(method, path["/api/task-source".Length..], request.Body);
+            return TaskSourceRoute(method, path["/api/task-source".Length..], request.Body, request.Query);
         if (path.StartsWith("/api/training", StringComparison.Ordinal))
             return TrainingRoute(method, path["/api/training".Length..], request);
         if (method == "GET" && path.StartsWith("/apps/", StringComparison.Ordinal))
@@ -1282,7 +1285,7 @@ public sealed class FakeBackendService
     /// the Tasks page can list the example repository without asking for one. A token that cannot
     /// read pull requests is refused, as is a save without a host URL.
     /// </summary>
-    private FakeBackendResponseDto TaskSourceRoute(string method, string rest, string? body)
+    private FakeBackendResponseDto TaskSourceRoute(string method, string rest, string? body, string query)
     {
         lock (_gate)
         {
@@ -1331,6 +1334,9 @@ public sealed class FakeBackendService
                 var first = _state.Workspaces.OfType<JsonObject>().FirstOrDefault()?["id"]?.GetValue<string>();
                 return Json(AnyForgeConnected && first is not null ? OpenIssues(first) : new JsonArray());
             }
+
+            if (method == "GET" && rest.StartsWith("/comments", StringComparison.Ordinal))
+                return Json(Comments(QueryValue(query, "moduleId"), QueryValue(query, "owner"), QueryValue(query, "repository"), QueryValue(query, "number")));
 
             if (method == "GET" && rest.StartsWith("/pulls", StringComparison.Ordinal))
                 return Json(Pulls());
@@ -1407,9 +1413,26 @@ public sealed class FakeBackendService
     private static string InitialsOf(string name)
     {
         var parts = name.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 2
-            ? $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}"
-            : name.Length >= 2 ? name[..2].ToUpperInvariant() : name.ToUpperInvariant();
+        // The first text element, not the first UTF-16 unit, so a name outside the BMP keeps its letter.
+        static string First(string part) => System.Globalization.StringInfo.GetNextTextElement(part).ToUpperInvariant();
+        return parts.Length switch
+        {
+            0 => "",
+            1 => First(parts[0]),
+            _ => First(parts[0]) + First(parts[1]),
+        };
+    }
+
+    /// <summary>The conversation on one issue or pull request of the Demo repository.</summary>
+    private JsonArray Comments(string? moduleId, string? owner, string? repository, string? number)
+    {
+        // A conversation is named by its repository and number; only the Demo repository has any.
+        var ours = _tokens.Values.Any(credential => credential.Module == moduleId)
+                   && owner == DemoOwner
+                   && repository == DemoRepository;
+        if (!ours || number is null || _state.IssueComments?[number] is not JsonArray thread)
+            return [];
+        return (JsonArray)thread.DeepClone();
     }
 
     private JsonArray Pulls()
@@ -1422,6 +1445,12 @@ public sealed class FakeBackendService
             ["number"] = 42,
             ["title"] = "Product cards cut off long names",
             ["url"] = "https://example.test/42",
+            ["body"] = "Long product names ran past the card edge on narrow screens.\n\n- Clamp the name to two lines\n- Keep the price on its own line\n\nCloses #57.",
+            ["labels"] = new JsonArray(
+                new JsonObject { ["name"] = "frontend", ["color"] = "1d76db" },
+                new JsonObject { ["name"] = "ui", ["color"] = "0e8a16" }),
+            ["author"] = "bob",
+            ["comments"] = _state.IssueComments?["42"]?.AsArray().Count ?? 0,
             ["reviews"] = new JsonArray(new JsonObject
             {
                 ["kind"] = "devReviewer",
@@ -1923,6 +1952,35 @@ public sealed class FakeBackendService
 
     private JsonObject? GitState(string workspaceId)
         => _state.Git?[workspaceId] as JsonObject;
+
+    /// <summary>
+    /// A member with a past conversation shows it when its transcript opens, as a Server replays
+    /// its events. Nothing listens yet, so the events are recorded rather than published.
+    /// </summary>
+    private void SeedAgentHistory()
+    {
+        lock (_gate)
+        {
+            foreach (var (workspaceId, agent) in _state.Agents?.AsObject() ?? [])
+            {
+                if (agent?["history"] is not JsonArray history)
+                    continue;
+                foreach (var (item, type) in history.OfType<JsonObject>()
+                    .Select(item => (item, type: item["type"]?.GetValue<string>()))
+                    .Where(entry => entry.type is not null))
+                {
+                    _agentSequence++;
+                    if (!_agentEvents.TryGetValue(workspaceId, out var events))
+                    {
+                        events = [];
+                        _agentEvents[workspaceId] = events;
+                    }
+
+                    events.Add(new FakeServerEvent(_agentSequence, type!, item["payload"]?.DeepClone() ?? new JsonObject(), DateTimeOffset.UtcNow));
+                }
+            }
+        }
+    }
 
     private void CaptureTemplates()
     {
