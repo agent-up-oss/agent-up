@@ -123,6 +123,7 @@ function recordNode(node, slots, states, actions, insideRepeat) {
     });
   }
   if (node.action) actions.add(node.action);
+  if (node.open) actions.add(node.open);
   for (const action of node.actions ?? []) actions.add(action);
   if (node.selection) states.add(node.selection[0]);
   for (const flag of node.flags ?? []) states.add(flag[0]);
@@ -281,6 +282,10 @@ function nodeFrom(tag) {
   if (part) node.part = part;
   const action = data(tag.attrs, 'action');
   if (action) node.action = action;
+  // data-au-open is an action a repeated row keeps whatever its item's own action is: tapping
+  // the row opens it, while the row's button still runs the item's action.
+  const open = data(tag.attrs, 'open');
+  if (open) node.open = open;
   const label = attr(tag.attrs, 'aria-label');
   if (label) node.label = decode(label);
   const id = data(tag.attrs, 'id');
@@ -661,7 +666,7 @@ export function createNewUiScene(React, native) {
       : (labelled ?? node.x ?? (words || undefined));
     const childNodes = words ? [] : (node.k ?? []);
     const children = childNodes.map((child, index) => render(child, model, item, index, inner)).filter(child => child != null);
-    const action = node.action ? (item?.action || node.action) : null;
+    const action = node.open ? node.open : node.action ? (item?.action || node.action) : null;
     const actionId = item?.id ?? node.id ?? null;
     if (node.t === 'input' || node.t === 'textarea') {
       if (!TextInput) return h(View, { key, style: [box, { minHeight: node.multiline === true ? 80 : 36 }] });
@@ -686,8 +691,9 @@ export function createNewUiScene(React, native) {
       });
     }
     const block = !inlineTags.has(node.t) && (!node.flow || node.flow.d === 'column');
-    if (action && block) {
-      // A card that opens something is still a card: it stacks and spans its column.
+    if (action && (block || node.open)) {
+      // A card that opens something is still a card: it stacks and spans its column. A row that
+      // opens something keeps its own row layout rather than becoming a centred button.
       const body = textValue ? [h(Text, { key: 'label', style: ink }, textValue), ...children] : children;
       return h(Pressable, {
         key,
@@ -695,7 +701,7 @@ export function createNewUiScene(React, native) {
         accessibilityLabel: node.label,
         onPress: () => model.onAction(action, actionId, drafts[action], { ...drafts }),
         style: [box, measure(node.c, model), layoutStyle(node), { alignSelf: 'stretch' }, node.push ? { marginLeft: 'auto' } : null],
-      }, body);
+      }, arrange(h, View, body, node.layout));
     }
     if (node.t === 'button' || action) {
       const column = node.flow?.d === 'column';

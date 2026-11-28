@@ -99,6 +99,13 @@ export function applyDemo(catalog, demo) {
   write('agent-state-map', 'meta', fleetMeta(demo.fleet));
   fill('task-board', 'queue', taskBoard(demo));
   fill('task-board', 'access', accessAvatars(demo.workspaces));
+  // The phone's Tasks page and the repository sheet read the same Demo board.
+  fill('mobile-task-repos', 'repos', repoCard(demo));
+  fill('mobile-repo-head', 'access', accessAvatars(demo.workspaces));
+  if (demo.source) write('mobile-repo-head', 'repository', `${demo.source.owner}/${demo.source.repository}`);
+  fill('mobile-repo-queues', 'queue', taskBoard(demo));
+  const queues = byId.get('mobile-repo-queues');
+  queues.html = withoutWhen(withoutWhen(queues.html, 'devTab'), 'pmTab');
   // The showcase draws the board as it opens, on Issues; the review tabs are the clients' to switch to.
   const board = byId.get('task-board');
   board.html = withoutWhen(withoutWhen(withoutWhen(board.html, 'devTab'), 'pmTab'), 'repoList');
@@ -111,7 +118,7 @@ export function applyDemo(catalog, demo) {
     'promptOverwrite',
   );
   // The showcase is a phone, where a member, an application and a file open as sheets.
-  for (const head of ['mobile-agent-head', 'mobile-application-head', 'mobile-file-head']) {
+  for (const head of ['mobile-agent-head', 'mobile-application-head', 'mobile-file-head', 'mobile-repo-head']) {
     const component = byId.get(head);
     component.html = withoutWhen(component.html, 'stacked');
   }
@@ -123,9 +130,9 @@ export function applyDemo(catalog, demo) {
   fill('application-validation', 'rail', validationRail(demo.flows));
   fill('application-dock', 'dock', validationDock(demo.flows));
   // An empty state is a client's to show when its read comes back empty; the Demo has a team and a board.
-  const empty = { fleet: demo.fleet.agents === 0, queue: !demo.working.length && !demo.waiting.length && !demo.offered.length };
+  const empty = { fleet: demo.fleet.agents === 0, queue: !demo.working.length && !demo.waiting.length && !demo.offered.length, repos: false };
   for (const component of byId.values()) {
-    component.html = component.html.replace(/\s*<p\b[^>]*data-au-empty="(fleet|queue)"[^>]*>[^<]*<\/p>/g, (match, slot) => (empty[slot] ? match : ''));
+    component.html = component.html.replace(/\s*<p\b[^>]*data-au-empty="(fleet|queue|repos)"[^>]*>[^<]*<\/p>/g, (match, slot) => (empty[slot] ? match : ''));
   }
 }
 
@@ -332,6 +339,26 @@ function queuedRow(task, names, action, buttonClass, grip) {
         <span class="aun-task-row__repo">${esc(`${task.owner}/${task.repository}`)}</span>
       </span>
       <button class="${buttonClass}" type="button">${esc(action)}</button>
+    </div>`;
+}
+
+/** The Demo repository as the phone's Tasks page draws it, counted the way the client counts it. */
+function repoCard(demo) {
+  const name = demo.source ? `${demo.source.owner}/${demo.source.repository}` : 'example/repository';
+  const count = (label, value) => `<span class="aun-repo-count"><span class="aun-repo-count__label">${label}</span><span class="aun-repo-count__value">${value}</span></span>`;
+  return `
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <svg class="aun-repo-card__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"></path></svg>
+        <span class="aun-repo-card__name">${esc(name)}</span>
+        <span class="aun-repo-card__host">GitHub</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        ${count('Issues', `${demo.working.length}/${demo.waiting.length}/${demo.offered.length}`)}
+        ${count('Dev', '0/0')}
+        ${count('PM', '0/0')}
+        <span class="au-cluster aun-task-access aun-repo-card__access">${accessAvatars(demo.workspaces)}</span>
+      </div>
     </div>`;
 }
 

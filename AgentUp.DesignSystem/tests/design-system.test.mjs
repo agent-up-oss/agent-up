@@ -794,11 +794,11 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   const { screens, scenes } = await assembleNewUi();
   assert.deepEqual(screens.map(item => item.id), [
     'team', 'agent-overview', 'application', 'agent-chat',
-    'agent-git', 'agent-files', 'agent-file', 'agent-settings', 'tasks', 'settings',
+    'agent-git', 'agent-files', 'agent-file', 'agent-settings', 'tasks', 'tasks-repository', 'settings',
   ]);
   assert.deepEqual(screens.map(item => item.title), [
     'Team', 'Agent · Overview', 'Agent · Application', 'Agent · Chat',
-    'Agent · Git', 'Agent · Files', 'Agent · File', 'Agent · Settings', 'Tasks', 'Settings',
+    'Agent · Git', 'Agent · Files', 'Agent · File', 'Agent · Settings', 'Tasks', 'Tasks · Repository', 'Settings',
   ]);
   const files = screens.find(item => item.id === 'agent-files');
   assert.equal(files.desktopId, 'agent-files');
@@ -907,8 +907,8 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.doesNotMatch(scenes.find(item => item.id === 'tasks').html, /Reported/);
   assert.doesNotMatch(scenes.find(item => item.id === 'tasks').html, /waiting on you/);
   assert.doesNotMatch(scenes.find(item => item.id === 'mobile-tasks').html, /waiting on you/);
-  assert.match(scenes.find(item => item.id === 'mobile-tasks').html, /Restock featured products/);
-  assert.match(scenes.find(item => item.id === 'mobile-tasks').html, />Queue</);
+  assert.match(scenes.find(item => item.id === 'mobile-repo').html, /Restock featured products/);
+  assert.match(scenes.find(item => item.id === 'mobile-repo').html, />Queue</);
   assert.doesNotMatch(scenes.find(item => item.id === 'tasks').html, /Nothing is queued/);
   assert.match(scenes.find(item => item.id === 'agent-overview').html, /au-workspace--selected/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /au-workspace--selected/);
@@ -1083,10 +1083,10 @@ test('the scene owns the board: groups, labels, grips, tones, and the empty copy
   const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
   const React = { createElement: h };
   const Scene = createNewUiScene(React, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
-  // The board is the Issues tab of an open repository. The client always names the open tab,
-  // so mount it the way the client does rather than with no tab, which draws only the tab strip.
-  const mount = items => {
-    const tree = Scene({ scene: 'mobile-tasks', items, state: { repoOpen: '1', issuesTab: '1', tasksTab: 'issues' } });
+  // The board is the Issues tab of an open repository, which on a phone is the repository sheet.
+  // The client always names the open tab, so mount it the way the client does.
+  const mount = (items, onAction = () => {}) => {
+    const tree = Scene({ scene: 'mobile-repo', items, onAction, state: { sheeted: '1', issuesTab: '1', tasksTab: 'issues' } });
     const expand = node => (node && typeof node.type === 'function' ? expand(node.type(node.props)) : node);
     return expand(tree);
   };
@@ -1116,6 +1116,41 @@ test('the scene owns the board: groups, labels, grips, tones, and the empty copy
   assert.equal(background(buttons.find(button => button.props.accessibilityLabel === 'Stop')), newUiTheme.components.aunBtnDanger.backgroundColor);
   assert.equal(texts(board).some(word => word.startsWith('Nothing is queued')), false);
   assert.equal(texts(mount({ queue: [] })).some(word => word.startsWith('Nothing is queued')), true);
+});
+
+test('tapping a task row opens the task while its button keeps the row\'s own action', async () => {
+  const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
+  const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
+  const Scene = createNewUiScene({ createElement: h }, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
+  const pressed = [];
+  const tree = Scene({
+    scene: 'mobile-repo',
+    items: { queue: [{ id: 'o1', action: 'queue', text: { title: '#57 · Cart', repo: 'shop/store' } }] },
+    state: { sheeted: '1', issuesTab: '1', tasksTab: 'issues' },
+    onAction: (name, id) => pressed.push(`${name}:${id}`),
+  });
+  const buttons = [];
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'Pressable') buttons.push(node);
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(tree);
+  for (const button of buttons) button.props.onPress?.();
+  assert.ok(pressed.includes('open-task:o1'));
+  assert.ok(pressed.includes('queue:o1'));
+});
+
+test('the phone lists repositories as cards with their counts, and opens one as a sheet with an app bar', async () => {
+  const assembled = newUiFromAssembled(await assembleNewUi());
+  const list = assembled.scenes.find(item => item.id === 'mobile-tasks').html;
+  const repo = assembled.scenes.find(item => item.id === 'mobile-repo').html;
+  assert.match(list, /aun-repo-card/);
+  assert.match(list, /aun-repo-count__label">Issues/);
+  assert.match(list, /active, queued and open/);
+  assert.match(repo, /aun-agent-grabber/);
+  assert.match(repo, /aria-label="Repository queues"/);
+  assert.ok(repo.indexOf('aun-repo-queues') < repo.indexOf('aria-label="Repository queues"'));
 });
 
 test('each prompt has its own small heading and no placeholder copy', async () => {

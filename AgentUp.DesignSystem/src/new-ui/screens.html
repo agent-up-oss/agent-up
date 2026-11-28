@@ -68,6 +68,7 @@
   <section data-au-screen="agent-file" data-au-title="Agent · File" data-au-desktop="agent-file" data-au-mobile="mobile-agent-file"></section>
   <section data-au-screen="agent-settings" data-au-title="Agent · Settings" data-au-desktop="agent-settings" data-au-mobile="mobile-agent-settings"></section>
   <section data-au-screen="tasks" data-au-title="Tasks" data-au-desktop="tasks" data-au-mobile="mobile-tasks"></section>
+  <section data-au-screen="tasks-repository" data-au-title="Tasks · Repository" data-au-mobile="mobile-repo"></section>
   <section data-au-screen="settings" data-au-title="Settings" data-au-desktop="settings" data-au-mobile="mobile-settings"></section>
 
   <section data-au-scene="team" data-au-platform="desktop" data-au-view="team" data-au-title="Team" data-au-layout="desktop">
@@ -140,9 +141,16 @@
 
   <section data-au-scene="mobile-tasks" data-au-platform="mobile" data-au-view="tasks" data-au-title="Tasks" data-au-layout="mobile-command">
     <div data-au-region="head" data-au-use="mobile-head-tasks"></div>
-    <div data-au-region="body" data-au-use="task-board" data-au-props="parts="></div>
+    <div data-au-region="body" data-au-use="mobile-task-repos"></div>
     <div data-au-region="session" data-au-use="rail-session"></div>
     <div data-au-region="nav" data-au-use="mobile-tabbar" data-au-state="selected:1"></div>
+  </section>
+
+  <section data-au-scene="mobile-repo" data-au-platform="mobile" data-au-view="repository" data-au-title="Tasks · Repository" data-au-layout="mobile-agent">
+    <div data-au-region="head" data-au-use="mobile-repo-head"></div>
+    <div data-au-region="sheetDock" data-au-use="sheet-dock"></div>
+    <div data-au-region="tabs" data-au-use="mobile-repo-tabs"></div>
+    <div data-au-region="body" data-au-use="mobile-repo-queues"></div>
   </section>
 
   <section data-au-scene="mobile-application" data-au-platform="mobile" data-au-view="application" data-au-title="Agent · Application" data-au-layout="mobile-command">

@@ -2881,6 +2881,67 @@ export const newUiTheme = Object.freeze({
     aunTaskGrip: Object.freeze({
 
     }),
+    aunRepoList: Object.freeze({
+
+    }),
+    aunRepoCard: Object.freeze({
+      paddingTop: 16,
+      paddingRight: 16,
+      paddingBottom: 16,
+      paddingLeft: 16,
+      borderWidth: 1,
+      borderColor: "#ffffff14",
+      borderRadius: 16,
+      backgroundColor: "#0a0b0c",
+    }),
+    aunRepoCardHead: Object.freeze({
+      minWidth: 0,
+    }),
+    aunRepoCardIcon: Object.freeze({
+      width: 16,
+      height: 16,
+    }),
+    aunRepoCardName: Object.freeze({
+      color: "#f5fbf7",
+      fontSize: 13,
+      fontWeight: '600',
+    }),
+    aunRepoCardHost: Object.freeze({
+      color: "#718077",
+      fontSize: 12,
+    }),
+    aunRepoCardCounts: Object.freeze({
+
+    }),
+    aunRepoCardAccess: Object.freeze({
+
+    }),
+    aunRepoCount: Object.freeze({
+      paddingTop: 3,
+      paddingRight: 8,
+      paddingBottom: 3,
+      paddingLeft: 8,
+      borderWidth: 1,
+      borderColor: "#ffffff14",
+      borderRadius: 999,
+      backgroundColor: "#0a0b0c",
+    }),
+    aunRepoCountLabel: Object.freeze({
+      color: "#8a9a92",
+      fontSize: 11,
+    }),
+    aunRepoCountValue: Object.freeze({
+      color: "#f5fbf7",
+      fontSize: 11,
+      fontWeight: '600',
+    }),
+    aunRepoLegend: Object.freeze({
+      color: "#718077",
+      fontSize: 11,
+    }),
+    aunRepoQueues: Object.freeze({
+
+    }),
     aunSettings: Object.freeze({
 
     }),
