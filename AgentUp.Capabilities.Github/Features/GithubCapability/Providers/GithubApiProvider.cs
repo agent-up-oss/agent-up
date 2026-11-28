@@ -163,9 +163,60 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
                 issue.GetProperty("created_at").GetDateTimeOffset(),
                 issue.GetProperty("updated_at").GetDateTimeOffset(),
                 issue.GetProperty("html_url").GetString() ?? "",
-                FirstAssigneeLogin(issue)))
+                FirstAssigneeLogin(issue),
+                Labels(issue),
+                UserLogin(issue),
+                CommentCount(issue)))
             .ToArray();
     }
+
+    public async Task<IReadOnlyList<ForgeComment>> ListCommentsAsync(
+        ForgeRequest request,
+        int number,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var comments = await client.GetFromJsonAsync<JsonElement>(
+            $"repos/{request.Owner}/{request.Repository}/issues/{number}/comments?per_page=100",
+            Json,
+            cancellationToken);
+        if (comments.ValueKind != JsonValueKind.Array)
+            return [];
+
+        return comments.EnumerateArray()
+            .Select(comment => new ForgeComment(
+                comment.GetProperty("id").GetRawText(),
+                UserLogin(comment) ?? "",
+                comment.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "",
+                comment.GetProperty("created_at").GetDateTimeOffset(),
+                comment.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : ""))
+            .ToArray();
+    }
+
+    /// <summary>The labels on an issue or pull request, with the host's colour for each.</summary>
+    private static IReadOnlyList<ForgeLabel> Labels(JsonElement item)
+    {
+        if (!item.TryGetProperty("labels", out var labels) || labels.ValueKind != JsonValueKind.Array)
+            return [];
+        return labels.EnumerateArray()
+            .Where(label => label.ValueKind == JsonValueKind.Object)
+            .Select(label => new ForgeLabel(
+                label.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "",
+                label.TryGetProperty("color", out var color) && color.ValueKind == JsonValueKind.String ? color.GetString() : null))
+            .Where(label => label.Name.Length > 0)
+            .ToArray();
+    }
+
+    /// <summary>The account that opened an issue or pull request, or wrote a comment.</summary>
+    private static string? UserLogin(JsonElement item)
+        => item.TryGetProperty("user", out var user)
+           && user.ValueKind == JsonValueKind.Object
+           && user.TryGetProperty("login", out var login)
+            ? login.GetString()
+            : null;
+
+    private static int CommentCount(JsonElement item)
+        => item.TryGetProperty("comments", out var count) && count.ValueKind == JsonValueKind.Number ? count.GetInt32() : 0;
 
     /// <summary>The one assignee the Tasks page draws. GitHub can name several; we take the first.</summary>
     private static string? FirstAssigneeLogin(JsonElement issue)
@@ -410,7 +461,10 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
             Nested(pull, "base", "ref"),
             Nested(pull, "head", "sha"),
             pull.TryGetProperty("body", out var body) ? body.GetString() : null,
-            NestedOwner(pull, "head"));
+            NestedOwner(pull, "head"),
+            Labels(pull),
+            UserLogin(pull),
+            CommentCount(pull));
     }
 
     public async Task<ForgeTokenAccess> ReadTokenAccessAsync(
