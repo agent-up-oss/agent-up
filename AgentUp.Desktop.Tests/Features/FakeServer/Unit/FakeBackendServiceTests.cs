@@ -60,6 +60,16 @@ public sealed class FakeBackendServiceTests
     }
 
     [Test]
+    public void AgentEventsAfter_aCursorFromBeforeAResetStillSeesTheReseededHistory()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        var cursor = backend.AgentEventsAfter("frank", 0)[^1].Sequence;
+        backend.Reset();
+
+        Assert.That(backend.AgentEventsAfter("frank", cursor), Is.Not.Empty);
+    }
+
+    [Test]
     public void AgentEventsAfter_replaysOnlyHistoryThatNamesAnEvent()
     {
         var definition = new FakeServerDefinition(JsonNode.Parse("""
@@ -695,7 +705,8 @@ public sealed class FakeBackendServiceTests
     [Test]
     public void Handle_agentEventsReplayAndUnknownWorkspace()
     {
-        var backend = FakeServerTestComposition.Backend();
+        // No scheduled agent steps: a delayed event would move past the cursor read below.
+        var backend = FakeServerTestComposition.Backend(schedule: (_, _) => { });
         Run(backend, Post("/api/workspaces/bob/agent/messages", """{"message":"hi"}"""));
         var stream = Run(backend, Get("/api/workspaces/bob/agent/events").WithQuery("?after=0"));
         var last = backend.AgentEventsAfter("bob", 0).Max(item => item.Sequence);

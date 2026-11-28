@@ -235,7 +235,7 @@
           "state": "Running",
           "kind": "Process",
           "database": false,
-          "page": "storefront",
+          "page": "orders-api",
           "allocatedPorts": [
             {
               "variable": "WEB_PORT",
@@ -1133,7 +1133,9 @@
       "cpuPercent": 4.2,
       "memoryBytes": 268435456,
       "storageBytes": 52428800,
-      "processCount": 3
+      "processCount": 3,
+      "branch": "feat/45-deliver",
+      "commit": "a1b2c3d"
     },
     "lucy": {
       "workspaceId": "lucy",
@@ -1146,8 +1148,8 @@
       "applicationCount": 1,
       "repositoryPath": "/demo/agents/lucy",
       "worktreePath": "/demo/agents/lucy",
-      "commit": "d4e5f6a",
-      "branch": "feat/48-express-checkout",
+      "commit": "a1b2c3d",
+      "branch": "feat/44-restock",
       "healthState": "Healthy"
     },
     "hector": {
@@ -1161,8 +1163,8 @@
       "applicationCount": 1,
       "repositoryPath": "/demo/agents/hector",
       "worktreePath": "/demo/agents/hector",
-      "commit": "b7c8d9e",
-      "branch": "fix/51-broken-anchors",
+      "commit": "a1b2c3d",
+      "branch": "feat/44-restock",
       "healthState": "Healthy"
     },
     "frank": {
@@ -6640,8 +6642,8 @@
     }
   ],
   "pages": {
-    "storefront": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Harbor Shop</title><style>html,body{margin:0;min-height:100%;background:#111;color:#f4f1ea;font-family:Inter,system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 24px 64px}p,label{color:#c8c2b4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:24px 0}.card,.panel{background:#1b1b1b;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}.price,.total{color:#3ddc84}button{background:#3ddc84;color:#102114;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}button.ghost{background:transparent;color:#f4f1ea;border:1px solid rgba(255,255,255,.14)}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0}.orders{display:grid;gap:12px;margin-top:16px}</style></head><body><main><p>STOREFRONT</p><h1>Harbor Shop</h1><p>Featured goods from the harbor catalog.</p><p><button id=\"reset\" class=\"ghost\" type=\"button\">Reset catalog</button></p><div id=\"products\" class=\"grid\"></div><section class=\"panel\"><h2>Cart</h2><div id=\"cart\"></div><div class=\"row\"><strong>Total</strong><strong class=\"total\" id=\"total\">$0</strong></div><p><button id=\"place\">Place order</button></p></section><section><h2>Recent orders</h2><div id=\"orders\" class=\"orders\"></div></section></main><script>const K=\"harbor-shop\";const P=[{id:\"mug\",n:\"Harbor Mug\",p:18,d:\"Stoneware, fog glaze\"},{id:\"tote\",n:\"Canvas Tote\",p:32,d:\"Waxed canvas, brass snap\"},{id:\"lamp\",n:\"Chart Lamp\",p:54,d:\"Brass shade, linen cord\"}];function seed(){return{seq:1009,cart:{},orders:[{id:\"1008\",status:\"open\",lines:[{id:\"mug\",n:\"Harbor Mug\",q:2,p:18}]},{id:\"1007\",status:\"packed\",lines:[{id:\"tote\",n:\"Canvas Tote\",q:1,p:32}]}]}}function load(){try{const s=JSON.parse(localStorage.getItem(K));return s&&Array.isArray(s.orders)?Object.assign(seed(),s):seed()}catch(e){return seed()}}function save(s){localStorage.setItem(K,JSON.stringify(s));try{new BroadcastChannel(K).postMessage(s)}catch(e){}}function listen(r){window.addEventListener(\"storage\",e=>{if(e.key===K)r()});try{new BroadcastChannel(K).onmessage=r}catch(e){}setInterval(r,800)}function money(n){return \"$\"+n}function sum(lines){return lines.reduce((a,l)=>a+l.p*l.q,0)}function render(){const s=load();const products=document.getElementById(\"products\");products.innerHTML=P.map(p=>'<div class=\"card\"><strong>'+p.n+'</strong><p>'+p.d+'</p><p class=\"price\">'+money(p.p)+'</p><button data-add=\"'+p.id+'\">Add to cart</button></div>').join(\"\");const cart=s.cart||{};const lines=Object.keys(cart).map(id=>cart[id]);document.getElementById(\"cart\").innerHTML=lines.length?lines.map(l=>'<div class=\"row\"><span>Cart \u00b7 '+l.n+\" \u00d7 \"+l.q+\"</span><span>\"+money(l.p*l.q)+\"</span></div>\").join(\"\"):\"<p>Your cart is empty.</p>\";document.getElementById(\"total\").textContent=money(sum(lines));document.getElementById(\"orders\").innerHTML=s.orders.map(o=>'<div class=\"card\"><div class=\"row\"><strong>Order '+o.id+\"</strong><span>Order \"+o.id+\" is \"+o.status+\"</span></div>\"+o.lines.map(l=>\"<p>\"+l.n+\" \u00d7 \"+l.q+\"</p>\").join(\"\")+'<p class=\"total\">'+money(sum(o.lines))+\"</p></div>\").join(\"\");products.onclick=function(e){const id=e.target&&e.target.getAttribute&&e.target.getAttribute(\"data-add\");if(!id)return;const p=P.find(x=>x.id===id);const next=load();next.cart=next.cart||{};const line=next.cart[id]||{id:p.id,n:p.n,q:0,p:p.p};line.q+=1;next.cart[id]=line;save(next);render()}}document.getElementById(\"place\").onclick=function(){const next=load();const lines=Object.keys(next.cart||{}).map(id=>next.cart[id]);if(!lines.length)return;next.orders=[{id:String(next.seq++),status:\"open\",lines:lines}].concat(next.orders);next.cart={};save(next);render()};document.getElementById(\"reset\").onclick=function(){localStorage.removeItem(K);render()};listen(render);render();</script></body></html>",
-    "orders-api": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Harbor Shop Orders</title><style>html,body{margin:0;min-height:100%;background:#111;color:#f4f1ea;font-family:Inter,system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 24px 64px}p,label{color:#c8c2b4}.card{background:#1b1b1b;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin:12px 0}.total{color:#3ddc84}button{background:#3ddc84;color:#102114;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;margin-right:8px}button.ghost{background:transparent;color:#f4f1ea;border:1px solid rgba(255,255,255,.14)}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}select,input{background:#111;color:#f4f1ea;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px}</style></head><body><main><p>ORDERS</p><h1>Harbor Shop Orders</h1><p>Open tickets from the storefront and the counter.</p><p><button id=\"reset\" class=\"ghost\" type=\"button\">Reset catalog</button></p><section class=\"card\"><h2>New counter order</h2><p><label>Item <select id=\"item\"><option value=\"mug\">Harbor Mug \u00b7 $18</option><option value=\"tote\">Canvas Tote \u00b7 $32</option><option value=\"lamp\">Chart Lamp \u00b7 $54</option></select></label></p><p><label>Qty <input id=\"qty\" type=\"number\" min=\"1\" value=\"1\"></label> <button id=\"create\">Create order</button></p><p id=\"preview\">Ready: Harbor Mug \u00d7 1 \u00b7 $18</p></section><div id=\"list\"></div></main><script>const K=\"harbor-shop\";const P={mug:{n:\"Harbor Mug\",p:18},tote:{n:\"Canvas Tote\",p:32},lamp:{n:\"Chart Lamp\",p:54}};function seed(){return{seq:1009,cart:{},orders:[{id:\"1008\",status:\"open\",lines:[{id:\"mug\",n:\"Harbor Mug\",q:2,p:18}]},{id:\"1007\",status:\"packed\",lines:[{id:\"tote\",n:\"Canvas Tote\",q:1,p:32}]}]}}function load(){try{const s=JSON.parse(localStorage.getItem(K));return s&&Array.isArray(s.orders)?Object.assign(seed(),s):seed()}catch(e){return seed()}}function save(s){localStorage.setItem(K,JSON.stringify(s));try{new BroadcastChannel(K).postMessage(s)}catch(e){}}function listen(r){window.addEventListener(\"storage\",e=>{if(e.key===K)r()});try{new BroadcastChannel(K).onmessage=r}catch(e){}setInterval(r,800)}function money(n){return \"$\"+n}function sum(lines){return lines.reduce((a,l)=>a+l.p*l.q,0)}function nextStatus(status){return status===\"open\"?\"packed\":status===\"packed\"?\"shipped\":\"shipped\"}function actionLabel(status){return status===\"open\"?\"Pack order\":\"Ship order\"}function preview(){const item=document.getElementById(\"item\").value;const qty=Math.max(1,Number(document.getElementById(\"qty\").value)||1);const catalog=P[item];document.getElementById(\"preview\").textContent=\"Ready: \"+catalog.n+\" \u00d7 \"+qty+\" \u00b7 \"+money(catalog.p*qty)}function render(){const s=load();document.getElementById(\"list\").innerHTML=s.orders.map(o=>'<article class=\"card\"><div class=\"row\"><strong>Order '+o.id+'</strong><span>Order '+o.id+' is '+o.status+'</span></div>'+o.lines.map(l=>\"<p>\"+l.n+\" \u00d7 \"+l.q+\"</p>\").join(\"\")+'<p class=\"total\">'+money(sum(o.lines))+\"</p>\"+(o.status===\"shipped\"?\"\":'<button data-advance=\"'+o.id+'\">'+actionLabel(o.status)+\"</button>\")+\"</article>\").join(\"\");document.getElementById(\"list\").onclick=function(e){const id=e.target&&e.target.getAttribute&&e.target.getAttribute(\"data-advance\");if(!id)return;const next=load();const order=next.orders.find(o=>o.id===id);if(!order||order.status===\"shipped\")return;order.status=nextStatus(order.status);save(next);render()}}document.getElementById(\"create\").onclick=function(){const item=document.getElementById(\"item\").value;const qty=Math.max(1,Number(document.getElementById(\"qty\").value)||1);const catalog=P[item];const next=load();next.orders=[{id:String(next.seq++),status:\"open\",lines:[{id:item,n:catalog.n,q:qty,p:catalog.p}]}].concat(next.orders);save(next);render()};document.getElementById(\"item\").addEventListener(\"change\",preview);document.getElementById(\"qty\").addEventListener(\"input\",preview);document.getElementById(\"reset\").onclick=function(){localStorage.removeItem(K);document.getElementById(\"item\").value=\"mug\";document.getElementById(\"qty\").value=\"1\";preview();render()};listen(render);preview();render();</script></body></html>"
+    "storefront": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Harbor Shop</title><style>html,body{margin:0;min-height:100%;background:#111;color:#f4f1ea;font-family:Inter,system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 24px 64px}p,label{color:#c8c2b4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:24px 0}.card,.panel{background:#1b1b1b;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}.price,.total{color:#3ddc84}button{background:#3ddc84;color:#102114;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}button.ghost{background:transparent;color:#f4f1ea;border:1px solid rgba(255,255,255,.14)}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0}.orders{display:grid;gap:12px;margin-top:16px}</style></head><body><main><p>STOREFRONT</p><h1>Harbor Shop</h1><p>Featured goods from the harbor catalog.</p><p><button id=\"reset\" class=\"ghost\" type=\"button\">Reset catalog</button></p><div id=\"products\" class=\"grid\"></div><section class=\"panel\"><h2>Cart</h2><div id=\"cart\"></div><div class=\"row\"><strong>Total</strong><strong class=\"total\" id=\"total\">$0</strong></div><p><button id=\"place\">Place order</button></p></section><section><h2>Recent orders</h2><div id=\"orders\" class=\"orders\"></div></section></main><script>const K=\"harbor-shop\";const P=[{id:\"mug\",n:\"Harbor Mug\",p:18,d:\"Stoneware, fog glaze\"},{id:\"tote\",n:\"Canvas Tote\",p:32,d:\"Waxed canvas, brass snap\"},{id:\"lamp\",n:\"Chart Lamp\",p:54,d:\"Brass shade, linen cord\"}];function seed(){return{seq:1009,cart:{},orders:[{id:\"1008\",status:\"open\",lines:[{id:\"mug\",n:\"Harbor Mug\",q:2,p:18}]},{id:\"1007\",status:\"packed\",lines:[{id:\"tote\",n:\"Canvas Tote\",q:1,p:32}]}]}}function load(){try{const s=JSON.parse(localStorage.getItem(K));return s&&Array.isArray(s.orders)?Object.assign(seed(),s):seed()}catch(e){return seed()}}function save(s){localStorage.setItem(K,JSON.stringify(s));try{new BroadcastChannel(K).postMessage(s)}catch(e){}}function listen(r){window.addEventListener(\"storage\",e=>{if(e.key===K)r()});try{new BroadcastChannel(K).onmessage=r}catch(e){}setInterval(r,800)}function money(n){return \"$\"+n}function sum(lines){return lines.reduce((a,l)=>a+l.p*l.q,0)}const products=document.getElementById(\"products\");products.innerHTML=P.map(p=>'<div class=\"card\"><strong>'+p.n+'</strong><p>'+p.d+'</p><p class=\"price\">'+money(p.p)+'</p><button data-add=\"'+p.id+'\">Add to cart</button></div>').join(\"\");let drawn=\"\";function render(){const s=load();const key=JSON.stringify(s);if(key===drawn)return;drawn=key;const cart=s.cart||{};const lines=Object.keys(cart).map(id=>cart[id]);document.getElementById(\"cart\").innerHTML=lines.length?lines.map(l=>'<div class=\"row\"><span>Cart \u00b7 '+l.n+\" \u00d7 \"+l.q+\"</span><span>\"+money(l.p*l.q)+\"</span></div>\").join(\"\"):\"<p>Your cart is empty.</p>\";document.getElementById(\"total\").textContent=money(sum(lines));document.getElementById(\"orders\").innerHTML=s.orders.map(o=>'<div class=\"card\"><div class=\"row\"><strong>Order '+o.id+\"</strong><span>Order \"+o.id+\" is \"+o.status+\"</span></div><p>Order \"+o.id+\" \u00b7 \"+o.lines.map(l=>l.n+\" \u00d7 \"+l.q).join(\", \")+\"</p>\"+o.lines.map(l=>\"<p>\"+l.n+\" \u00d7 \"+l.q+\"</p>\").join(\"\")+'<p class=\"total\">'+money(sum(o.lines))+\"</p></div>\").join(\"\");};products.onclick=function(e){const id=e.target&&e.target.getAttribute&&e.target.getAttribute(\"data-add\");if(!id)return;const p=P.find(x=>x.id===id);const next=load();next.cart=next.cart||{};const line=next.cart[id]||{id:p.id,n:p.n,q:0,p:p.p};line.q+=1;next.cart[id]=line;save(next);render()};document.getElementById(\"place\").onclick=function(){const next=load();const lines=Object.keys(next.cart||{}).map(id=>next.cart[id]);if(!lines.length)return;next.orders=[{id:String(next.seq++),status:\"open\",lines:lines}].concat(next.orders);next.cart={};save(next);render()};document.getElementById(\"reset\").onclick=function(){localStorage.removeItem(K);render()};listen(render);render();</script></body></html>",
+    "orders-api": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Harbor Shop Orders</title><style>html,body{margin:0;min-height:100%;background:#111;color:#f4f1ea;font-family:Inter,system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 24px 64px}p,label{color:#c8c2b4}.card{background:#1b1b1b;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin:12px 0}.total{color:#3ddc84}button{background:#3ddc84;color:#102114;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;margin-right:8px}button.ghost{background:transparent;color:#f4f1ea;border:1px solid rgba(255,255,255,.14)}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}select,input{background:#111;color:#f4f1ea;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px}</style></head><body><main><p>ORDERS</p><h1>Harbor Shop Orders</h1><p>Open tickets from the storefront and the counter.</p><p><button id=\"reset\" class=\"ghost\" type=\"button\">Reset catalog</button></p><section class=\"card\"><h2>New counter order</h2><p><label>Item <select id=\"item\"><option value=\"mug\">Harbor Mug \u00b7 $18</option><option value=\"tote\">Canvas Tote \u00b7 $32</option><option value=\"lamp\">Chart Lamp \u00b7 $54</option></select></label></p><p><label>Qty <input id=\"qty\" type=\"number\" min=\"1\" value=\"1\"></label> <button id=\"create\">Create order</button></p><p id=\"preview\">Ready: Harbor Mug \u00d7 1 \u00b7 $18</p></section><div id=\"list\"></div></main><script>const K=\"harbor-shop\";const P={mug:{n:\"Harbor Mug\",p:18},tote:{n:\"Canvas Tote\",p:32},lamp:{n:\"Chart Lamp\",p:54}};function seed(){return{seq:1009,cart:{},orders:[{id:\"1008\",status:\"open\",lines:[{id:\"mug\",n:\"Harbor Mug\",q:2,p:18}]},{id:\"1007\",status:\"packed\",lines:[{id:\"tote\",n:\"Canvas Tote\",q:1,p:32}]}]}}function load(){try{const s=JSON.parse(localStorage.getItem(K));return s&&Array.isArray(s.orders)?Object.assign(seed(),s):seed()}catch(e){return seed()}}function save(s){localStorage.setItem(K,JSON.stringify(s));try{new BroadcastChannel(K).postMessage(s)}catch(e){}}function listen(r){window.addEventListener(\"storage\",e=>{if(e.key===K)r()});try{new BroadcastChannel(K).onmessage=r}catch(e){}setInterval(r,800)}function money(n){return \"$\"+n}function sum(lines){return lines.reduce((a,l)=>a+l.p*l.q,0)}function nextStatus(status){return status===\"open\"?\"packed\":status===\"packed\"?\"shipped\":\"shipped\"}function actionLabel(status){return status===\"open\"?\"Pack order\":\"Ship order\"}function preview(){const item=document.getElementById(\"item\").value;const qty=Math.max(1,Number(document.getElementById(\"qty\").value)||1);const catalog=P[item];document.getElementById(\"preview\").textContent=\"Ready: \"+catalog.n+\" \u00d7 \"+qty+\" \u00b7 \"+money(catalog.p*qty)}let drawn=\"\";function render(){const s=load();const key=JSON.stringify(s);if(key===drawn)return;drawn=key;const focused=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute(\"data-advance\");document.getElementById(\"list\").innerHTML=s.orders.map(o=>'<article class=\"card\"><div class=\"row\"><strong>Order '+o.id+'</strong><span>Order '+o.id+' is '+o.status+'</span></div>'+o.lines.map(l=>\"<p>\"+l.n+\" \u00d7 \"+l.q+\"</p>\").join(\"\")+'<p class=\"total\">'+money(sum(o.lines))+\"</p>\"+(o.status===\"shipped\"?\"\":'<button data-advance=\"'+o.id+'\">'+actionLabel(o.status)+\"</button>\")+\"</article>\").join(\"\");if(focused){const again=document.querySelector('[data-advance=\"'+focused+'\"]');if(again)again.focus()}document.getElementById(\"list\").onclick=function(e){const id=e.target&&e.target.getAttribute&&e.target.getAttribute(\"data-advance\");if(!id)return;const next=load();const order=next.orders.find(o=>o.id===id);if(!order||order.status===\"shipped\")return;order.status=nextStatus(order.status);save(next);render()}}document.getElementById(\"create\").onclick=function(){const item=document.getElementById(\"item\").value;const qty=Math.max(1,Number(document.getElementById(\"qty\").value)||1);const catalog=P[item];const next=load();next.orders=[{id:String(next.seq++),status:\"open\",lines:[{id:item,n:catalog.n,q:qty,p:catalog.p}]}].concat(next.orders);save(next);render()};document.getElementById(\"item\").addEventListener(\"change\",preview);document.getElementById(\"qty\").addEventListener(\"input\",preview);document.getElementById(\"reset\").onclick=function(){localStorage.removeItem(K);document.getElementById(\"item\").value=\"mug\";document.getElementById(\"qty\").value=\"1\";preview();render()};listen(render);preview();render();</script></body></html>"
   },
   "validationFlows": [
     {
@@ -6724,6 +6726,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7144,7 +7150,7 @@
       "workspaceId": "frank",
       "application": "Storefront",
       "name": "Open storefront",
-      "description": "Load the storefront and check the storefront panel answers.",
+      "description": "Load Storefront and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7219,6 +7225,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7237,18 +7247,18 @@
     {
       "id": "frank-orders-api",
       "workspaceId": "frank",
-      "application": "Storefront",
-      "name": "Open orders api",
-      "description": "Load the storefront and check the orders api panel answers.",
+      "application": "Orders API",
+      "name": "Pack the open ticket",
+      "description": "Load Frank's Orders API and pack the open ticket.",
       "initialPath": "/",
       "initialExpectations": [
         {
           "kind": "Title",
-          "value": "Harbor Shop"
+          "value": "Harbor Shop Orders"
         },
         {
           "kind": "Text",
-          "value": "Harbor Mug"
+          "value": "Order 1008"
         }
       ],
       "steps": [
@@ -7263,7 +7273,7 @@
           "expectations": [
             {
               "kind": "Text",
-              "value": "Your cart is empty."
+              "value": "Pack order"
             },
             {
               "kind": "Text",
@@ -7272,55 +7282,32 @@
           ]
         },
         {
-          "id": "place-empty-cart",
-          "description": "Place order does nothing while the cart is empty",
+          "id": "pack-1008",
+          "description": "Pack the open Harbor Mug ticket",
           "action": "Click",
           "target": {
-            "name": "Place order",
-            "selector": "#place"
+            "text": "Pack order",
+            "selector": "button[data-advance=\"1008\"]"
           },
           "expectations": [
             {
               "kind": "Text",
-              "value": "Your cart is empty."
-            },
-            {
-              "kind": "Text",
-              "value": "Order 1008"
+              "value": "Order 1008 is packed"
             }
           ]
         },
         {
-          "id": "add-mug",
-          "description": "Add Harbor Mug to the cart",
+          "id": "ship-1008",
+          "description": "Ship the packed Harbor Mug ticket",
           "action": "Click",
           "target": {
-            "text": "Add to cart",
-            "selector": "button[data-add=\"mug\"]"
+            "text": "Ship order",
+            "selector": "button[data-advance=\"1008\"]"
           },
           "expectations": [
             {
               "kind": "Text",
-              "value": "Cart \u00b7 Harbor Mug \u00d7 1"
-            }
-          ]
-        },
-        {
-          "id": "place-order",
-          "description": "Place the Harbor Mug order",
-          "action": "Click",
-          "target": {
-            "name": "Place order",
-            "selector": "#place"
-          },
-          "expectations": [
-            {
-              "kind": "Text",
-              "value": "Order 1009"
-            },
-            {
-              "kind": "Text",
-              "value": "Your cart is empty."
+              "value": "Order 1008 is shipped"
             }
           ]
         }
@@ -7332,9 +7319,9 @@
     {
       "id": "frank-inventory",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Inventory",
       "name": "Open inventory",
-      "description": "Load the storefront and check the inventory panel answers.",
+      "description": "Load Inventory and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7409,6 +7396,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7427,9 +7418,9 @@
     {
       "id": "frank-catalog",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Catalog",
       "name": "Open catalog",
-      "description": "Load the storefront and check the catalog panel answers.",
+      "description": "Load Catalog and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7504,6 +7495,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7522,9 +7517,9 @@
     {
       "id": "frank-pricing",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Pricing",
       "name": "Open pricing",
-      "description": "Load the storefront and check the pricing panel answers.",
+      "description": "Load Pricing and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7599,6 +7594,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7617,9 +7616,9 @@
     {
       "id": "frank-search",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Search",
       "name": "Open search",
-      "description": "Load the storefront and check the search panel answers.",
+      "description": "Load Search and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7694,6 +7693,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7712,9 +7715,9 @@
     {
       "id": "frank-recommendations",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Recommendations",
       "name": "Open recommendations",
-      "description": "Load the storefront and check the recommendations panel answers.",
+      "description": "Load Recommendations and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7789,6 +7792,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7807,9 +7814,9 @@
     {
       "id": "frank-cart",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Cart",
       "name": "Open cart",
-      "description": "Load the storefront and check the cart panel answers.",
+      "description": "Load Cart and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7884,6 +7891,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7902,9 +7913,9 @@
     {
       "id": "frank-checkout",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Checkout",
       "name": "Open checkout",
-      "description": "Load the storefront and check the checkout panel answers.",
+      "description": "Load Checkout and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -7979,6 +7990,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -7997,9 +8012,9 @@
     {
       "id": "frank-payments",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Payments",
       "name": "Open payments",
-      "description": "Load the storefront and check the payments panel answers.",
+      "description": "Load Payments and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8074,6 +8089,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8092,9 +8111,9 @@
     {
       "id": "frank-refunds",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Refunds",
       "name": "Open refunds",
-      "description": "Load the storefront and check the refunds panel answers.",
+      "description": "Load Refunds and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8169,6 +8188,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8187,9 +8210,9 @@
     {
       "id": "frank-invoices",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Invoices",
       "name": "Open invoices",
-      "description": "Load the storefront and check the invoices panel answers.",
+      "description": "Load Invoices and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8264,6 +8287,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8282,9 +8309,9 @@
     {
       "id": "frank-shipping",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Shipping",
       "name": "Open shipping",
-      "description": "Load the storefront and check the shipping panel answers.",
+      "description": "Load Shipping and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8359,6 +8386,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8377,9 +8408,9 @@
     {
       "id": "frank-tracking",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Tracking",
       "name": "Open tracking",
-      "description": "Load the storefront and check the tracking panel answers.",
+      "description": "Load Tracking and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8454,6 +8485,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8472,9 +8507,9 @@
     {
       "id": "frank-returns",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Returns",
       "name": "Open returns",
-      "description": "Load the storefront and check the returns panel answers.",
+      "description": "Load Returns and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8549,6 +8584,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8567,9 +8606,9 @@
     {
       "id": "frank-warehouse",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Warehouse",
       "name": "Open warehouse",
-      "description": "Load the storefront and check the warehouse panel answers.",
+      "description": "Load Warehouse and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8644,6 +8683,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8662,9 +8705,9 @@
     {
       "id": "frank-suppliers",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Suppliers",
       "name": "Open suppliers",
-      "description": "Load the storefront and check the suppliers panel answers.",
+      "description": "Load Suppliers and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8739,6 +8782,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8757,9 +8804,9 @@
     {
       "id": "frank-purchasing",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Purchasing",
       "name": "Open purchasing",
-      "description": "Load the storefront and check the purchasing panel answers.",
+      "description": "Load Purchasing and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8834,6 +8881,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8852,9 +8903,9 @@
     {
       "id": "frank-reviews",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Reviews",
       "name": "Open reviews",
-      "description": "Load the storefront and check the reviews panel answers.",
+      "description": "Load Reviews and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -8929,6 +8980,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -8947,9 +9002,9 @@
     {
       "id": "frank-ratings",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Ratings",
       "name": "Open ratings",
-      "description": "Load the storefront and check the ratings panel answers.",
+      "description": "Load Ratings and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9024,6 +9079,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9042,9 +9101,9 @@
     {
       "id": "frank-wishlist",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Wishlist",
       "name": "Open wishlist",
-      "description": "Load the storefront and check the wishlist panel answers.",
+      "description": "Load Wishlist and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9119,6 +9178,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9137,9 +9200,9 @@
     {
       "id": "frank-notifications",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Notifications",
       "name": "Open notifications",
-      "description": "Load the storefront and check the notifications panel answers.",
+      "description": "Load Notifications and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9214,6 +9277,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9232,9 +9299,9 @@
     {
       "id": "frank-email",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Email",
       "name": "Open email",
-      "description": "Load the storefront and check the email panel answers.",
+      "description": "Load Email and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9309,6 +9376,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9327,9 +9398,9 @@
     {
       "id": "frank-sms",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "SMS",
       "name": "Open sms",
-      "description": "Load the storefront and check the sms panel answers.",
+      "description": "Load SMS and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9404,6 +9475,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9422,9 +9497,9 @@
     {
       "id": "frank-push",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Push",
       "name": "Open push",
-      "description": "Load the storefront and check the push panel answers.",
+      "description": "Load Push and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9499,6 +9574,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9517,9 +9596,9 @@
     {
       "id": "frank-accounts",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Accounts",
       "name": "Open accounts",
-      "description": "Load the storefront and check the accounts panel answers.",
+      "description": "Load Accounts and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9594,6 +9673,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9612,9 +9695,9 @@
     {
       "id": "frank-sessions",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Sessions",
       "name": "Open sessions",
-      "description": "Load the storefront and check the sessions panel answers.",
+      "description": "Load Sessions and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9689,6 +9772,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9707,9 +9794,9 @@
     {
       "id": "frank-profiles",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Profiles",
       "name": "Open profiles",
-      "description": "Load the storefront and check the profiles panel answers.",
+      "description": "Load Profiles and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9784,6 +9871,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9802,9 +9893,9 @@
     {
       "id": "frank-addresses",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Addresses",
       "name": "Open addresses",
-      "description": "Load the storefront and check the addresses panel answers.",
+      "description": "Load Addresses and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9879,6 +9970,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9897,9 +9992,9 @@
     {
       "id": "frank-loyalty",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Loyalty",
       "name": "Open loyalty",
-      "description": "Load the storefront and check the loyalty panel answers.",
+      "description": "Load Loyalty and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -9974,6 +10069,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -9992,9 +10091,9 @@
     {
       "id": "frank-coupons",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Coupons",
       "name": "Open coupons",
-      "description": "Load the storefront and check the coupons panel answers.",
+      "description": "Load Coupons and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10069,6 +10168,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10087,9 +10190,9 @@
     {
       "id": "frank-gift-cards",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Gift cards",
       "name": "Open gift cards",
-      "description": "Load the storefront and check the gift cards panel answers.",
+      "description": "Load Gift cards and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10164,6 +10267,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10182,9 +10289,9 @@
     {
       "id": "frank-tax",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Tax",
       "name": "Open tax",
-      "description": "Load the storefront and check the tax panel answers.",
+      "description": "Load Tax and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10259,6 +10366,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10277,9 +10388,9 @@
     {
       "id": "frank-currency",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Currency",
       "name": "Open currency",
-      "description": "Load the storefront and check the currency panel answers.",
+      "description": "Load Currency and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10354,6 +10465,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10372,9 +10487,9 @@
     {
       "id": "frank-fraud",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Fraud",
       "name": "Open fraud",
-      "description": "Load the storefront and check the fraud panel answers.",
+      "description": "Load Fraud and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10449,6 +10564,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10467,9 +10586,9 @@
     {
       "id": "frank-audit-log",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Audit log",
       "name": "Open audit log",
-      "description": "Load the storefront and check the audit log panel answers.",
+      "description": "Load Audit log and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10544,6 +10663,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10562,9 +10685,9 @@
     {
       "id": "frank-reports",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Reports",
       "name": "Open reports",
-      "description": "Load the storefront and check the reports panel answers.",
+      "description": "Load Reports and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10639,6 +10762,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10657,9 +10784,9 @@
     {
       "id": "frank-analytics",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Analytics",
       "name": "Open analytics",
-      "description": "Load the storefront and check the analytics panel answers.",
+      "description": "Load Analytics and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10734,6 +10861,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10752,9 +10883,9 @@
     {
       "id": "frank-dashboards",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Dashboards",
       "name": "Open dashboards",
-      "description": "Load the storefront and check the dashboards panel answers.",
+      "description": "Load Dashboards and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10829,6 +10960,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10847,9 +10982,9 @@
     {
       "id": "frank-exports",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Exports",
       "name": "Open exports",
-      "description": "Load the storefront and check the exports panel answers.",
+      "description": "Load Exports and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -10924,6 +11059,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -10942,9 +11081,9 @@
     {
       "id": "frank-imports",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Imports",
       "name": "Open imports",
-      "description": "Load the storefront and check the imports panel answers.",
+      "description": "Load Imports and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11019,6 +11158,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11037,9 +11180,9 @@
     {
       "id": "frank-media",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Media",
       "name": "Open media",
-      "description": "Load the storefront and check the media panel answers.",
+      "description": "Load Media and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11114,6 +11257,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11132,9 +11279,9 @@
     {
       "id": "frank-thumbnails",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Thumbnails",
       "name": "Open thumbnails",
-      "description": "Load the storefront and check the thumbnails panel answers.",
+      "description": "Load Thumbnails and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11209,6 +11356,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11227,9 +11378,9 @@
     {
       "id": "frank-cdn-purge",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "CDN purge",
       "name": "Open cdn purge",
-      "description": "Load the storefront and check the cdn purge panel answers.",
+      "description": "Load CDN purge and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11304,6 +11455,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11322,9 +11477,9 @@
     {
       "id": "frank-sitemap",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Sitemap",
       "name": "Open sitemap",
-      "description": "Load the storefront and check the sitemap panel answers.",
+      "description": "Load Sitemap and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11399,6 +11554,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11417,9 +11576,9 @@
     {
       "id": "frank-feeds",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Feeds",
       "name": "Open feeds",
-      "description": "Load the storefront and check the feeds panel answers.",
+      "description": "Load Feeds and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11494,6 +11653,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11512,9 +11675,9 @@
     {
       "id": "frank-webhooks",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Webhooks",
       "name": "Open webhooks",
-      "description": "Load the storefront and check the webhooks panel answers.",
+      "description": "Load Webhooks and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11589,6 +11752,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11607,9 +11774,9 @@
     {
       "id": "frank-scheduler",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Scheduler",
       "name": "Open scheduler",
-      "description": "Load the storefront and check the scheduler panel answers.",
+      "description": "Load Scheduler and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11684,6 +11851,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11702,9 +11873,9 @@
     {
       "id": "frank-queue-worker",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Queue worker",
       "name": "Open queue worker",
-      "description": "Load the storefront and check the queue worker panel answers.",
+      "description": "Load Queue worker and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11779,6 +11950,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11797,9 +11972,9 @@
     {
       "id": "frank-admin",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Admin",
       "name": "Open admin",
-      "description": "Load the storefront and check the admin panel answers.",
+      "description": "Load Admin and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11874,6 +12049,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11892,9 +12071,9 @@
     {
       "id": "frank-support-desk",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Support desk",
       "name": "Open support desk",
-      "description": "Load the storefront and check the support desk panel answers.",
+      "description": "Load Support desk and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -11969,6 +12148,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"
@@ -11987,9 +12170,9 @@
     {
       "id": "frank-status-page",
       "workspaceId": "frank",
-      "application": "Storefront",
+      "application": "Status page",
       "name": "Open status page",
-      "description": "Load the storefront and check the status page panel answers.",
+      "description": "Load Status page and check its storefront answers.",
       "initialPath": "/",
       "initialExpectations": [
         {
@@ -12064,6 +12247,10 @@
             "selector": "#place"
           },
           "expectations": [
+            {
+              "kind": "Text",
+              "value": "Order 1009 \u00b7 Harbor Mug \u00d7 1"
+            },
             {
               "kind": "Text",
               "value": "Order 1009"

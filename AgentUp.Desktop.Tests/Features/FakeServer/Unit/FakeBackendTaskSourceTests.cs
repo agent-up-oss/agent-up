@@ -216,7 +216,8 @@ public sealed class FakeBackendTaskSourceTests
 
         var issue = Json(backend, Get("/api/task-source/issues")).AsArray().First(item => item!["number"]!.GetValue<int>() == 57)!;
         var thread = Json(backend, Get("/api/task-source/comments").WithQuery("?moduleId=github&owner=example&repository=repository&number=57")).AsArray();
-        var none = Json(backend, Get("/api/task-source/comments").WithQuery("?number=999")).AsArray();
+        var none = Json(backend, Get("/api/task-source/comments").WithQuery("?moduleId=github&owner=example&repository=repository&number=999")).AsArray();
+        var elsewhere = Json(backend, Get("/api/task-source/comments").WithQuery("?moduleId=github&owner=other&repository=other&number=57")).AsArray();
         var unnamed = Json(backend, Get("/api/task-source/comments")).AsArray();
 
         Assert.Multiple(() =>
@@ -225,6 +226,7 @@ public sealed class FakeBackendTaskSourceTests
             Assert.That(issue["comments"]!.GetValue<int>(), Is.EqualTo(thread.Count));
             Assert.That(thread.Select(comment => comment!["author"]!.GetValue<string>()), Is.EqualTo(new[] { "mia", "bob", "lucy" }));
             Assert.That(none, Is.Empty);
+            Assert.That(elsewhere, Is.Empty);
             Assert.That(unnamed, Is.Empty);
         });
     }
@@ -235,7 +237,7 @@ public sealed class FakeBackendTaskSourceTests
         var backend = FakeServerTestComposition.Backend();
         Run(backend, Delete("/api/task-source"));
 
-        var thread = Json(backend, Get("/api/task-source/comments").WithQuery("?number=57")).AsArray();
+        var thread = Json(backend, Get("/api/task-source/comments").WithQuery("?moduleId=github&owner=example&repository=repository&number=57")).AsArray();
 
         Assert.That(thread, Is.Empty);
     }

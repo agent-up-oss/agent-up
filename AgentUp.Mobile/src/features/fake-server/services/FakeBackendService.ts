@@ -213,7 +213,8 @@ export class FakeBackendService {
     this.cancelLifecycleWork();
     this.state = cloneDefinition(this.template);
     this.agentEvents.clear();
-    this.agentSequence = 0;
+    // The sequence keeps climbing across a reset: a stream still holding a cursor from before it
+    // must not skip the reseeded history or anything after it.
     this.autonomyEnabled = false;
     this.permissionPolicies.clear();
     this.memberKinds.clear();
@@ -536,8 +537,12 @@ export class FakeBackendService {
     }
 
     if (method === 'GET' && rest.startsWith('/comments')) {
-      const number = new URLSearchParams(rest.slice(rest.indexOf('?') + 1)).get('number') ?? '';
-      return json(this.anyForgeConnected ? this.state.issueComments?.[number] ?? [] : []);
+      // A conversation is named by its repository and number; only the Demo repository has any.
+      const asked = new URLSearchParams(rest.includes('?') ? rest.slice(rest.indexOf('?') + 1) : '');
+      const ours = [...this.tokens.values()].some(stored => stored.module === asked.get('moduleId'))
+        && asked.get('owner') === FakeBackendService.demoOwner
+        && asked.get('repository') === FakeBackendService.demoRepository;
+      return json(ours ? this.state.issueComments?.[asked.get('number') ?? ''] ?? [] : []);
     }
 
     if (method === 'GET' && rest.startsWith('/pulls')) {
@@ -1398,7 +1403,8 @@ export class FakeBackendService {
     // A member with a past conversation shows it when its transcript opens, as a Server replays it.
     for (const [workspaceId, agent] of Object.entries(this.state.agents ?? {})) {
       for (const event of agent.history ?? []) {
-        if (typeof event.type === 'string') this.publishAgent(workspaceId, event.type, structuredClone(event.payload ?? {}));
+        // Stored, not published: history replays when a transcript opens, never as live events.
+        if (typeof event.type === 'string') this.recordAgent(workspaceId, event.type, structuredClone(event.payload ?? {}));
       }
     }
   }
@@ -1423,6 +1429,11 @@ export class FakeBackendService {
   }
 
   private publishAgent(workspaceId: string, type: string, payload: unknown) {
+    const added = this.recordAgent(workspaceId, type, payload);
+    (this.agentListeners.get(workspaceId) ?? []).forEach(listener => listener(cloneEvent(added)));
+  }
+
+  private recordAgent(workspaceId: string, type: string, payload: unknown): FakeServerEvent {
     this.agentSequence += 1;
     const added: FakeServerEvent = {
       sequence: this.agentSequence,
@@ -1433,7 +1444,7 @@ export class FakeBackendService {
     const events = this.agentEvents.get(workspaceId) ?? [];
     events.push(added);
     this.agentEvents.set(workspaceId, events);
-    (this.agentListeners.get(workspaceId) ?? []).forEach(listener => listener(cloneEvent(added)));
+    return added;
   }
 
   private publishWorkspaces() {
@@ -1613,8 +1624,9 @@ function looksLikeHostUrl(endpoint: string): boolean {
 
 function initialsOf(name: string): string {
   const parts = String(name ?? '').split(/[\s\-_]+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return (parts[0]?.[0] ?? '').toUpperCase();
+  // The first code point, not the first UTF-16 unit, so a name outside the BMP keeps its letter.
+  const first = (part: string | undefined) => (part ? Array.from(part)[0]! : '').toUpperCase();
+  return parts.length >= 2 ? first(parts[0]) + first(parts[1]) : first(parts[0]);
 }
 
 type ValidationFlowRecord = {

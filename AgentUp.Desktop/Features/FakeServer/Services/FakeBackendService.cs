@@ -65,7 +65,8 @@ public sealed class FakeBackendService
             _fileEdits.Clear();
             _permissionPolicies.Clear();
             _agentEvents.Clear();
-            _agentSequence = 0;
+            // The sequence keeps climbing across a reset: a chat still holding a cursor from before
+            // it must not skip the reseeded history or anything after it.
             _autonomyEnabled = false;
             _loopGeneration++;
             _tokens.Clear();
@@ -1335,7 +1336,7 @@ public sealed class FakeBackendService
             }
 
             if (method == "GET" && rest.StartsWith("/comments", StringComparison.Ordinal))
-                return Json(Comments(QueryValue(query, "number")));
+                return Json(Comments(QueryValue(query, "moduleId"), QueryValue(query, "owner"), QueryValue(query, "repository"), QueryValue(query, "number")));
 
             if (method == "GET" && rest.StartsWith("/pulls", StringComparison.Ordinal))
                 return Json(Pulls());
@@ -1412,18 +1413,24 @@ public sealed class FakeBackendService
     private static string InitialsOf(string name)
     {
         var parts = name.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries);
+        // The first text element, not the first UTF-16 unit, so a name outside the BMP keeps its letter.
+        static string First(string part) => System.Globalization.StringInfo.GetNextTextElement(part).ToUpperInvariant();
         return parts.Length switch
         {
             0 => "",
-            1 => char.ToUpperInvariant(parts[0][0]).ToString(),
-            _ => $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}",
+            1 => First(parts[0]),
+            _ => First(parts[0]) + First(parts[1]),
         };
     }
 
     /// <summary>The conversation on one issue or pull request of the Demo repository.</summary>
-    private JsonArray Comments(string? number)
+    private JsonArray Comments(string? moduleId, string? owner, string? repository, string? number)
     {
-        if (!AnyForgeConnected || number is null || _state.IssueComments?[number] is not JsonArray thread)
+        // A conversation is named by its repository and number; only the Demo repository has any.
+        var ours = _tokens.Values.Any(credential => credential.Module == moduleId)
+                   && owner == DemoOwner
+                   && repository == DemoRepository;
+        if (!ours || number is null || _state.IssueComments?[number] is not JsonArray thread)
             return [];
         return (JsonArray)thread.DeepClone();
     }

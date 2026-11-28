@@ -821,6 +821,16 @@ test('a member with a past conversation replays it when the transcript opens, an
   assert.equal(service.agentEventsAfter('frank', 0).length, replayed.length);
 });
 
+test('a reset reseeds history quietly, and a cursor from before it still sees the new history', () => {
+  const service = backend();
+  const cursor = service.agentEventsAfter('frank', 0).at(-1)!.sequence;
+  const heard: unknown[] = [];
+  service.subscribeAgent('frank', event => heard.push(event));
+  service.reset();
+  assert.equal(heard.length, 0, 'saved history is not a live event');
+  assert.ok(service.agentEventsAfter('frank', cursor).length > 0);
+});
+
 test('Frank carries enough of everything to scroll', () => {
   const service = backend();
   const frank = json(service, 'GET', '/api/workspaces').find((workspace: { id: string }) => workspace.id === 'frank');
@@ -850,8 +860,10 @@ test('the Demo task source labels its issues and pulls and serves each conversat
   assert.equal(issue.comments, thread.length);
   assert.deepEqual(thread.map((comment: { author: string }) => comment.author), ['mia', 'bob', 'lucy']);
   assert.deepEqual([pull.author, pull.comments, pull.labels.length], ['bob', 2, 2]);
-  assert.deepEqual(read('?number=999'), []);
+  assert.deepEqual(read('?moduleId=github&owner=example&repository=repository&number=999'), []);
+  assert.deepEqual(read('?moduleId=github&owner=other&repository=other&number=57'), []);
+  assert.deepEqual(read('?moduleId=forgejo&owner=example&repository=repository&number=57'), []);
   assert.deepEqual(read(''), []);
   json(service, 'DELETE', '/api/task-source');
-  assert.deepEqual(read('?number=57'), []);
+  assert.deepEqual(read('?moduleId=github&owner=example&repository=repository&number=57'), []);
 });
