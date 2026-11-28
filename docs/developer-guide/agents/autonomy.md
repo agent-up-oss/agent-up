@@ -67,6 +67,8 @@ Any request for changes on the open revision moves the task to `changesRequested
 
 The command center's Tasks page first lists the repositories any team member's token can see, with round initials for who can see each one. Desktop and Mobile refresh that list, and the open repository's issues and pulls, every 30 seconds. Each team member's Settings tab holds that member's own host URL and personal access token, on GitHub or Forgejo. GitHub.com is `https://github.com`; a Forgejo instance is the origin a person signs in at. Opening a repository puts its name, Back, and those initials on the nav, then **Issues**, **Dev review**, and **PM review**. Each task has at most one assignee, shown as a round initials circle. The loop still decides when a task is approved from the team kinds in `TaskReviewRequirementService`. Review rows have no action; reviewers take reviews themselves.
 
+On Mobile, `TaskRepositoryProvider` derives each repository card's counts (issues as active/queued/open, each review kind as active/required) and the opened task's detail from the issues and pulls the Server already returned. The repository opens as the `mobile-repo` scene in a full-screen sheet whose bottom bar holds the three queues; a task row opens a docked sheet that renders the issue or pull request body as markdown through `@agent-up/chat`'s `MarkdownView`.
+
 The Server pushes only `agent-up/` branches (`ForgeController.TaskBranchPrefix`). Credentials travel to Git as an HTTP header through `GIT_CONFIG_*` environment variables, never on a command line, in the clone's config, or in the remote URL.
 
 ## Roles
