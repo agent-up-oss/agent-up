@@ -1118,6 +1118,34 @@ test('the scene owns the board: groups, labels, grips, tones, and the empty copy
   assert.equal(texts(mount({ queue: [] })).some(word => word.startsWith('Nothing is queued')), true);
 });
 
+test('a member avatar is filled with the hue its initials pick, on both renderers', async () => {
+  const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
+  const { newUiTheme } = await import(new URL('./dist/native/new-ui.js', root));
+  const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
+  const Scene = createNewUiScene({ createElement: h }, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
+  const tree = Scene({
+    scene: 'mobile-repo',
+    items: { queue: [{ id: 'w1', action: 'stop', parts: ['assignee'], text: { title: '#44', repo: 'r', agent: 'Bob', initials: 'B' } }] },
+    state: { sheeted: '1', issuesTab: '1', tasksTab: 'issues' },
+    text: {},
+    onAction: () => {},
+  });
+  const fills = [];
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    const style = Object.assign({}, ...[node.props?.style].flat(Infinity).filter(Boolean));
+    if (style.backgroundColor) fills.push(style.backgroundColor);
+    (node.children ?? []).forEach(walk);
+  };
+  walk(tree);
+  const avalonia = await readFile(new URL('dist/dotnet/NewUiScene.g.cs', root), 'utf8');
+
+  // 'B' is code unit 66, and 66 % 8 picks hue 2.
+  assert.ok(fills.includes(newUiTheme.components.aunHue2.backgroundColor));
+  assert.match(avalonia, /hash \* 31 \+ unit/);
+  assert.match(avalonia, /"aun-hue-" \+ \(hash % 8\)/);
+});
+
 test('tapping a task row opens the task while its button keeps the row\'s own action', async () => {
   const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
   const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
@@ -1147,7 +1175,8 @@ test('the phone lists repositories as cards with their counts, and opens one as 
   const repo = assembled.scenes.find(item => item.id === 'mobile-repo').html;
   assert.match(list, /aun-repo-card/);
   assert.match(list, /aun-repo-count__label">Issues/);
-  assert.match(list, /active, queued and open/);
+  // No prose under the cards, and a repository wears no avatar: only people do.
+  assert.doesNotMatch(list, /active, queued and open|aun-avatar/);
   assert.match(repo, /aun-agent-grabber/);
   assert.match(repo, /aria-label="Repository queues"/);
   assert.ok(repo.indexOf('aun-repo-queues') < repo.indexOf('aria-label="Repository queues"'));

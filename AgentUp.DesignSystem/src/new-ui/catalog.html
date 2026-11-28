@@ -214,7 +214,7 @@
     </article>
 
     <article data-au-component="member-avatar" data-au-title="Member avatar" data-au-note="A round banner for one team member. Initials stand in until a portrait is stored." data-au-avalonia="Border" data-au-class="aun-avatar">
-      <span class="aun-avatar aun-avatar--sm" data-au-text="initials">BO</span>
+      <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
     </article>
 
     <article data-au-component="settings-field" data-au-title="Settings field" data-au-note="One member setting: the autonomous toggle or one agent. Nested rows are that property's own fields." data-au-avalonia="Border" data-au-class="aun-settings__field" data-au-parts="control">
@@ -482,24 +482,17 @@
       </div>
     </article>
 
-    <article data-au-component="task-board" data-au-title="Task board" data-au-note="Repositories first, then one repository's three queues. The open repository names who on the team can see it, as round initials. Issues is that repository's queue. Dev review and PM review are inferred from its open pull requests. Desktop keeps the page title; the phone puts that title in its head." data-au-avalonia="Border" data-au-class="aun-task-board" data-au-parts="title">
+    <article data-au-component="task-board" data-au-title="Task board" data-au-note="Repositories first, then one repository's three queues. Issues is that repository's queue. Dev review and PM review are inferred from its open pull requests. Desktop keeps the page title; the phone puts that title in its head." data-au-avalonia="Border" data-au-class="aun-task-board" data-au-parts="title">
       <div class="aun-task-board">
         <div data-au-part="title" data-au-use="page-title" data-au-props="title=Tasks"></div>
         <div data-au-when="repoList">
           <div class="aun-group" data-au-slot="repos" data-au-repeat="task-repo"></div>
-          <p class="aun-faint" data-au-empty="repos">No repositories yet. Save a personal access token on a team member's Settings tab. It needs access to issues and pull requests.</p>
+          <p class="aun-faint" data-au-empty="repos">No repositories</p>
         </div>
         <div data-au-when="repoOpen">
           <div class="au-cluster">
             <button class="aun-btn" type="button" data-au-action="tasks-back">Back</button>
             <span class="aun-settings__name" data-au-text="repository">example/repository</span>
-            <span class="au-cluster aun-task-access" data-au-demo="access" data-au-slot="access" data-au-repeat="member-avatar">
-              <span class="aun-avatar aun-avatar--sm">BO</span>
-              <span class="aun-avatar aun-avatar--sm">FR</span>
-              <span class="aun-avatar aun-avatar--sm">HE</span>
-              <span class="aun-avatar aun-avatar--sm">LU</span>
-              <span class="aun-avatar aun-avatar--sm">MI</span>
-            </span>
           </div>
           <div class="au-cluster aun-task-tabs" role="tablist">
             <button class="au-app-tab au-app-tab--selected" type="button" data-au-action="tasks-issues" data-au-selection="tasksTab:issues:au-app-tab--selected">Issues</button>
@@ -522,15 +515,14 @@
       </div>
     </article>
 
-    <article data-au-component="mobile-task-repos" data-au-title="Mobile repositories" data-au-note="The phone's Tasks page: every repository a team member's token can see, as cards. Each card names the repository and its host and counts its work: Issues as active / queued / open, Dev and PM review as active / required. The round banners are who on the team can see it. Choosing a card opens the repository as a sheet." data-au-avalonia="Border" data-au-class="aun-repo-list">
+    <article data-au-component="mobile-task-repos" data-au-title="Mobile repositories" data-au-note="The phone's Tasks page: every repository a team member's token can see, as cards. Each card names the repository and its host and counts its work: Issues as active / queued / open, Dev and PM review as active / required. No prose under the cards: the pills carry their own labels. Choosing a card opens the repository as a sheet." data-au-avalonia="Border" data-au-class="aun-repo-list">
       <div class="aun-repo-list">
         <div class="aun-group" data-au-demo="repos" data-au-slot="repos" data-au-repeat="task-repo-card"></div>
-        <p class="aun-faint" data-au-empty="repos">No repositories yet. Save a personal access token on a team member's Settings tab. It needs access to issues and pull requests.</p>
-        <p class="aun-repo-legend">Issues count active, queued and open tasks. Reviews count active and required reviews.</p>
+        <p class="aun-faint" data-au-empty="repos">No repositories</p>
       </div>
     </article>
 
-    <article data-au-component="task-repo-card" data-au-title="Repository card" data-au-note="One repository on the phone's Tasks page. The name leads with a repository mark and its host beside it, faint. Under it, one quiet pill per kind of work - Issues active / queued / open, Dev and PM review active / required - and the round banners of who can see it on the right. The card is the canvas and one hairline, like a task row." data-au-avalonia="Border" data-au-class="aun-repo-card">
+    <article data-au-component="task-repo-card" data-au-title="Repository card" data-au-note="One repository on the phone's Tasks page. The name leads with a repository mark and its host beside it, faint. Under it, one quiet pill per kind of work - Issues active / queued / open, Dev and PM review active / required. A repository has no avatar: only people do. The card is the canvas and one hairline, like a task row." data-au-avalonia="Border" data-au-class="aun-repo-card">
       <div class="aun-repo-card" data-au-action="open-repo">
         <div class="aun-repo-card__head">
           <svg class="aun-repo-card__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"></path></svg>
@@ -541,18 +533,16 @@
           <span class="aun-repo-count"><span class="aun-repo-count__label">Issues</span><span class="aun-repo-count__value" data-au-text="issues">1/3/9</span></span>
           <span class="aun-repo-count"><span class="aun-repo-count__label">Dev</span><span class="aun-repo-count__value" data-au-text="dev">2/7</span></span>
           <span class="aun-repo-count"><span class="aun-repo-count__label">PM</span><span class="aun-repo-count__value" data-au-text="pm">0/4</span></span>
-          <span class="au-cluster aun-task-access aun-repo-card__access" data-au-slot="access" data-au-repeat="member-avatar"></span>
         </div>
       </div>
     </article>
 
-    <article data-au-component="mobile-repo-head" data-au-title="Mobile repository head" data-au-note="An open repository is a sheet over the Tasks page on a phone: the grabber, then the repository and its host, and the round banners of who can see it. Dragging the head down or tapping the grabber returns to the repositories. Wider than a phone it is a page, and a back chevron replaces the grabber." data-au-avalonia="Border" data-au-class="aun-agent-head">
+    <article data-au-component="mobile-repo-head" data-au-title="Mobile repository head" data-au-note="An open repository is a sheet over the Tasks page on a phone: the grabber, then the repository and its host. Dragging the head down or tapping the grabber returns to the repositories. Wider than a phone it is a page, and a back chevron replaces the grabber." data-au-avalonia="Border" data-au-class="aun-agent-head">
       <div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="tasks-back" aria-label="Back to the repositories"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
         <button type="button" class="aun-agent-back" data-au-when="stacked" data-au-action="tasks-back" aria-label="Back to the repositories">‹</button>
         <div class="aun-phone__head-copy"><h1 class="au-page-title aun-phone__line" data-au-text="repository">example/repository</h1><span class="aun-phone__subtitle aun-phone__line" data-au-text="repoHost">GitHub</span></div>
-        <span class="au-cluster aun-task-access" data-au-demo="access" data-au-slot="access" data-au-repeat="member-avatar"></span>
         </div>
       </div>
     </article>
@@ -690,13 +680,12 @@
       </div>
     </article>
 
-    <article data-au-component="task-repo" data-au-title="Task repository" data-au-note="One repository any team member's token can see. Choosing it opens that repository's queues. The round banners are the members who can see it." data-au-avalonia="Border" data-au-class="aun-task-slot">
+    <article data-au-component="task-repo" data-au-title="Task repository" data-au-note="One repository any team member's token can see. Choosing it opens that repository's queues." data-au-avalonia="Border" data-au-class="aun-task-slot">
       <button class="aun-task-row" type="button" data-au-action="open-repo">
         <span class="aun-task-row__body">
           <span class="aun-task-row__title" data-au-text="name">example/repository</span>
           <span class="aun-task-row__repo" data-au-text="host">GitHub</span>
         </span>
-        <span class="au-cluster aun-task-access" data-au-slot="access" data-au-repeat="member-avatar"></span>
       </button>
     </article>
 
@@ -705,7 +694,7 @@
         <p class="au-field-label aun-task-slot__section" data-au-part="section" data-au-text="section">Queue · 2</p>
         <div class="aun-task-row" data-au-actions="queue stop" data-au-open="open-task">
           <span class="aun-task__grip" data-au-for="dequeue" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span class="aun-avatar aun-avatar--sm" data-au-part="assignee" data-au-text="initials"></span>
+          <span class="aun-avatar aun-avatar--sm" data-au-part="assignee" data-au-text="initials" data-au-hue="initials"></span>
           <span class="aun-task-row__body">
             <span class="aun-task-row__title" data-au-text="title"></span>
             <span class="aun-task-row__agent" data-au-part="agent" data-au-text="agent"></span>

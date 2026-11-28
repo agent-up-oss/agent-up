@@ -53,6 +53,15 @@ export const newUiTheme = Object.freeze({
     gitLane5: "#ffd66b",
     gitLane6: "#00d66b",
     gitLane7: "#c2d2ca",
+    avatar0: "#4c5fc4",
+    avatar1: "#2f8378",
+    avatar2: "#a34f7d",
+    avatar3: "#b1652f",
+    avatar4: "#3a78b8",
+    avatar5: "#7351bd",
+    avatar6: "#3b8a4f",
+    avatar7: "#a8463f",
+    onAvatar: "#ffffff",
   }),
   spacing: Object.freeze({
     1: 4,
@@ -2794,37 +2803,53 @@ export const newUiTheme = Object.freeze({
       fontWeight: '700',
       width: 32,
       height: 32,
-      fontSize: 11,
-      backgroundColor: "#0a0b0c",
-      borderWidth: 1,
-      borderColor: "#ffffff29",
-      color: "#c2d2ca",
+      fontSize: 12,
+      backgroundColor: "#4c5fc4",
+      color: "#ffffff",
       textAlign: 'center',
-      lineHeight: 30,
+      lineHeight: 32,
+    }),
+    aunHue0: Object.freeze({
+      backgroundColor: "#4c5fc4",
+    }),
+    aunHue1: Object.freeze({
+      backgroundColor: "#2f8378",
+    }),
+    aunHue2: Object.freeze({
+      backgroundColor: "#a34f7d",
+    }),
+    aunHue3: Object.freeze({
+      backgroundColor: "#b1652f",
+    }),
+    aunHue4: Object.freeze({
+      backgroundColor: "#3a78b8",
+    }),
+    aunHue5: Object.freeze({
+      backgroundColor: "#7351bd",
+    }),
+    aunHue6: Object.freeze({
+      backgroundColor: "#3b8a4f",
+    }),
+    aunHue7: Object.freeze({
+      backgroundColor: "#a8463f",
     }),
     aunAvatarSm: Object.freeze({
-      width: 20,
-      height: 20,
-      fontSize: 9,
-      lineHeight: 18,
+      width: 28,
+      height: 28,
+      fontSize: 11,
+      lineHeight: 28,
     }),
     aunAvatarMd: Object.freeze({
       width: 36,
       height: 36,
       fontSize: 12,
-      lineHeight: 34,
+      lineHeight: 36,
     }),
     aunAvatarLg: Object.freeze({
       width: 52,
       height: 52,
       fontSize: 14,
-      lineHeight: 50,
-    }),
-    aunTaskAccess: Object.freeze({
-
-    }),
-    aunTaskAccess__aunAvatar: Object.freeze({
-
+      lineHeight: 52,
     }),
     aunCard: Object.freeze({
       borderWidth: 1,
@@ -2913,9 +2938,6 @@ export const newUiTheme = Object.freeze({
     aunRepoCardCounts: Object.freeze({
 
     }),
-    aunRepoCardAccess: Object.freeze({
-
-    }),
     aunRepoCount: Object.freeze({
       paddingTop: 3,
       paddingRight: 8,
@@ -2934,10 +2956,6 @@ export const newUiTheme = Object.freeze({
       color: "#f5fbf7",
       fontSize: 11,
       fontWeight: '600',
-    }),
-    aunRepoLegend: Object.freeze({
-      color: "#718077",
-      fontSize: 11,
     }),
     aunRepoQueues: Object.freeze({
 

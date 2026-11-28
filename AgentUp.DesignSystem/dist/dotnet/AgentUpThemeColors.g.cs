@@ -56,4 +56,13 @@ internal static class AgentUpThemeColors
     internal const string GitLane5 = "#ffd66b";
     internal const string GitLane6 = "#00d66b";
     internal const string GitLane7 = "#c2d2ca";
+    internal const string Avatar0 = "#4c5fc4";
+    internal const string Avatar1 = "#2f8378";
+    internal const string Avatar2 = "#a34f7d";
+    internal const string Avatar3 = "#b1652f";
+    internal const string Avatar4 = "#3a78b8";
+    internal const string Avatar5 = "#7351bd";
+    internal const string Avatar6 = "#3b8a4f";
+    internal const string Avatar7 = "#a8463f";
+    internal const string OnAvatar = "#ffffff";
 }

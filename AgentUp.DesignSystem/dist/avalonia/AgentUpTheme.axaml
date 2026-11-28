@@ -104,6 +104,24 @@
   <SolidColorBrush x:Key="AgentUpColorGitLane6Brush" Color="{StaticResource AgentUpColorGitLane6}"/>
   <Color x:Key="AgentUpColorGitLane7">#c2d2ca</Color>
   <SolidColorBrush x:Key="AgentUpColorGitLane7Brush" Color="{StaticResource AgentUpColorGitLane7}"/>
+  <Color x:Key="AgentUpColorAvatar0">#4c5fc4</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar0Brush" Color="{StaticResource AgentUpColorAvatar0}"/>
+  <Color x:Key="AgentUpColorAvatar1">#2f8378</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar1Brush" Color="{StaticResource AgentUpColorAvatar1}"/>
+  <Color x:Key="AgentUpColorAvatar2">#a34f7d</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar2Brush" Color="{StaticResource AgentUpColorAvatar2}"/>
+  <Color x:Key="AgentUpColorAvatar3">#b1652f</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar3Brush" Color="{StaticResource AgentUpColorAvatar3}"/>
+  <Color x:Key="AgentUpColorAvatar4">#3a78b8</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar4Brush" Color="{StaticResource AgentUpColorAvatar4}"/>
+  <Color x:Key="AgentUpColorAvatar5">#7351bd</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar5Brush" Color="{StaticResource AgentUpColorAvatar5}"/>
+  <Color x:Key="AgentUpColorAvatar6">#3b8a4f</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar6Brush" Color="{StaticResource AgentUpColorAvatar6}"/>
+  <Color x:Key="AgentUpColorAvatar7">#a8463f</Color>
+  <SolidColorBrush x:Key="AgentUpColorAvatar7Brush" Color="{StaticResource AgentUpColorAvatar7}"/>
+  <Color x:Key="AgentUpColorOnAvatar">#ffffff</Color>
+  <SolidColorBrush x:Key="AgentUpColorOnAvatarBrush" Color="{StaticResource AgentUpColorOnAvatar}"/>
   <FontFamily x:Key="AgentUpFontSans">Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif</FontFamily>
   <FontFamily x:Key="AgentUpFontMono">JetBrains Mono, SFMono-Regular, Consolas, Liberation Mono, monospace</FontFamily>
   <x:Double x:Key="AgentUpFontSizeXs">12</x:Double>

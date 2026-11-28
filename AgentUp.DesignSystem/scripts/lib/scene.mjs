@@ -286,6 +286,9 @@ function nodeFrom(tag) {
   // the row opens it, while the row's button still runs the item's action.
   const open = data(tag.attrs, 'open');
   if (open) node.open = open;
+  // data-au-hue names the text a fill colour is picked from, so one person keeps one colour.
+  const hue = data(tag.attrs, 'hue');
+  if (hue) node.hue = hue;
   const label = attr(tag.attrs, 'aria-label');
   if (label) node.label = decode(label);
   const id = data(tag.attrs, 'id');
@@ -633,6 +636,14 @@ export function createNewUiScene(React, native) {
     }
     const classes = [...(node.c ?? []), ...flagged(node, model, item)];
     if (node.tone && item?.action && node.tone[item.action]) classes.push(node.tone[item.action]);
+    if (node.hue) {
+      const named = String(item?.text?.[node.hue] ?? model.text[node.hue] ?? '');
+      if (named) {
+        let hash = 0;
+        for (let at = 0; at < named.length; at++) hash = (Math.imul(hash, 31) + named.charCodeAt(at)) >>> 0;
+        classes.push('aun-hue-' + (hash % 8));
+      }
+    }
     // A row's state names its host; a status dot inside it takes only a dot state.
     const dot = (node.c ?? []).includes('au-status-dot');
     if (item?.state && (node.kindHost || (node.c ?? []).includes('au-workspace') || (dot && item.state.startsWith('au-status-dot')))) classes.push(item.state);
@@ -1037,6 +1048,13 @@ public sealed class NewUiScene : UserControl
             : labelled ?? node.X;
         var classes = new List<string>(node.C ?? []);
         if (node.Tone is not null && item?.Action is { } toneAction && node.Tone.TryGetValue(toneAction, out var tone)) classes.Add(tone);
+        if (node.Hue is not null
+            && (item is not null && item.Text.TryGetValue(node.Hue, out var hueItem) ? hueItem : _text.TryGetValue(node.Hue, out var hueModel) ? hueModel : null) is { Length: > 0 } named)
+        {
+            uint hash = 0;
+            foreach (var unit in named) hash = unchecked(hash * 31 + unit);
+            classes.Add("aun-hue-" + (hash % 8));
+        }
         // A selection names a fixed index, or @id: the row whose id the state names is selected.
         if (node.Selection is { Count: 3 } selection
             && _state.TryGetValue(selection[0], out var selected)
@@ -1817,6 +1835,7 @@ internal sealed class SceneNode
     public bool? Nowrap { get; set; }
     public List<List<string>>? Groups { get; set; }
     public Dictionary<string, string>? Tone { get; set; }
+    public string? Hue { get; set; }
     public Dictionary<string, string>? Labels { get; set; }
     public List<string>? For { get; set; }
     public string? Empty { get; set; }

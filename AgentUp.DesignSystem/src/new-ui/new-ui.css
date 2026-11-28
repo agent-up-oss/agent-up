@@ -302,28 +302,27 @@
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
-  font-size: var(--au-font-size-ui-xs);
-  background: var(--au-color-canvas);
-  border: var(--au-stroke) solid var(--au-color-border-strong);
-  color: var(--au-color-text-secondary);
-  /* A native Text does not centre on flex alone: the line fills the ring inside its hairline. */
+  font-size: var(--au-font-size-ui-sm);
+  background: var(--au-color-avatar-0);
+  color: var(--au-color-on-avatar);
+  /* A native Text does not centre on flex alone: the line fills the circle. */
   text-align: center;
-  line-height: 1.875rem;
+  line-height: 2rem;
 }
 
-.aun-avatar--sm { width: 1.25rem; height: 1.25rem; font-size: 9px; line-height: 1.125rem; }
-.aun-avatar--md { width: 2.25rem; height: 2.25rem; font-size: var(--au-font-size-ui-sm); line-height: 2.125rem; }
-.aun-avatar--lg { width: 3.25rem; height: 3.25rem; font-size: var(--au-font-size-ui-lg); line-height: 3.125rem; }
+/* One person keeps one fill: the scene picks the hue from the name it draws (data-au-hue). */
+.aun-hue-0 { background: var(--au-color-avatar-0); }
+.aun-hue-1 { background: var(--au-color-avatar-1); }
+.aun-hue-2 { background: var(--au-color-avatar-2); }
+.aun-hue-3 { background: var(--au-color-avatar-3); }
+.aun-hue-4 { background: var(--au-color-avatar-4); }
+.aun-hue-5 { background: var(--au-color-avatar-5); }
+.aun-hue-6 { background: var(--au-color-avatar-6); }
+.aun-hue-7 { background: var(--au-color-avatar-7); }
 
-.aun-task-access {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
-}
-.aun-task-access .aun-avatar {
-  box-shadow: 0 0 0 2px var(--au-color-canvas);
-}
+.aun-avatar--sm { width: 1.75rem; height: 1.75rem; font-size: var(--au-font-size-ui-xs); line-height: 1.75rem; }
+.aun-avatar--md { width: 2.25rem; height: 2.25rem; font-size: var(--au-font-size-ui-sm); line-height: 2.25rem; }
+.aun-avatar--lg { width: 3.25rem; height: 3.25rem; font-size: var(--au-font-size-ui-lg); line-height: 3.25rem; }
 
 /* Tasks, Settings and a member's Settings follow the Team page: canvas black, one faint
  * hairline, an xl radius, no grey fill and no divider lines inside. */
@@ -385,7 +384,6 @@
 .aun-repo-card__name { overflow: hidden; color: var(--au-color-text-primary); font-size: var(--au-font-size-ui-md); font-weight: var(--au-weight-ui-strong); text-overflow: ellipsis; white-space: nowrap; }
 .aun-repo-card__host { color: var(--au-color-text-faint); font-size: var(--au-font-size-ui-sm); }
 .aun-repo-card__counts { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--au-space-2); }
-.aun-repo-card__access { margin-left: auto; }
 .aun-repo-count {
   display: inline-flex;
   flex-direction: row;
@@ -398,7 +396,6 @@
 }
 .aun-repo-count__label { color: var(--au-color-text-muted); font-size: var(--au-font-size-ui-xs); }
 .aun-repo-count__value { color: var(--au-color-text-primary); font-family: var(--au-font-mono); font-size: var(--au-font-size-ui-xs); font-weight: var(--au-weight-ui-strong); font-variant-numeric: tabular-nums; }
-.aun-repo-legend { color: var(--au-color-text-faint); font-size: var(--au-font-size-ui-xs); line-height: 1.5; }
 .aun-repo-queues { display: flex; flex-direction: column; gap: var(--au-space-2); width: min(100%, 36rem); align-self: center; }
 
 .aun-settings {

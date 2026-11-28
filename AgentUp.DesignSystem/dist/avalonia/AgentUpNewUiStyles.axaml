@@ -4863,30 +4863,76 @@
     <Setter Property="CornerRadius" Value="999"/>
     <Setter Property="Width" Value="32"/>
     <Setter Property="Height" Value="32"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderStrongBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar0Brush}"/>
     <Setter Property="TextElement.FontWeight" Value="{DynamicResource AgentUpWeightBold}"/>
-    <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextSecondaryBrush}"/>
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiSm}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorOnAvatarBrush}"/>
   </Style>
   <Style Selector="TextBlock.aun-avatar">
     <Setter Property="FontWeight" Value="{DynamicResource AgentUpWeightBold}"/>
     <Setter Property="Width" Value="32"/>
     <Setter Property="Height" Value="32"/>
-    <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextSecondaryBrush}"/>
+    <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiSm}"/>
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar0Brush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorOnAvatarBrush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-0">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar0Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-0">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar0Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-1">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar1Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-1">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar1Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-2">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar2Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-2">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar2Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-3">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar3Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-3">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar3Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-4">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar4Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-4">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar4Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-5">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar5Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-5">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar5Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-6">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar6Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-6">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar6Brush}"/>
+  </Style>
+  <Style Selector="Border.aun-hue-7">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar7Brush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-hue-7">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorAvatar7Brush}"/>
   </Style>
   <Style Selector="Border.aun-avatar--sm">
-    <Setter Property="Width" Value="20"/>
-    <Setter Property="Height" Value="20"/>
-    <Setter Property="TextElement.FontSize" Value="9"/>
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
   </Style>
   <Style Selector="TextBlock.aun-avatar--sm">
-    <Setter Property="Width" Value="20"/>
-    <Setter Property="Height" Value="20"/>
-    <Setter Property="FontSize" Value="9"/>
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
   </Style>
   <Style Selector="Border.aun-avatar--md">
     <Setter Property="Width" Value="36"/>
@@ -5026,12 +5072,6 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextFaintBrush}"/>
     <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiSm}"/>
   </Style>
-  <Style Selector="Border.aun-repo-card__access">
-    <Setter Property="Margin" Value="0,0,0,0"/>
-  </Style>
-  <Style Selector="TextBlock.aun-repo-card__access">
-    <Setter Property="Margin" Value="0,0,0,0"/>
-  </Style>
   <Style Selector="Border.aun-repo-count">
     <Setter Property="CornerRadius" Value="999"/>
     <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
@@ -5061,14 +5101,6 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
     <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
     <Setter Property="TextElement.FontWeight" Value="{DynamicResource AgentUpWeightUiStrong}"/>
-  </Style>
-  <Style Selector="TextBlock.aun-repo-legend">
-    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextFaintBrush}"/>
-    <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
-  </Style>
-  <Style Selector="Border.aun-repo-legend">
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextFaintBrush}"/>
-    <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
   </Style>
   <Style Selector="Border.aun-settings__list">
     <Setter Property="CornerRadius" Value="{DynamicResource AgentUpCornerRadiusXl}"/>

@@ -98,10 +98,8 @@ export function applyDemo(catalog, demo) {
   write('agent-state-map', 'totalLabel', demo.fleet.agents === 1 ? 'AGENT' : 'AGENTS');
   write('agent-state-map', 'meta', fleetMeta(demo.fleet));
   fill('task-board', 'queue', taskBoard(demo));
-  fill('task-board', 'access', accessAvatars(demo.workspaces));
   // The phone's Tasks page and the repository sheet read the same Demo board.
   fill('mobile-task-repos', 'repos', repoCard(demo));
-  fill('mobile-repo-head', 'access', accessAvatars(demo.workspaces));
   if (demo.source) write('mobile-repo-head', 'repository', `${demo.source.owner}/${demo.source.repository}`);
   fill('mobile-repo-queues', 'queue', taskBoard(demo));
   const queues = byId.get('mobile-repo-queues');
@@ -306,7 +304,7 @@ function taskBoard(demo) {
     ['Queue', demo.waiting, task => queuedRow(task, demo.names, 'Dequeue', 'aun-btn aun-btn--danger', true)],
     ['Open issues', demo.offered, issue => {
       const login = issue.assigneeLogin;
-      const face = login ? `<span class="aun-avatar aun-avatar--sm">${esc(initialsOf(login))}</span>` : '';
+      const face = login ? avatar(login) : '';
       return `
       <div class="aun-task-row">
         ${face}
@@ -327,7 +325,7 @@ function queuedRow(task, names, action, buttonClass, grip) {
   const holderId = task.heldByWorkspaceId || task.targetWorkspaceId;
   const holder = holderId ? names.get(holderId) : null;
   const who = holder ? `<span class="aun-task-row__agent">${esc(holder)}</span>` : '';
-  const face = holder ? `<span class="aun-avatar aun-avatar--sm">${esc(initialsOf(holder))}</span>` : '';
+  const face = holder ? avatar(holder) : '';
   const handle = grip ? '<span class="aun-task__grip" aria-hidden="true"><span></span><span></span><span></span></span>' : '';
   return `
     <div class="aun-task-row">
@@ -357,20 +355,28 @@ function repoCard(demo) {
         ${count('Issues', `${demo.working.length}/${demo.waiting.length}/${demo.offered.length}`)}
         ${count('Dev', '0/0')}
         ${count('PM', '0/0')}
-        <span class="au-cluster aun-task-access aun-repo-card__access">${accessAvatars(demo.workspaces)}</span>
       </div>
     </div>`;
 }
 
-function accessAvatars(workspaces) {
-  return workspaces.map(workspace => `<span class="aun-avatar aun-avatar--sm">${esc(initialsOf(workspace.displayName))}</span>`).join('');
+/** A member's round banner as the scene draws it: their initials on the fill their initials pick. */
+function avatar(name) {
+  const initials = initialsOf(name);
+  return `<span class="aun-avatar aun-avatar--sm ${hueClass(initials)}">${esc(initials)}</span>`;
 }
 
+/** Two words give the first letter of each; one word gives its first letter. */
 function initialsOf(name) {
   const parts = String(name ?? '').split(/[\s\-_]+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  const trimmed = String(name ?? '');
-  return (trimmed.length >= 2 ? trimmed.slice(0, 2) : trimmed).toUpperCase();
+  return (parts[0]?.[0] ?? '').toUpperCase();
+}
+
+/** The fill the scene renderers pick for the same text, so the showcase matches the clients. */
+function hueClass(text) {
+  let hash = 0;
+  for (let at = 0; at < text.length; at++) hash = (Math.imul(hash, 31) + text.charCodeAt(at)) >>> 0;
+  return `aun-hue-${hash % 8}`;
 }
 
 
