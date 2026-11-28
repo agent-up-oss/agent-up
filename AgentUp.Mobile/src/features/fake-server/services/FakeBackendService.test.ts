@@ -830,3 +830,12 @@ test('Frank carries enough of everything to scroll', () => {
   assert.ok(changes.fileCount >= 50);
   assert.ok(log.commits.length >= 50);
 });
+
+test('the Demo task source carries issue and pull request descriptions for the task sheet', () => {
+  const service = backend();
+  const issues = json(service, 'GET', '/api/task-source/issues');
+  const pulls = json(service, 'GET', '/api/task-source/pulls');
+  assert.ok(issues.length > 0);
+  assert.ok(issues.every((issue: { body?: string }) => (issue.body ?? '').length > 0));
+  assert.match(pulls[0].body, /^Long product names/);
+});

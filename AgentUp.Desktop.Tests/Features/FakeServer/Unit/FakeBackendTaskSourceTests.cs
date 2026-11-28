@@ -194,6 +194,16 @@ public sealed class FakeBackendTaskSourceTests
         });
     }
 
+    [Test]
+    public void TheOpenPullRequestCarriesItsDescription()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        var pull = Json(backend, Get("/api/task-source/pulls")).AsArray().Single()!;
+
+        Assert.That(pull["body"]!.GetValue<string>(), Does.StartWith("Long product names"));
+    }
+
     private static FakeBackendRequestDtoBuilder Get(string path) => new FakeBackendRequestDtoBuilder().Get(path);
 
     private static FakeBackendRequestDtoBuilder Put(string path, string body)

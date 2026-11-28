@@ -60,6 +60,35 @@ public sealed class FakeBackendServiceTests
     }
 
     [Test]
+    public void AgentEventsAfter_replaysOnlyHistoryThatNamesAnEvent()
+    {
+        var definition = new FakeServerDefinition(JsonNode.Parse("""
+            {
+              "workspaces": [],
+              "agents": {
+                "gone": null,
+                "quiet": { "session": {} },
+                "talker": { "history": [
+                  { "type": "user_message", "payload": { "text": "hi" } },
+                  { "type": "prompt_result" },
+                  { "payload": { "text": "no type" } }
+                ] }
+              }
+            }
+            """)!);
+        var backend = new FakeBackendService(definition);
+        var replayed = backend.AgentEventsAfter("talker", 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(replayed.Select(item => item.Type), Is.EqualTo(new[] { "user_message", "prompt_result" }));
+            Assert.That(replayed[1].Payload.ToJsonString(), Is.EqualTo("{}"));
+            Assert.That(backend.AgentEventsAfter("quiet", 0), Is.Empty);
+            Assert.That(new FakeBackendService(new FakeServerDefinition(JsonNode.Parse("""{"workspaces":[]}""")!)).AgentEventsAfter("talker", 0), Is.Empty);
+        });
+    }
+
+    [Test]
     public void Handle_frankCarriesEnoughOfEverythingToScroll()
     {
         var backend = FakeServerTestComposition.Backend();

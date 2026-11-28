@@ -1424,6 +1424,7 @@ public sealed class FakeBackendService
             ["number"] = 42,
             ["title"] = "Product cards cut off long names",
             ["url"] = "https://example.test/42",
+            ["body"] = "Long product names ran past the card edge on narrow screens.\n\n- Clamp the name to two lines\n- Keep the price on its own line\n\nCloses #57.",
             ["reviews"] = new JsonArray(new JsonObject
             {
                 ["kind"] = "devReviewer",
