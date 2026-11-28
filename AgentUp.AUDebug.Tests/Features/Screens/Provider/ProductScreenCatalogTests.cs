@@ -105,6 +105,27 @@ public sealed class ProductScreenCatalogTests
     }
 
     [Test]
+    public void Catalog_leavesTheMobileDiffByTheControlTheDiffPageCarries()
+    {
+        var taps = new ProductScreenCatalog()
+            .Screens(ProductSurface.Mobile)
+            .Single(screen => screen.View == "history")
+            .Steps
+            .Where(step => step.Kind == ScreenStepKind.Tap)
+            .Select(step => step.Target)
+            .ToArray();
+        var root = RepositoryRootProvider.Find(TestContext.CurrentContext.TestDirectory)
+                   ?? throw new InvalidOperationException("Could not find the repository root.");
+        var view = File.ReadAllText(Path.Join(root, "AgentUp.Mobile", "src", "features", "git", "components", "GitDiffView.tsx"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps[0], Is.EqualTo(ProductScreenCatalog.BackToChanges));
+            Assert.That(view, Does.Contain($"accessibilityLabel=\"{ProductScreenCatalog.BackToChanges}\""));
+        });
+    }
+
+    [Test]
     public void Catalog_sendsTheFirstMobilePromptAndSteersWithTheSecond()
     {
         var agents = new ProductScreenCatalog().Screens(ProductSurface.Mobile).Single(screen => screen.Id == "mobile-agents");
