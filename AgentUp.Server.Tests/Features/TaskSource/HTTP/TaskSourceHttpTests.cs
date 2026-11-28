@@ -138,6 +138,28 @@ public sealed class TaskSourceHttpTests
         });
     }
 
+    [Test]
+    public async Task Get_issuesCarryLabelsAuthorAndCommentsAndTheConversationIsReadByNumber()
+    {
+        await using var host = await HostAsync();
+        host.Credentials.Write("bob", new TaskSourceCredential("token", "https://github.com", "github"));
+
+        var issues = await host.Client.GetFromJsonAsync<JsonElement>(
+            "/api/task-source/issues?moduleId=github&owner=acme&repository=widgets", Json);
+        var comments = await host.Client.GetFromJsonAsync<JsonElement>(
+            "/api/task-source/comments?moduleId=github&owner=acme&repository=widgets&number=7", Json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issues[0].GetProperty("labels")[0].GetProperty("name").GetString(), Is.EqualTo("bug"));
+            Assert.That(issues[0].GetProperty("labels")[0].GetProperty("color").GetString(), Is.EqualTo("d73a4a"));
+            Assert.That(issues[0].GetProperty("author").GetString(), Is.EqualTo("mia"));
+            Assert.That(issues[0].GetProperty("comments").GetInt32(), Is.EqualTo(1));
+            Assert.That(comments[0].GetProperty("author").GetString(), Is.EqualTo("mia"));
+            Assert.That(comments[0].GetProperty("body").GetString(), Is.EqualTo("Seen it."));
+        });
+    }
+
     private static async Task<Host> HostAsync(ForgeTokenAccess? access = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = ["--urls=http://127.0.0.1:0"] });
@@ -150,7 +172,8 @@ public sealed class TaskSourceHttpTests
         {
             TokenAccess = access ?? new ForgeTokenAccess(true, true, null),
             Repositories = [new ForgeRepository("acme", "widgets")],
-            Issues = [new ForgeIssue("I-7", 7, "Cart badge", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", "bob")],
+            Issues = [new ForgeIssue("I-7", 7, "Cart badge", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", "bob", [new ForgeLabel("bug", "d73a4a")], "mia", 1)],
+            Comments = [new ForgeComment("c1", "mia", "Seen it.", DateTimeOffset.UnixEpoch, "https://example.test/7#c1")],
             PullRequests = [new ForgePullRequest("42", 42, "Product cards", "https://example.test/42", ["hector"], [])],
         };
         builder.Services.AddSingleton<IEnabledCapabilityPackages>(new FakeEnabledCapabilityPackages().WithForges(forge));

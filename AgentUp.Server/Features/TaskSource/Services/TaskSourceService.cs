@@ -1,5 +1,6 @@
 using AgentUp.Sdk.Forge;
 using AgentUp.Server.Features.Capabilities.Interfaces;
+using AgentUp.Server.Features.Forge.DTOs;
 using AgentUp.Server.Features.TaskSource.DTOs;
 using AgentUp.Server.Features.TaskSource.Interfaces;
 using AgentUp.Server.Features.TaskSource.Models;
@@ -210,7 +211,40 @@ public sealed class TaskSourceService(
             pull.BaseRef,
             pull.HeadSha,
             pull.Body,
-            pull.HeadOwner)).ToArray();
+            pull.HeadOwner,
+            pull.Labels?.Select(label => new ForgeLabelDto(label.Name, label.Color)).ToArray() ?? [],
+            pull.Author,
+            pull.Comments)).ToArray();
+    }
+
+    /// <summary>
+    /// The conversation on one issue or pull request. Every stored token for the host is tried in
+    /// turn and the first one that answers wins: the comments are the same whoever reads them.
+    /// </summary>
+    public async Task<IReadOnlyList<ForgeComment>> ListCommentsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int number,
+        CancellationToken cancellationToken)
+    {
+        foreach (var ready in ReadyAll(moduleId))
+        {
+            try
+            {
+                return await ready.Forge.ListCommentsAsync(
+                    new ForgeRequest(ready.Token, owner, repository, string.Empty, ready.EndpointUrl),
+                    number,
+                    cancellationToken);
+            }
+            catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+            {
+                // The next token may still be able to read it.
+                continue;
+            }
+        }
+
+        return [];
     }
 
     private TaskSourceIdentityDto Identity(TaskSourcePerson person, HashSet<string> enabled)

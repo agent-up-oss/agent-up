@@ -18,7 +18,7 @@ public sealed class TaskSourceServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(described.Identities.Select(identity => identity.WorkspaceId), Is.EqualTo(new[] { "bob", "frank" }));
-            Assert.That(described.Identities.Single(identity => identity.WorkspaceId == "bob").Initials, Is.EqualTo("BO"));
+            Assert.That(described.Identities.Single(identity => identity.WorkspaceId == "bob").Initials, Is.EqualTo("B"));
             Assert.That(described.Identities.Single(identity => identity.WorkspaceId == "bob").Connected, Is.False);
             Assert.That(described.Identities.Single(identity => identity.WorkspaceId == "frank").Detail, Does.Contain("Frank"));
         });
@@ -163,7 +163,7 @@ public sealed class TaskSourceServiceTests
         {
             Assert.That(repositories.Select(repository => $"{repository.ModuleId}:{repository.Owner}/{repository.Name}"), Is.EqualTo(new[] { "github:acme/widgets", "github:acme/shared" }));
             Assert.That(widgets.Members!.Select(member => member.WorkspaceId), Is.EqualTo(new[] { "bob", "frank" }));
-            Assert.That(widgets.Members.Select(member => member.Initials), Is.EqualTo(new[] { "BO", "FR" }));
+            Assert.That(widgets.Members.Select(member => member.Initials), Is.EqualTo(new[] { "B", "F" }));
             Assert.That(forge.LastEndpointUrl, Is.EqualTo("https://ghe.example.test"));
         });
     }
@@ -349,6 +349,57 @@ public sealed class TaskSourceServiceTests
             Assert.That(pulls.Single().HeadOwner, Is.Null);
             Assert.That(forge.LastEndpointUrl, Is.EqualTo("https://github.com"));
         });
+    }
+
+    [Test]
+    public async Task APullCarriesItsLabelsAuthorAndCommentCount()
+    {
+        var forge = new StubForgeCapability
+        {
+            PullRequests =
+            [
+                new ForgePullRequest("42", 42, "Cards", "https://example.test/42", [], [], Labels: [new ForgeLabel("ui", "0e8a16")], Author: "bob", Comments: 3),
+                new ForgePullRequest("43", 43, "Bare", "https://example.test/43", [], []),
+            ],
+        };
+        var service = Service(forge);
+        await service.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        var pulls = await service.ListPullsAsync("github", "acme", "widgets", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pulls[0].Labels!.Single(), Is.EqualTo(new AgentUp.Server.Features.Forge.DTOs.ForgeLabelDto("ui", "0e8a16")));
+            Assert.That((pulls[0].Author, pulls[0].Comments), Is.EqualTo(("bob", 3)));
+            Assert.That(pulls[1].Labels, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task CommentsAreReadForTheNamedNumberWithAStoredToken()
+    {
+        var forge = new StubForgeCapability { Comments = [new ForgeComment("c1", "mia", "Seen it.", DateTimeOffset.UnixEpoch, "https://example.test/57#c1")] };
+        var service = Service(forge);
+        await service.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        var comments = await service.ListCommentsAsync("github", "acme", "widgets", 57, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(comments.Single().Body, Is.EqualTo("Seen it."));
+            Assert.That(forge.LastCommentNumber, Is.EqualTo(57));
+            Assert.That(forge.LastToken, Is.EqualTo("token"));
+        });
+    }
+
+    [Test]
+    public async Task CommentsAreEmptyWithoutATokenOrWhenTheHostCannotBeReached()
+    {
+        var offline = Service(new StubForgeCapability { ListCommentsFailure = new HttpRequestException("offline") });
+        await offline.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        Assert.That(await Service().ListCommentsAsync("github", "acme", "widgets", 57, CancellationToken.None), Is.Empty);
+        Assert.That(await offline.ListCommentsAsync("github", "acme", "widgets", 57, CancellationToken.None), Is.Empty);
     }
 
     private static SaveTaskSourceTokenRequest Save(string workspaceId, string moduleId, string token, string endpoint = "https://github.com")

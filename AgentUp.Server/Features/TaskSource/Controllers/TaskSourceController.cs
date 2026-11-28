@@ -30,4 +30,12 @@ public sealed class TaskSourceController(TaskSourceService source)
         string repository,
         CancellationToken cancellationToken)
         => source.ListPullsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeComment>> ListCommentsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int number,
+        CancellationToken cancellationToken)
+        => source.ListCommentsAsync(moduleId, owner, repository, number, cancellationToken);
 }

@@ -35,6 +35,14 @@ public sealed class TaskSourceControllerTests
         Assert.That(issues, Is.Empty);
     }
 
+    [Test]
+    public async Task CommentsComeBackEmptyWhileNoTokenIsStored()
+    {
+        var comments = await Controller().ListCommentsAsync("github", "acme", "widgets", 57, CancellationToken.None);
+
+        Assert.That(comments, Is.Empty);
+    }
+
     private static TaskSourceController Controller()
     {
         var packages = new FakeEnabledCapabilityPackages();

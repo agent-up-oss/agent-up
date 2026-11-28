@@ -661,6 +661,19 @@
         }
       }
     },
+    "/api/task-source/comments": {
+      "get": {
+        "tags": [
+          "TaskSource"
+        ],
+        "operationId": "TaskSourceHttpController_Comments",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
     "/api/task-source/issues": {
       "get": {
         "tags": [
