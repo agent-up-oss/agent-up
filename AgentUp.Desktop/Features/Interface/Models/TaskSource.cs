@@ -22,9 +22,12 @@ public sealed record TaskSourceMember(string WorkspaceId, string DisplayName, st
     public static string InitialsFrom(string name)
     {
         var parts = name.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 2
-            ? $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}"
-            : name.Length >= 2 ? name[..2].ToUpperInvariant() : name.ToUpperInvariant();
+        return parts.Length switch
+        {
+            0 => "",
+            1 => char.ToUpperInvariant(parts[0][0]).ToString(),
+            _ => $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}",
+        };
     }
 }
 

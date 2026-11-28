@@ -101,9 +101,9 @@ public sealed class CommandCenterTaskSourceBoardTests
         {
             Assert.That(rows.Select(row => row.Action), Is.EqualTo(new[] { "stop", "dequeue", "queue" }));
             Assert.That(rows[0].Agent, Is.EqualTo("Bob"));
-            Assert.That(rows[0].Initials, Is.EqualTo("BO"));
-            Assert.That(rows[1].Initials, Is.EqualTo("FR"));
-            Assert.That(rows[2].Initials, Is.EqualTo("HE"));
+            Assert.That(rows[0].Initials, Is.EqualTo("B"));
+            Assert.That(rows[1].Initials, Is.EqualTo("F"));
+            Assert.That(rows[2].Initials, Is.EqualTo("H"));
             Assert.That(board.TasksOf(null, []), Is.Empty);
         });
     }

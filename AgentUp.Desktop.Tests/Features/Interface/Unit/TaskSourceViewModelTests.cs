@@ -10,6 +10,17 @@ namespace AgentUp.Desktop.Tests.Features.Interface.Unit;
 public sealed class TaskSourceViewModelTests
 {
     [Test]
+    public void InitialsReadTheWayPeopleExpectThemOnARoundBanner()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(TaskSourceMember.InitialsFrom("Ann Lee"), Is.EqualTo("AL"));
+            Assert.That(TaskSourceMember.InitialsFrom("bob"), Is.EqualTo("B"));
+            Assert.That(TaskSourceMember.InitialsFrom("_"), Is.EqualTo(""));
+        });
+    }
+
+    [Test]
     public async Task LoadAsync_showsWhichMemberIsConnected()
     {
         var source = ViewModel(new FakeTaskSourceApi { State = Connected() });

@@ -148,9 +148,6 @@ public static class CommandCenterScene
         binding.Items["devReview"] = (input.DevReviews ?? []).Select(Task).ToArray();
         binding.Items["pmReview"] = (input.PmReviews ?? []).Select(Task).ToArray();
         binding.Items["repos"] = (input.Repositories ?? []).Select(Repository).ToArray();
-        var openRepo = (input.Repositories ?? []).FirstOrDefault(repo =>
-            string.Equals(repo.Name, input.OpenRepository, StringComparison.OrdinalIgnoreCase));
-        binding.Items["access"] = (openRepo?.Members ?? []).Select(Avatar).ToArray();
         binding.Text["repository"] = input.OpenRepository ?? "";
         binding.Text["forgeDetail"] = input.ForgeDetail;
         binding.Text["forgeEndpoint"] = input.ForgeEndpoint;
@@ -272,19 +269,6 @@ public static class CommandCenterScene
         {
             ["name"] = repository.Name,
             ["host"] = repository.Host,
-        },
-        Items = new Dictionary<string, List<NewUiSlotItem>>(StringComparer.Ordinal)
-        {
-            ["access"] = (repository.Members ?? []).Select(Avatar).ToList(),
-        },
-    };
-
-    private static NewUiSlotItem Avatar(CommandCenterMemberSlot member) => new()
-    {
-        Id = member.Id,
-        Text = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["initials"] = member.Initials,
         },
     };
 

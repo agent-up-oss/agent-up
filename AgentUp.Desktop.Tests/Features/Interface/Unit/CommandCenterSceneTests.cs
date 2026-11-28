@@ -225,8 +225,9 @@ public sealed class CommandCenterSceneTests
             Assert.That(binding.Items["authMembers"].Select(item => item.Text["name"]), Is.EqualTo(new[] { "Bob", "Frank" }));
             Assert.That(binding.Items["authMembers"].Single(item => item.Id == "frank").State, Is.EqualTo("au-app-tab--selected"));
             Assert.That(binding.State["authTab"], Is.EqualTo("frank"));
-            Assert.That(binding.Items["access"].Select(item => item.Text["initials"]), Is.EqualTo(new[] { "BO", "FR" }));
-            Assert.That(binding.Items["repos"].Single().Items["access"].Select(item => item.Text["initials"]), Is.EqualTo(new[] { "BO", "FR" }));
+            // A repository wears no avatar: only people do.
+            Assert.That(binding.Items.ContainsKey("access"), Is.False);
+            Assert.That(binding.Items["repos"].Single().Items, Does.Not.ContainKey("access"));
         });
     }
 
