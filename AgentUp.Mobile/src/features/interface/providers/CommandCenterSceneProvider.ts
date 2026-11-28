@@ -227,10 +227,6 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
         state: standing.workspaceId === authTab ? 'au-app-tab--selected' : undefined,
         text: { name: standing.displayName },
       })),
-      access: (input.repositories ?? [])
-        .find(repository => repository.name === (input.repository ?? ''))
-        ?.members
-        ?.map(member => ({ id: member.id, text: { initials: member.initials } })) ?? [],
       repos: (input.repositories ?? []).map(repository => ({
         id: repository.id,
         action: 'open-repo',
@@ -238,12 +234,6 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
           name: repository.name,
           host: repository.host,
           ...(input.repoCounts?.[repository.id] ?? { issues: '–', dev: '–', pm: '–' }),
-        },
-        items: {
-          access: (repository.members ?? []).map(member => ({
-            id: member.id,
-            text: { initials: member.initials },
-          })),
         },
       })),
       devReview: reviews(input, 'devReviewer'),

@@ -158,7 +158,7 @@ test('the board hands over every row with the action it offers, in no particular
 
   assert.deepEqual(scene.items.queue.map(item => [item.id, item.action]), [['w1', 'stop'], ['q1', 'dequeue'], ['o1', 'queue']]);
   assert.deepEqual(scene.items.queue.map(item => item.text?.agent), ['Bob', '', '']);
-  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['BO', '', '']);
+  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['B', '', '']);
   assert.equal(scene.items.queue[0]?.parts?.includes('assignee'), true);
 });
 
@@ -179,7 +179,7 @@ test('one assignee is the round initials, from the holder, the target, or the ho
     validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
   });
 
-  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['BO', 'FR', 'HE']);
+  assert.deepEqual(scene.items.queue.map(item => item.text?.initials), ['B', 'F', 'H']);
 });
 
 test('auth tabs are one per team member and the open repository names who can see it', () => {
@@ -203,7 +203,9 @@ test('auth tabs are one per team member and the open repository names who can se
 
   assert.deepEqual(scene.items.authMembers.map(item => item.text?.name), ['Bob', 'Frank']);
   assert.equal(scene.state.authTab, 'frank');
-  assert.deepEqual(scene.items.access.map(item => item.text?.initials), ['BO', 'FR']);
+  // A repository wears no avatar: only people do.
+  assert.equal(scene.items.access, undefined);
+  assert.equal(scene.items.repos[0].items, undefined);
 });
 
 // The Tasks board has three queues; the open one is the scene's state, and each review queue is

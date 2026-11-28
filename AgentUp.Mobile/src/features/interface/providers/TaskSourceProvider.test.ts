@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { saveTaskSourceToken } from './TaskSourceProvider';
+import { readTaskComments, saveTaskSourceToken } from './TaskSourceProvider';
 
 type Recorded = { url: string; init: RequestInit };
 
@@ -42,4 +42,19 @@ test('saveTaskSourceToken puts the member, host URL and token and does not keep 
   });
   assert.equal(source?.identities[0]?.detail.includes('secret-token'), false);
   assert.equal(source?.identities[0]?.endpointUrl, 'https://git.example.test');
+});
+
+test('readTaskComments asks for one number of the named repository and reads the conversation', async () => {
+  const recorded: Recorded[] = [];
+  const comments = await readTaskComments(
+    { url: 'http://localhost:5000' },
+    'github',
+    'shop',
+    'store',
+    57,
+    fakeFetch(200, JSON.stringify([{ id: 'c1', author: 'mia', body: 'Seen it.', createdAt: '2026-03-01T00:00:00Z', url: 'u' }]), recorded),
+  );
+
+  assert.equal(recorded[0].url, 'http://localhost:5000/api/task-source/comments?moduleId=github&owner=shop&repository=store&number=57');
+  assert.deepEqual(comments.map(comment => comment.author), ['mia']);
 });

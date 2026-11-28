@@ -1,4 +1,4 @@
-import { repositoryLabel, type OfferedIssue, type QueuedTask, type TaskStage } from '../models/TaskQueue';
+import { repositoryLabel, type OfferedIssue, type QueuedTask, type TaskLabel, type TaskStage } from '../models/TaskQueue';
 import type { TaskSourcePull } from '../models/TaskSource';
 
 /** What one repository holds for the phone's Tasks page, once its issues and pull requests are read. */
@@ -37,11 +37,18 @@ export function repositoryCounts(input: {
 /** One task opened to read: what it is, where it stands, and its description as markdown. */
 export type TaskDetail = {
   title: string;
-  /** Where it lives and where it stands, in one line under the title. */
+  /** Where it stands, in one line under the title. The sheet already names the repository. */
   meta: string;
   /** The description as markdown. Plain text is markdown too, so it is never shown raw. */
   markdown: string;
   url: string | null;
+  /** The issue or pull request number its conversation is read by. */
+  number: number;
+  labels: TaskLabel[];
+  /** Who opened it, when the host says. */
+  author: string | null;
+  /** How many conversation comments the host counted. */
+  commentCount: number;
 };
 
 const stageLabel: Record<TaskStage, string> = {
@@ -70,21 +77,23 @@ export function taskDetail(rowId: string, input: {
   if (task) {
     const holder = task.heldByWorkspaceId ? input.names.get(task.heldByWorkspaceId) ?? task.heldByWorkspaceId : null;
     const stage = stageLabel[task.stage ?? (task.heldByWorkspaceId ? 'implementing' : 'queued')];
-    const body = issues.find(issue => issue.number === task.number)?.body;
+    const issue = issues.find(item => item.number === task.number);
     return {
       title: `#${task.number} · ${task.title}`,
-      meta: [repositoryLabel(task), stage, holder].filter(Boolean).join(' · '),
-      markdown: descriptionOf(body),
+      meta: [stage, holder].filter(Boolean).join(' · '),
+      markdown: descriptionOf(issue?.body || task.body),
       url: task.url || null,
+      ...conversation(task.number, issue),
     };
   }
   const issue = issues.find(item => item.id === rowId);
   if (issue) {
     return {
       title: `#${issue.number} · ${issue.title}`,
-      meta: [input.repository, 'Open issue', issue.assigneeLogin ? `assigned to ${issue.assigneeLogin}` : null].filter(Boolean).join(' · '),
+      meta: ['Open issue', issue.assigneeLogin].filter(Boolean).join(' · '),
       markdown: descriptionOf(issue.body),
       url: issue.url || null,
+      ...conversation(issue.number, issue),
     };
   }
   const separator = rowId.lastIndexOf(':');
@@ -95,12 +104,59 @@ export function taskDetail(rowId: string, input: {
     const standing = review?.standing === 'reviewing' ? 'Under review' : review?.standing === 'reviewed' ? 'Reviewed' : 'Needs a reviewer';
     return {
       title: `#${pull.number} · ${pull.title}`,
-      meta: [input.repository, kind === 'pmReviewer' ? 'PM review' : 'Dev review', standing, review?.login].filter(Boolean).join(' · '),
+      meta: [kind === 'pmReviewer' ? 'PM review' : 'Dev review', standing, review?.login].filter(Boolean).join(' · '),
       markdown: descriptionOf(pull.body),
       url: pull.url || null,
+      ...conversation(pull.number, pull),
     };
   }
   return null;
+}
+
+function conversation(number: number, item: { labels?: TaskLabel[] | null; author?: string | null; comments?: number } | undefined) {
+  return {
+    number,
+    labels: (item?.labels ?? []).filter(label => label.name),
+    author: item?.author ?? null,
+    commentCount: item?.comments ?? 0,
+  };
+}
+
+/** How a label chip is painted from the host's colour: a tint, an edge, and text light enough to read. */
+export type LabelPaint = { background: string; border: string; text: string };
+
+/**
+ * The paint for a host label on the dark canvas. The host's colour is data, so it is never used as
+ * a solid fill: a translucent tint and edge keep every label readable whatever colour was picked,
+ * and the text is the colour mixed halfway to white. A missing or malformed colour paints nothing,
+ * and the chip keeps the neutral design-system look.
+ */
+export function labelPaint(color: string | null | undefined): LabelPaint | null {
+  const hex = (color ?? '').replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+  const channel = (at: number) => parseInt(hex.slice(at, at + 2), 16);
+  const light = [0, 2, 4].map(at => Math.round(channel(at) + (255 - channel(at)) * 0.5).toString(16).padStart(2, '0')).join('');
+  return { background: `#${hex}2e`, border: `#${hex}73`, text: `#${light}` };
+}
+
+/** Which of the eight avatar fills a person's initials pick: the same hash the scenes use. */
+export function avatarHue(text: string): number {
+  let hash = 0;
+  for (let at = 0; at < text.length; at++) hash = (Math.imul(hash, 31) + text.charCodeAt(at)) >>> 0;
+  return hash % 8;
+}
+
+/** When a comment was written, short: now, minutes, hours, days, then the date. */
+export function commentAge(createdAt: string, now: Date): string {
+  const at = new Date(createdAt);
+  const seconds = Math.floor((now.getTime() - at.getTime()) / 1000);
+  if (!Number.isFinite(seconds)) return '';
+  if (seconds < 60) return 'now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
+  if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)}d`;
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][at.getUTCMonth()];
+  return at.getUTCFullYear() === now.getUTCFullYear() ? `${month} ${at.getUTCDate()}` : `${month} ${at.getUTCDate()}, ${at.getUTCFullYear()}`;
 }
 
 function descriptionOf(body: string | null | undefined): string {

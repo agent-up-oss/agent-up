@@ -1,3 +1,5 @@
+import type { TaskLabel } from './TaskQueue';
+
 /** One team member, whether a personal access token is stored for them, and which host it talks to. */
 export type TaskSourceIdentity = {
   workspaceId: string;
@@ -46,14 +48,19 @@ export type TaskSourcePull = {
   reviews: TaskSourceReview[];
   /** The pull request's description, as the host holds it. */
   body?: string | null;
+  labels?: TaskLabel[] | null;
+  author?: string | null;
+  comments?: number;
 };
 
-/** The two letters a round member banner shows when there is no portrait. */
+/**
+ * The initials a round member banner shows when there is no portrait: two words give the first
+ * letter of each, and a single word its first letter.
+ */
 export function memberInitials(name: string): string {
   const parts = String(name ?? '').split(/[\s\-_]+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  const trimmed = String(name ?? '');
-  return (trimmed.length >= 2 ? trimmed.slice(0, 2) : trimmed).toUpperCase();
+  return (parts[0]?.[0] ?? '').toUpperCase();
 }
 
 /** The id a repository row carries, so opening it names the host and the repository. */

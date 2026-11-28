@@ -32,8 +32,9 @@ import { runTaskAction } from '../providers/TaskActionProvider';
 import { repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
 import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
-import { readRepositoryIssues, readRepositoryPulls } from '../providers/TaskSourceProvider';
+import { readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
 import { forgeHostLabel, repositoryId } from '../models/TaskSource';
+import type { TaskComment } from '../models/TaskQueue';
 import {
   bindAgent,
   ChatSheetHostContext,
@@ -103,6 +104,8 @@ function CommandCenterBinder() {
   const [repoWork, setRepoWork] = useState<Record<string, RepositoryWork>>({});
   // The task opened from the open repository, and requests for its sheet and the repository's to close.
   const [openTask, setOpenTask] = useState<string | null>(null);
+  // The open task's conversation, by repository and number, read when the task opens.
+  const [taskComments, setTaskComments] = useState<Record<string, TaskComment[]>>({});
   const [closeTask, setCloseTask] = useState(0);
   const [closeRepo, setCloseRepo] = useState(0);
   const [repoNonce, setRepoNonce] = useState(0);
@@ -339,6 +342,17 @@ function CommandCenterBinder() {
       names: tasks.names,
     })
     : null;
+  const commentsKey = openRepoId && detail ? `${openRepoId}#${detail.number}` : null;
+  const detailNumber = detail?.number ?? null;
+  useEffect(() => {
+    if (!activeServer || !openRepo || detailNumber === null || !commentsKey) return;
+    let live = true;
+    readTaskComments(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name, detailNumber)
+      .then(thread => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: thread })); })
+      .catch(() => { if (live) setTaskComments(current => ({ ...current, [commentsKey]: [] })); });
+    return () => { live = false; };
+  }, [activeServer, openRepo, detailNumber, commentsKey]);
+  const comments = commentsKey ? taskComments[commentsKey] ?? null : null;
   // On a phone an open application or file is a sheet over the member page it was opened from.
   const layers = memberSheetLayers(section, phone);
   const memberModel = layers.inner ? commandCenterScene({ ...sceneInput, section: layers.base }) : model;
@@ -549,7 +563,7 @@ function CommandCenterBinder() {
     <WorkspaceHostProvider host={provide}>
       <View style={{ flex: 1 }}>
         {!phone && detail ? (
-          <TaskSheet detail={detail} mode="page" onClose={() => setOpenTask(null)} />
+          <TaskSheet detail={detail} comments={comments} mode="page" onClose={() => setOpenTask(null)} />
         ) : (
           <TeamScene
             scene={team.scene}
@@ -586,7 +600,7 @@ function CommandCenterBinder() {
                 closeRequest={closeTask}
                 onDismiss={() => true}
                 onClosed={() => setOpenTask(null)}>
-                <TaskSheet detail={detail} mode="sheet" onClose={() => setCloseTask(current => current + 1)} />
+                <TaskSheet detail={detail} comments={comments} mode="sheet" onClose={() => setCloseTask(current => current + 1)} />
               </PageSheet>
             ) : null}
           </PageSheet>
