@@ -382,3 +382,21 @@ test('an unedited system prompt shows the default for the member\'s type', () =>
   assert.equal(scene.text.systemPrompt, 'Edit the files.');
   assert.equal(scene.text.customizationPrompt, '');
 });
+
+test('an open repository is its own scene, named with its host, and each card carries its counts', () => {
+  const base = {
+    surface: 'mobile' as const, nav: 1 as const, section: 'overview' as const, agentOpen: false, serverLabel: 'Demo', openWorkspaceId: null,
+    team: [], queue: [], working: [], offered: [], names: new Map<string, string>(), flows: [],
+    repositories: [{ id: 'github/shop/store', name: 'shop/store', host: 'GitHub' }],
+    repoCounts: { 'github/shop/store': { issues: '1/3/9', dev: '2/7', pm: '0/4' } },
+    validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
+  };
+  const list = commandCenterScene({ ...base, repository: null });
+  const open = commandCenterScene({ ...base, repository: 'shop/store' });
+
+  assert.equal(list.scene, 'mobile-tasks');
+  assert.deepEqual(list.items.repos[0].text, { name: 'shop/store', host: 'GitHub', issues: '1/3/9', dev: '2/7', pm: '0/4' });
+  assert.equal(open.scene, 'mobile-repo');
+  assert.equal(open.text.repoHost, 'GitHub');
+  assert.equal(open.state.selected, '1');
+});

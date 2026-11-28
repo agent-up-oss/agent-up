@@ -29,10 +29,11 @@ import {
 import { DockedChatSheet } from './DockedChatSheet';
 import { SceneIcon } from './SceneIcon';
 import { runTaskAction } from '../providers/TaskActionProvider';
+import { repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
+import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
 import { readRepositoryIssues, readRepositoryPulls } from '../providers/TaskSourceProvider';
-import { forgeHostLabel, repositoryId, type TaskSourcePull } from '../models/TaskSource';
-import type { OfferedIssue } from '../models/TaskQueue';
+import { forgeHostLabel, repositoryId } from '../models/TaskSource';
 import {
   bindAgent,
   ChatSheetHostContext,
@@ -97,8 +98,13 @@ function CommandCenterBinder() {
   const [authTab, setAuthTab] = useState<string | null>(null);
   const [forgeTab, setForgeTab] = useState('github');
   const [openRepo, setOpenRepo] = useState<{ moduleId: string; owner: string; name: string } | null>(null);
-  const [repoIssues, setRepoIssues] = useState<OfferedIssue[]>([]);
-  const [pulls, setPulls] = useState<TaskSourcePull[]>([]);
+  // Every repository's issues and pull requests, by repository id: the cards count them, and the
+  // open repository's queues read them.
+  const [repoWork, setRepoWork] = useState<Record<string, RepositoryWork>>({});
+  // The task opened from the open repository, and requests for its sheet and the repository's to close.
+  const [openTask, setOpenTask] = useState<string | null>(null);
+  const [closeTask, setCloseTask] = useState(0);
+  const [closeRepo, setCloseRepo] = useState(0);
   const [repoNonce, setRepoNonce] = useState(0);
   const [section, setSection] = useState<Section>('overview');
   const [openAgent, setOpenAgent] = useState<string | null>(null);
@@ -213,21 +219,25 @@ function CommandCenterBinder() {
     void change.catch(() => undefined).finally(() => setModulesNonce(current => current + 1));
   };
 
+  const repositoryList = source.repositories;
   useEffect(() => {
-    if (!activeServer || !openRepo) {
-      setRepoIssues([]);
-      setPulls([]);
-      return;
-    }
+    if (!activeServer || nav !== 1) return;
     let live = true;
-    Promise.all([
-      readRepositoryIssues(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name),
-      readRepositoryPulls(activeServer, openRepo.moduleId, openRepo.owner, openRepo.name),
-    ])
-      .then(([issues, listed]) => { if (live) { setRepoIssues(issues); setPulls(listed); } })
-      .catch(() => { if (live) { setRepoIssues([]); setPulls([]); } });
+    for (const repository of repositoryList) {
+      const id = repositoryId(repository);
+      Promise.all([
+        readRepositoryIssues(activeServer, repository.moduleId, repository.owner, repository.name),
+        readRepositoryPulls(activeServer, repository.moduleId, repository.owner, repository.name),
+      ])
+        .then(([issues, pulls]) => { if (live) setRepoWork(current => ({ ...current, [id]: { issues, pulls } })); })
+        .catch(() => undefined);
+    }
     return () => { live = false; };
-  }, [activeServer, openRepo, repoNonce]);
+  }, [activeServer, nav, repositoryList, repoNonce]);
+  const openRepoId = openRepo ? `${openRepo.moduleId}/${openRepo.owner}/${openRepo.name}` : null;
+  const openWork = openRepoId ? repoWork[openRepoId] : undefined;
+  const repoIssues = openWork?.issues ?? [];
+  const pulls = openWork?.pulls ?? [];
 
   const agent = openAgent === null ? null : standing.team.find(item => item.workspaceId === openAgent) ?? null;
   const workspace = agent ? workspaces.find(item => item.id === agent.workspaceId) ?? null : null;
@@ -266,6 +276,15 @@ function CommandCenterBinder() {
       })),
     })),
     pulls: openRepo ? pulls : undefined,
+    repoCounts: Object.fromEntries(source.repositories.map(repository => {
+      const id = repositoryId(repository);
+      return [id, repositoryCounts({
+        repository: `${repository.owner}/${repository.name}`,
+        queue: tasks.queue,
+        working: tasks.working,
+        work: repoWork[id],
+      })];
+    })),
     authTab: authMember ?? '',
     forgeTab,
     forgeDetail: identity && identity.moduleId === forgeTab
@@ -305,7 +324,21 @@ function CommandCenterBinder() {
   };
   const model = commandCenterScene(sceneInput);
   // What the open member's sheet covers: the page the member was opened from.
-  const team = agent && phone ? commandCenterScene({ ...sceneInput, agentOpen: false, openWorkspaceId: null }) : model;
+  // On a phone an open repository is a sheet over the Tasks page, the way a member is over the team.
+  const repoSheet = phone && !agent && nav === 1 && openRepo !== null;
+  const team = (agent || repoSheet) && phone
+    ? commandCenterScene({ ...sceneInput, agentOpen: false, openWorkspaceId: null, repository: null })
+    : model;
+  // The task opened from the open repository, read from what its board already holds.
+  const detail = openRepo && openTask
+    ? taskDetail(openTask, {
+      repository: `${openRepo.owner}/${openRepo.name}`,
+      queue: tasks.queue,
+      working: tasks.working,
+      work: openWork,
+      names: tasks.names,
+    })
+    : null;
   // On a phone an open application or file is a sheet over the member page it was opened from.
   const layers = memberSheetLayers(section, phone);
   const memberModel = layers.inner ? commandCenterScene({ ...sceneInput, section: layers.base }) : model;
@@ -408,7 +441,13 @@ function CommandCenterBinder() {
       if (moduleId && owner && name) setOpenRepo({ moduleId, owner, name });
       return;
     }
-    if (name === 'tasks-back') { setOpenRepo(null); setTasksTab('issues'); return; }
+    // On a phone the repository is a sheet, which slides down before it goes.
+    if (name === 'tasks-back') {
+      if (phone) setCloseRepo(current => current + 1);
+      else { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }
+      return;
+    }
+    if (name === 'open-task' && id) { setOpenTask(id); return; }
     if (name === 'queue' && openRepo && id && activeServer) {
       void pickIssue(activeServer, null, id, null, fetch, openRepo).then(() => {
         tasks.refresh();
@@ -509,15 +548,49 @@ function CommandCenterBinder() {
   return (
     <WorkspaceHostProvider host={provide}>
       <View style={{ flex: 1 }}>
-        <TeamScene
-          scene={team.scene}
-          text={team.text}
-          items={team.items}
-          state={{ ...team.state, ...shape }}
-          content={agent && phone ? {} : contentFor(team.scene)}
-          contentWidth={contentWidth}
-          onAction={onAction}
-        />
+        {!phone && detail ? (
+          <TaskSheet detail={detail} mode="page" onClose={() => setOpenTask(null)} />
+        ) : (
+          <TeamScene
+            scene={team.scene}
+            text={team.text}
+            items={team.items}
+            state={{ ...team.state, ...shape }}
+            content={agent && phone ? {} : contentFor(team.scene)}
+            contentWidth={contentWidth}
+            onAction={onAction}
+          />
+        )}
+        {repoSheet ? (
+          <PageSheet
+            key={openRepoId ?? 'repository'}
+            placement="screen"
+            testID="repo-sheet"
+            closeRequest={closeRepo}
+            onDismiss={() => true}
+            onClosed={() => { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }}>
+            <Scene
+              scene={model.scene}
+              text={model.text}
+              items={model.items}
+              state={{ ...model.state, ...shape }}
+              content={{ sheetDock: <SheetDockMark /> }}
+              contentWidth={contentWidth}
+              onAction={onAction}
+            />
+            {detail ? (
+              <PageSheet
+                key={openTask ?? 'task'}
+                placement="docked"
+                testID="task-sheet-host"
+                closeRequest={closeTask}
+                onDismiss={() => true}
+                onClosed={() => setOpenTask(null)}>
+                <TaskSheet detail={detail} mode="sheet" onClose={() => setCloseTask(current => current + 1)} />
+              </PageSheet>
+            ) : null}
+          </PageSheet>
+        ) : null}
         {agent && phone ? (
           <PageSheet
             key={agent.workspaceId}

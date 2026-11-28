@@ -43,6 +43,8 @@ export type OfferedIssue = {
   url: string;
   /** The host's one assignee login, when the issue names one. */
   assigneeLogin?: string | null;
+  /** The issue's description, as the host holds it: markdown, or plain text read as markdown. */
+  body?: string | null;
 };
 
 /** How a row names the task, as the queue and the host both label it. */

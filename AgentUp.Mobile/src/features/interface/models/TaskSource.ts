@@ -44,6 +44,8 @@ export type TaskSourcePull = {
   title: string;
   url: string;
   reviews: TaskSourceReview[];
+  /** The pull request's description, as the host holds it. */
+  body?: string | null;
 };
 
 /** The two letters a round member banner shows when there is no portrait. */

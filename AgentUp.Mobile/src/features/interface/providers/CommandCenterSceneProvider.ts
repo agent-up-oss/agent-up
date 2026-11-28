@@ -58,6 +58,8 @@ export type CommandCenterSceneInput = {
   /** The repository the Tasks page has opened. Empty shows the repository list. */
   repository?: string | null;
   repositories?: { id: string; name: string; host: string; members?: { id: string; name: string; initials: string }[] }[];
+  /** Each repository card's counts, by repository id: Issues active/queued/open, reviews active/required. */
+  repoCounts?: Record<string, { issues: string; dev: string; pm: string }>;
   pulls?: { id: string; number: number; title: string; reviews: { kind: string; standing: string; login?: string | null; verdict?: string | null }[] }[];
   forgeTab?: string;
   authTab?: string;
@@ -156,7 +158,9 @@ export function memberSheetLayers(section: CommandCenterSection, phone: boolean)
   return { base: section, inner: null };
 }
 
-export function commandCenterSceneId(input: Pick<CommandCenterSceneInput, 'nav' | 'section' | 'agentOpen'>): string {
+export function commandCenterSceneId(input: Pick<CommandCenterSceneInput, 'nav' | 'section' | 'agentOpen' | 'repository'>): string {
+  // An open repository is a scene of its own: a sheet over the Tasks page on a phone, a page wider.
+  if (!input.agentOpen && input.nav === 1 && input.repository) return 'mobile-repo';
   if (!input.agentOpen) return input.nav === 1 ? 'mobile-tasks' : input.nav === 2 ? 'mobile-settings' : 'mobile-team';
   if (input.section === 'chat') return 'mobile-chat';
   if (input.section === 'git') return 'mobile-agent-git';
@@ -179,6 +183,7 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
     branch: input.openBranch ? input.openBranch : 'not on a git branch',
     'file-name': input.openFile ? input.openFile.slice(input.openFile.lastIndexOf('/') + 1) : '',
     repository: input.repository ?? '',
+    repoHost: (input.repositories ?? []).find(repository => repository.name === (input.repository ?? ''))?.host ?? '',
     forgeDetail: input.forgeDetail ?? '',
     forgeEndpoint: input.forgeEndpoint ?? '',
     agentEndpoint: input.agentEndpoint ?? '',
@@ -188,7 +193,7 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
     customizationPrompt: input.customizationPrompt ?? '',
   };
   const state: Record<string, string> = {
-    selected: scene === 'mobile-tasks' ? '1' : scene === 'mobile-settings' ? '2' : '0',
+    selected: scene === 'mobile-tasks' || scene === 'mobile-repo' ? '1' : scene === 'mobile-settings' ? '2' : '0',
   };
   const tab = input.tasksTab ?? 'issues';
   state.tasksTab = tab;
@@ -229,7 +234,11 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
       repos: (input.repositories ?? []).map(repository => ({
         id: repository.id,
         action: 'open-repo',
-        text: { name: repository.name, host: repository.host },
+        text: {
+          name: repository.name,
+          host: repository.host,
+          ...(input.repoCounts?.[repository.id] ?? { issues: '–', dev: '–', pm: '–' }),
+        },
         items: {
           access: (repository.members ?? []).map(member => ({
             id: member.id,
