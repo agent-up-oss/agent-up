@@ -122,6 +122,8 @@ public sealed class ProductScreenCatalogTests
         {
             Assert.That(taps[0], Is.EqualTo(ProductScreenCatalog.BackToChanges));
             Assert.That(view, Does.Contain($"accessibilityLabel=\"{ProductScreenCatalog.BackToChanges}\""));
+            // The list comes back resting at its peek, so the commit follows at once.
+            Assert.That(taps[1], Is.EqualTo("Commit +2"));
         });
     }
 

@@ -181,9 +181,9 @@ public sealed class ProductScreenCatalog : IProductScreenCatalog
         // the proposal queue, which takes them out of the working tree the commit needs.
         MobileScreen("history", "Mobile Git history",
         [
-            // A file's changes are a page of their own here; its back control returns to the list.
+            // A file's changes are a page of their own here; its back control returns to the list,
+            // which comes back resting at its peek rather than open, so there is nothing to lower.
             ScreenStepDto.Tap(BackToChanges, 1500),
-            ScreenStepDto.Tap(ShowFewerChanges, 900),
             // The panel repolls every 2.5s and clears the confirmation when it does, so the
             // confirm step follows immediately rather than after a settle.
             ScreenStepDto.Tap("Commit +2", 200),
