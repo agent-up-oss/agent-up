@@ -21,9 +21,9 @@ test('parseMarkdown keeps fenced code verbatim and draws an unclosed fence as co
 });
 
 test('parseMarkdown draws task list items as their boxes', () => {
-  const blocks = parseMarkdown('- [ ] Fix the cause\n- [x] Cover it with a test\n- [link](x)');
-  assert.deepEqual(blocks.map(block => block.kind === 'listItem' ? block.marker : ''), ['☐', '☑', '•']);
-  assert.deepEqual(blocks.map(plain), ['Fix the cause', 'Cover it with a test', 'link']);
+  const blocks = parseMarkdown('- [ ] Fix the cause\n- [x] Cover it with a test\n- [link](x)\n- [ ]\n- [x]\n1. [x] Done');
+  assert.deepEqual(blocks.map(block => block.kind === 'listItem' ? block.marker : ''), ['☐', '☑', '•', '☐', '☑', '1. ☑']);
+  assert.deepEqual(blocks.map(plain), ['Fix the cause', 'Cover it with a test', 'link', '', '', 'Done']);
 });
 
 test('parseMarkdown marks nested list depth', () => {

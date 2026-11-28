@@ -38,3 +38,8 @@ test('a diff reads back as unified text, one hunk per run at its own line number
 test('a new file reads back as one hunk of added lines', () => {
   assert.equal(unifiedFromDiff(diffNewFile('one\ntwo\n', 'n.ts')), '@@ -0,0 +1,2 @@\n+one\n+two\n');
 });
+
+test('a run with nothing on one side keeps the position its header gave that side', () => {
+  assert.equal(unifiedFromDiff(diffFromUnified('@@ -10,1 +9,0 @@\n-gone\n')), '@@ -10,1 +9,0 @@\n-gone\n');
+  assert.equal(unifiedFromDiff(diffFromUnified('@@ -4,0 +5,1 @@\n+new\n')), '@@ -4,0 +5,1 @@\n+new\n');
+});
