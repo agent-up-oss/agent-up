@@ -11,7 +11,8 @@
       "session": "absent-session",
       "owner": "absent",
       "repository": "absent",
-      "moduleId": "github"
+      "moduleId": "github",
+      "number": "1"
     },
     "demo": {
       "workspace": "bob",
@@ -24,7 +25,8 @@
       "session": "absent-session",
       "owner": "shop",
       "repository": "store",
-      "moduleId": "github"
+      "moduleId": "github",
+      "number": "57"
     }
   },
   "operations": [
@@ -461,7 +463,7 @@
         "moduleId": "moduleId",
         "owner": "owner",
         "repository": "repository",
-        "number": "1"
+        "number": "number"
       },
       "demo": {
         "status": 200
