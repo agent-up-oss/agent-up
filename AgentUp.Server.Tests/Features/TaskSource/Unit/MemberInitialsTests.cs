@@ -15,6 +15,7 @@ public sealed class MemberInitialsTests
             Assert.That(MemberInitials.From("dev-reviewer"), Is.EqualTo("DR"));
             Assert.That(MemberInitials.From("bob"), Is.EqualTo("B"));
             Assert.That(MemberInitials.From(" - "), Is.EqualTo(""));
+            Assert.That(MemberInitials.From("𠮷"), Is.EqualTo("𠮷"));
         });
     }
 }
