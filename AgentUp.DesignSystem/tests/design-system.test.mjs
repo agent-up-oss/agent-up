@@ -1188,6 +1188,13 @@ test('each prompt has its own small heading and no placeholder copy', async () =
   assert.match(settings, /<p class="au-field-label">System prompt<\/p>\s*<textarea[^>]*data-au-action="system-prompt"/);
   assert.match(settings, /<p class="au-field-label">Customization prompt<\/p>\s*<textarea[^>]*data-au-action="customization-prompt"/);
   assert.doesNotMatch(settings, /<textarea[^>]*placeholder=/);
+  // Each field carries the name its heading shows, for assistive technology on both renderers.
+  assert.match(settings, /data-au-action="system-prompt"[^>]*aria-label="System prompt"/);
+  assert.match(settings, /data-au-action="customization-prompt"[^>]*aria-label="Customization prompt"/);
+  const avalonia = await readFile(new URL('dist/dotnet/NewUiScene.g.cs', root), 'utf8');
+  const native = await readFile(new URL('dist/native/new-ui-scene.js', root), 'utf8');
+  assert.match(avalonia, /AutomationProperties\.SetName\(box, node\.Label\)/);
+  assert.match(native, /accessibilityLabel: node\.label/);
 });
 
 test('a head offers the grabber in a sheet and the back chevron in a page', async () => {

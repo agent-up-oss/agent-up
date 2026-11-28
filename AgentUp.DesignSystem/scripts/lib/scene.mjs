@@ -694,6 +694,8 @@ export function createNewUiScene(React, native) {
         key: node.text ? \`\${key}:\${fieldValue}\` : key,
         defaultValue: (node.action ? drafts[node.action] : undefined) ?? fieldValue,
         placeholder: node.placeholder,
+        // A field's name for assistive technology, so two fields under visible labels stay distinct.
+        accessibilityLabel: node.label,
         secureTextEntry: node.secret === true,
         multiline: node.multiline === true,
         textAlignVertical: node.multiline === true ? 'top' : undefined,
@@ -1668,6 +1670,7 @@ public sealed class NewUiScene : UserControl
             Text = _drafts.TryGetValue(action, out var draft) ? draft : boundValue,
         };
         box.TextChanged += (_, _) => _drafts[action] = box.Text ?? "";
+        if (!string.IsNullOrEmpty(node.Label)) AutomationProperties.SetName(box, node.Label);
         Paint(box, node.C ?? []);
         box.HorizontalAlignment = HorizontalAlignment.Stretch;
         box.VerticalAlignment = VerticalAlignment.Center;
