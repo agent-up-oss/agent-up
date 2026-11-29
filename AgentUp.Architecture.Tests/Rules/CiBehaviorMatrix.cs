@@ -146,6 +146,25 @@ public sealed class CiBehaviorMatrix
     }
 
     [Test]
+    public void IosStoreArchiveBuildsWithTheIos27Sdk()
+    {
+        var jobs = Jobs();
+        var storeIos = MatrixEntries((YamlMappingNode)jobs.Children[new YamlScalarNode("mobile")])
+            .Single(entry => Scalar(entry, "leg") == "store-ios");
+        var release = (YamlMappingNode)jobs.Children[new YamlScalarNode(MobileRelease)];
+        var root = ArchitectureFixture.FindRepositoryRoot(TestContext.CurrentContext.TestDirectory);
+        var action = LoadYaml(Path.Join(root, ".github", "actions", "mobile-store-ios", "action.yml"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Scalar(storeIos, "os"), Is.EqualTo("xcode-27"));
+            Assert.That(Scalar(release, "runs-on"), Does.Contain("xcode-27"));
+            Assert.That(SetupXcodeVersion(release), Does.StartWith("27."));
+            Assert.That(SetupXcodeVersion(action), Does.StartWith("27."));
+        });
+    }
+
+    [Test]
     public void SourceGatesReleaseOnly()
     {
         var jobs = Jobs();
@@ -163,12 +182,18 @@ public sealed class CiBehaviorMatrix
     }
 
     private static YamlMappingNode WorkflowRoot()
+        => LoadYaml(Path.Join(
+            ArchitectureFixture.FindRepositoryRoot(TestContext.CurrentContext.TestDirectory),
+            ".github",
+            "workflows",
+            "ci.yml"));
+
+    private static YamlMappingNode LoadYaml(string path)
     {
-        var root = ArchitectureFixture.FindRepositoryRoot(TestContext.CurrentContext.TestDirectory);
-        using var reader = File.OpenText(Path.Join(root, ".github", "workflows", "ci.yml"));
-        var workflow = new YamlStream();
-        workflow.Load(reader);
-        return (YamlMappingNode)workflow.Documents[0].RootNode;
+        using var reader = File.OpenText(path);
+        var document = new YamlStream();
+        document.Load(reader);
+        return (YamlMappingNode)document.Documents[0].RootNode;
     }
 
     private static YamlMappingNode Jobs()
@@ -212,15 +237,46 @@ public sealed class CiBehaviorMatrix
         => jobs.Children.Keys.OfType<YamlScalarNode>().Select(key => key.Value!);
 
     private static HashSet<string> MatrixLegs(YamlMappingNode job)
+        => MatrixEntries(job)
+            .Select(entry => Scalar(entry, "leg"))
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+    private static IEnumerable<YamlMappingNode> MatrixEntries(YamlMappingNode job)
     {
         if (!job.Children.TryGetValue(new YamlScalarNode("strategy"), out var strategy)
             || !((YamlMappingNode)strategy).Children.TryGetValue(new YamlScalarNode("matrix"), out var matrix)
             || !((YamlMappingNode)matrix).Children.TryGetValue(new YamlScalarNode("include"), out var include))
             return [];
-        return ((YamlSequenceNode)include).Children.OfType<YamlMappingNode>()
-            .Select(entry => Scalar(entry, "leg"))
-            .OfType<string>()
-            .ToHashSet(StringComparer.Ordinal);
+        return ((YamlSequenceNode)include).Children.OfType<YamlMappingNode>();
+    }
+
+    private static string? SetupXcodeVersion(YamlMappingNode root)
+    {
+        YamlSequenceNode? steps = null;
+        if (root.Children.TryGetValue(new YamlScalarNode("steps"), out var jobSteps))
+            steps = (YamlSequenceNode)jobSteps;
+        else if (root.Children.TryGetValue(new YamlScalarNode("runs"), out var runs)
+                 && ((YamlMappingNode)runs).Children.TryGetValue(new YamlScalarNode("steps"), out var actionSteps))
+            steps = (YamlSequenceNode)actionSteps;
+
+        if (steps is null)
+            return null;
+
+        foreach (var step in steps.Children.OfType<YamlMappingNode>())
+        {
+            var uses = Scalar(step, "uses") ?? string.Empty;
+            if (!uses.Contains("setup-xcode", StringComparison.OrdinalIgnoreCase)
+                || !step.Children.TryGetValue(new YamlScalarNode("with"), out var withNode)
+                || withNode is not YamlMappingNode with)
+            {
+                continue;
+            }
+
+            return Scalar(with, "xcode-version");
+        }
+
+        return null;
     }
 
     private static string[] Needs(YamlMappingNode job)

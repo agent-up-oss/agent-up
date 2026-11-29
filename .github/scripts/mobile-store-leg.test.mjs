@@ -36,13 +36,13 @@ test('an unknown platform is a workflow error, not a skip', () => {
   assert.throws(() => decideStoreLeg({ ...push, platform: 'web' }), /Unknown store platform/);
 });
 
-test('the iOS store archive uses macos-latest, the same hosted pool as iOS sign-in', () => {
+test('the iOS store archive uses xcode-27; iOS sign-in stays on macos-latest', () => {
   assert.match(ci, /leg: sign-in-ios\n\s+title: Sign-in on iOS\n\s+os: macos-latest/);
-  assert.match(ci, /leg: store-ios\n\s+title: iOS store archive\n\s+os: macos-latest/);
-  assert.match(ci, /matrix\.platform == 'ios' && 'macos-latest'/);
+  assert.match(ci, /leg: store-ios\n\s+title: iOS store archive\n\s+os: xcode-27/);
+  assert.match(ci, /matrix\.platform == 'ios' && 'xcode-27'/);
   assert.doesNotMatch(ci, /macos-26/);
 });
 
-test('Desktop native macOS arm64 uses macos-15 so it does not share the Xcode macos-latest pool with iOS', () => {
+test('Desktop native macOS arm64 uses macos-15 so it does not share the macos-latest pool with iOS sign-in', () => {
   assert.match(ci, /leg: native-macos-arm64\n\s+title: Native macOS arm64 \(WKWebView\)\n\s+os: macos-15\n/);
 });
