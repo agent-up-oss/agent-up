@@ -24,8 +24,8 @@ export default function RootLayout() {
           <WorkspacesProvider>
             <InterfaceProvider>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: agentUpTheme.colors.canvas } }}>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="connect" />
+                <Stack.Screen name="index" options={{ animation: 'none' }} />
+                <Stack.Screen name="connect" options={{ animation: 'none' }} />
                 <Stack.Screen name="(main)" />
               </Stack>
             </InterfaceProvider>

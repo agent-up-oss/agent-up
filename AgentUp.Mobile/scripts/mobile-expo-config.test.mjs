@@ -14,6 +14,7 @@ const {
   pluginName,
   sentryExpoPlugin,
   sentryExpoPluginEntry,
+  iosLaunchAbortGuardsPlugin,
 } = require('./mobile-expo-config.js');
 const { agentUpTheme } = require('../../AgentUp.DesignSystem/dist/web/tokens.cjs');
 const appJson = require('../app.json');
@@ -70,6 +71,28 @@ test('appends the Sentry Expo plugin after splash without native-before-JS init'
   assert.equal(sentryExpoPluginEntry[1].disableAutoUpload, true);
   assert.equal(sentryExpoPluginEntry[1].useNativeInit, undefined);
   assert.ok(config.expo.plugins.some((plugin) => pluginName(plugin) === 'expo-splash-screen'));
+});
+
+test('registers the iOS launch abort guards before Sentry', () => {
+  const config = createMobileExpoConfig(appJson, {});
+  const plugins = config.expo.plugins.map(pluginName);
+  assert.ok(plugins.includes(iosLaunchAbortGuardsPlugin));
+  assert.ok(plugins.indexOf(iosLaunchAbortGuardsPlugin) < plugins.indexOf(sentryExpoPlugin));
+});
+
+test('keeps a single iOS launch abort plugin even when one is already listed', () => {
+  const config = createMobileExpoConfig({
+    ...appJson,
+    expo: {
+      ...appJson.expo,
+      plugins: [...appJson.expo.plugins, iosLaunchAbortGuardsPlugin],
+    },
+  }, {});
+
+  const abortPlugins = config.expo.plugins.filter(
+    (plugin) => pluginName(plugin) === iosLaunchAbortGuardsPlugin,
+  );
+  assert.deepEqual(abortPlugins, [iosLaunchAbortGuardsPlugin]);
 });
 
 test('keeps a single Sentry Expo plugin after splash even when one is already listed', () => {
