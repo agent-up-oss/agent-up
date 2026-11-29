@@ -39,10 +39,14 @@ function emit(version, publish, prerelease) {
   console.log(`version=${version} publish=${publish} prerelease=${prerelease}`);
 }
 
-async function planMainVersion(run) {
+async function loadSemanticRelease(importer = specifier => import(specifier)) {
+  const semanticReleaseModule = await importer('semantic-release');
+  return semanticReleaseModule.default || semanticReleaseModule;
+}
+
+async function planMainVersion(run, { load = loadSemanticRelease } = {}) {
   const fallbackVersion = `0.0.0-ci.${run}`;
-  const semanticReleaseModule = require('semantic-release');
-  const semanticRelease = semanticReleaseModule.default || semanticReleaseModule;
+  const semanticRelease = await load();
   const result = await semanticRelease({
     dryRun: true,
     ci: false,
@@ -79,6 +83,8 @@ async function main() {
 }
 
 module.exports = {
+  loadSemanticRelease,
+  planMainVersion,
   planPrereleaseVersion,
 };
 

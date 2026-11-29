@@ -2,7 +2,11 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { planPrereleaseVersion } = require('./plan-version.js');
+const {
+  loadSemanticRelease,
+  planMainVersion,
+  planPrereleaseVersion,
+} = require('./plan-version.js');
 
 test('uses the newest reachable vX.Y.Z tag as the prerelease base', () => {
   const planned = planPrereleaseVersion({
@@ -69,4 +73,33 @@ test('rejects a non-positive run attempt', () => {
     () => planPrereleaseVersion({ tags: ['v1.0.0'], runNumber: '3', runAttempt: '0' }),
     /GITHUB_RUN_ATTEMPT is not a positive integer/,
   );
+});
+
+test('loadSemanticRelease uses dynamic import and prefers default export', async () => {
+  const release = async () => ({});
+  const loaded = await loadSemanticRelease(async specifier => {
+    assert.equal(specifier, 'semantic-release');
+    return { default: release };
+  });
+  assert.equal(loaded, release);
+});
+
+test('loadSemanticRelease falls back to the module namespace', async () => {
+  const release = async () => ({});
+  const loaded = await loadSemanticRelease(async () => release);
+  assert.equal(loaded, release);
+});
+
+test('planMainVersion uses the dry-run nextRelease version', async () => {
+  const planned = await planMainVersion('12', {
+    load: async () => async () => ({ nextRelease: { version: '1.2.3' } }),
+  });
+  assert.deepEqual(planned, { version: '1.2.3', publish: true });
+});
+
+test('planMainVersion falls back when dry-run finds no release', async () => {
+  const planned = await planMainVersion('12', {
+    load: async () => async () => null,
+  });
+  assert.deepEqual(planned, { version: '0.0.0-ci.12', publish: false });
 });

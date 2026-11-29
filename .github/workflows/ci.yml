@@ -86,9 +86,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # semantic-release 26 is ESM and requires Node >=26.13. Other jobs stay on 22.
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       - uses: actions/setup-java@v6
         with:
@@ -97,6 +98,11 @@ jobs:
 
       - name: Install release tooling
         run: npm install
+
+      - name: Verify semantic-release loads
+        run: |
+          node -e "require('./.github/scripts/plan-version.js').loadSemanticRelease().then(fn => { if (typeof fn !== 'function') process.exit(1); console.log('semantic-release loaded'); }).catch(err => { console.error(err); process.exit(1); })"
+          npx semantic-release --version
 
       - name: Plan version
         id: plan
@@ -1251,9 +1257,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # semantic-release 26 is ESM and requires Node >=26.13. Other jobs stay on 22.
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           registry-url: https://registry.npmjs.org
 
       - name: Install release tooling
