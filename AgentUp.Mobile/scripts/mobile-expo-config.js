@@ -13,6 +13,7 @@ function pluginName(plugin) {
 }
 
 const sentryExpoPlugin = '@sentry/react-native/expo';
+const sentryExpoPluginEntry = [sentryExpoPlugin, { disableAutoUpload: true }];
 
 function splashScreenPlugin(backgroundColor) {
   return [
@@ -37,7 +38,7 @@ function withSentryPlugin(plugins) {
   const existing = Array.isArray(plugins) ? plugins : [];
   return [
     ...existing.filter((plugin) => pluginName(plugin) !== sentryExpoPlugin),
-    sentryExpoPlugin,
+    sentryExpoPluginEntry,
   ];
 }
 
@@ -89,4 +90,6 @@ module.exports = {
   iosBundleId,
   androidPackageName,
   pluginName,
+  sentryExpoPlugin,
+  sentryExpoPluginEntry,
 };

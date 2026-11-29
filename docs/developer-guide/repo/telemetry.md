@@ -45,9 +45,9 @@ Do not mint Sentry auth tokens at runtime.
 | Packaged Server | GitHub `SENTRY_DSN_SERVER` copied to service env at package time |
 | Desktop / CLI | GitHub `SENTRY_DSN_DESKTOP` / `SENTRY_DSN_CLI` compiled with `/p:SentryDsn=...`; runtime `SENTRY_DSN` wins |
 | Mobile web | Cloudflare Pages `SENTRY_DSN_MOBILE` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export |
-| Mobile native | GitHub `SENTRY_DSN_MOBILE` baked as `EXPO_PUBLIC_SENTRY_DSN` during store `expo prebuild` |
+| Mobile native | GitHub `SENTRY_DSN_MOBILE` exported as `EXPO_PUBLIC_SENTRY_DSN` on the store job so Metro inlines it while Fastlane bundles the Release binary |
 
-The Mobile Expo config appends `@sentry/react-native/expo` so the native SDK is linked. It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op.
+The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op.
 
 Local `.env` may set `SENTRY_DSN` or `EXPO_PUBLIC_SENTRY_DSN` to opt in.
 

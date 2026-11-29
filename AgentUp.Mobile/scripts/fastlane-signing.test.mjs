@@ -43,6 +43,15 @@ test('Play upload uses the same Android package Expo bakes into the AAB', () => 
   assert.match(readFileSync(fastfilePath, 'utf8'), new RegExp(`ANDROID_PACKAGE = "${androidPackageName}"`));
 });
 
+test('store jobs export the Mobile Sentry DSN for JavaScript bundling', () => {
+  const ios = readFileSync(join(repoRoot, '.github/actions/mobile-store-ios/action.yml'), 'utf8');
+  const android = readFileSync(join(repoRoot, '.github/actions/mobile-store-android/action.yml'), 'utf8');
+  assert.match(ios, /echo "EXPO_PUBLIC_SENTRY_DSN=\$\{\{ inputs\.sentry-dsn \}\}"/);
+  assert.match(ios, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}"/);
+  assert.match(android, /echo "EXPO_PUBLIC_SENTRY_DSN=\$\{\{ inputs\.sentry-dsn \}\}"/);
+  assert.match(android, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}"/);
+});
+
 test('Match and iOS CI use the same bundle id Expo bakes into the IPA', () => {
   const appfile = readFileSync(join(repoRoot, 'fastlane/Appfile'), 'utf8');
   const matchfile = readFileSync(join(repoRoot, 'fastlane/Matchfile'), 'utf8');
