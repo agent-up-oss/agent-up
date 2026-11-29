@@ -101,20 +101,20 @@ public sealed class ScriptedAcpServiceTests
     }
 
     [Test]
-    public void PlayAsync_crashThrowsInsteadOfExitingTheHost()
+    public async Task PlayAsync_crashThrowsInsteadOfExitingTheHost()
     {
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             PlayAsync(Turn(ScriptedTurnKind.Crash)));
 
         Assert.That(exception!.Message, Is.EqualTo("scripted crash"));
     }
 
     [Test]
-    public void PlayAsync_holdPipeHonorsCancellation()
+    public async Task PlayAsync_holdPipeHonorsCancellation()
     {
         using var lifetime = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
 
-        Assert.CatchAsync<OperationCanceledException>(() =>
+        await Assert.CatchAsync<OperationCanceledException>(() =>
             PlayAsync(Turn(ScriptedTurnKind.HoldPipe), lifetime.Token));
     }
 

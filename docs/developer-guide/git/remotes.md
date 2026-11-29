@@ -22,7 +22,7 @@ Runs `git fetch --prune`, optionally for one remote, with `GIT_TERMINAL_PROMPT=0
 Runs `git pull --ff-only`, or `git pull --rebase` when requested.
 </DocStep>
 <DocStep title="POST .../git/push">
-Runs `git push`, optionally `--force-with-lease` and `-u`.
+Runs `git push`, optionally `--force-with-lease` and `-u`. Without `-u`, a branch that has no upstream is refused before Git runs, so host `push.autoSetupRemote` cannot create tracking as a side effect of Push.
 </DocStep>
 </DocSteps>
 

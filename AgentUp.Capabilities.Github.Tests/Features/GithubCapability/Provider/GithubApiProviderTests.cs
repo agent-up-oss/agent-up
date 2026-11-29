@@ -408,11 +408,11 @@ public sealed class GithubApiProviderTests
     }
 
     [Test]
-    public void UpdateRefAsync_refuses_a_protected_ref_without_calling_the_host()
+    public async Task UpdateRefAsync_refuses_a_protected_ref_without_calling_the_host()
     {
         var handler = Recorded();
 
-        var error = Assert.ThrowsAsync<ForgeProtectedRefException>(() =>
+        var error = await Assert.ThrowsAsync<ForgeProtectedRefException>(() =>
             new GithubForgeCapability(handler).UpdateRefAsync(Request(), new ForgeUpdateRefCommand("main", "abc")));
         Assert.That(error!.Ref, Is.EqualTo("main"));
         Assert.That(handler.Requests, Is.Empty);

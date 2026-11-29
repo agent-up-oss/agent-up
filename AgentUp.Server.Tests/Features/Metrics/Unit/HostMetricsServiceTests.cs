@@ -41,6 +41,6 @@ public sealed class HostMetricsServiceTests
         await service.StartAsync(cancellation.Token);
         cancellation.Cancel();
 
-        Assert.DoesNotThrowAsync(async () => await service.StopAsync(CancellationToken.None));
+        await Assert.DoesNotThrowAsync(async () => await service.StopAsync(CancellationToken.None));
     }
 }

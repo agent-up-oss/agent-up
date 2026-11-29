@@ -295,7 +295,7 @@ public sealed class AgentSubscriptionLoginProviderTests
     }
 
     [Test]
-    public void LoginAsync_stopsTheCliWhenCancelled()
+    public async Task LoginAsync_stopsTheCliWhenCancelled()
     {
         var script = WriteScript(OperatingSystem.IsWindows() ? "timeout /t 30 /nobreak >nul" : "sleep 30");
         try
@@ -303,7 +303,7 @@ public sealed class AgentSubscriptionLoginProviderTests
             var provider = CreateProvider(script);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await provider.LoginAsync(
+            await Assert.CatchAsync<OperationCanceledException>(async () => await provider.LoginAsync(
                     "cursor",
                     new AgentCommand(script, []),
                     "cursor_login",

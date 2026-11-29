@@ -34,12 +34,12 @@ public sealed class CommitsProviderTests
     }
 
     [Test]
-    public void GetRepoRootAsync_rejectsMalformedWorktreePathBeforeLaunchingGit()
+    public async Task GetRepoRootAsync_rejectsMalformedWorktreePathBeforeLaunchingGit()
     {
         var provider = new CommitsGitProvider();
         var path = Path.Join(TestContext.CurrentContext.WorkDirectory, "repo") + "\n--upload-pack=malicious";
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.GetRepoRootAsync(path));
 
         Assert.That(exception!.Message, Does.Contain("worktree path"));
@@ -51,7 +51,7 @@ public sealed class CommitsProviderTests
         var repositoryPath = await CreateRepositoryAsync();
         var provider = new CommitsGitProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.GetDiffAsync(repositoryPath, [":(glob)**/*.cs"]));
 
         Assert.That(exception!.Message, Does.Contain("literal path"));
@@ -63,7 +63,7 @@ public sealed class CommitsProviderTests
         var repositoryPath = await CreateRepositoryAsync();
         var provider = new CommitsGitProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.GetDiffAsync(repositoryPath, ["../outside.txt"]));
 
         Assert.That(exception!.Message, Does.Contain("repository root"));
@@ -142,7 +142,7 @@ public sealed class CommitsProviderTests
         await cancellation.CancelAsync();
 
         Assert.That(
-            Assert.CatchAsync(async () => await provider.ApplyPatchAsync(
+            await Assert.CatchAsync(async () => await provider.ApplyPatchAsync(
                 repositoryPath,
                 "diff --git a/a.cs b/a.cs\n",
                 cancellation.Token)),

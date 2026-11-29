@@ -90,77 +90,77 @@ public sealed class ForgeOAuthExchangeProviderTests
     }
 
     [Test]
-    public void ExchangeAsync_reportsTheHostsRefusal()
+    public async Task ExchangeAsync_reportsTheHostsRefusal()
     {
         var handler = new RecordedHandler(HttpStatusCode.BadRequest, """{"error":"unsupported_grant_type"}""");
         var provider = new ForgeOAuthExchangeProvider(
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("client", "secret", "http://localhost/callback")),
             handler);
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ExchangeAsync("code", "https://example.test/login/oauth/access_token", CancellationToken.None));
 
         Assert.That(error!.Message, Does.Contain("400").And.Contain("unsupported_grant_type"));
     }
 
     [Test]
-    public void ExchangeAsync_throwsWhenTheHostOmitsTheToken()
+    public async Task ExchangeAsync_throwsWhenTheHostOmitsTheToken()
     {
         var provider = new ForgeOAuthExchangeProvider(
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("client", "secret", "http://localhost/callback")),
             new RecordedHandler(HttpStatusCode.OK, "{}"));
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ExchangeAsync("code", "https://example.test/login/oauth/access_token", CancellationToken.None));
 
         Assert.That(error!.Message, Is.EqualTo(ForgeHostingCopy.MissingToken));
     }
 
     [Test]
-    public void ExchangeAsync_throwsWhenTheTokenUrlIsMissing()
+    public async Task ExchangeAsync_throwsWhenTheTokenUrlIsMissing()
     {
         var provider = new ForgeOAuthExchangeProvider(
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("client", "secret", "http://localhost/callback")),
             new RecordedHandler(HttpStatusCode.OK, """{"access_token":"x"}"""));
 
-        Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ExchangeAsync("code", "", CancellationToken.None));
     }
 
     [Test]
-    public void ExchangeAsync_throwsWhenTheTokenIsEmpty()
+    public async Task ExchangeAsync_throwsWhenTheTokenIsEmpty()
     {
         var provider = new ForgeOAuthExchangeProvider(
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("client", "secret", "http://localhost/callback")),
             new RecordedHandler(HttpStatusCode.OK, """{"access_token":null}"""));
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ExchangeAsync("code", "https://example.test/login/oauth/access_token", CancellationToken.None));
 
         Assert.That(error!.Message, Is.EqualTo(ForgeHostingCopy.EmptyToken));
     }
 
     [Test]
-    public void ExchangeAsync_throwsWhenTheTokenUrlIsWhitespace()
+    public async Task ExchangeAsync_throwsWhenTheTokenUrlIsWhitespace()
     {
         var provider = new ForgeOAuthExchangeProvider(
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("client", "secret", "http://localhost/callback")),
             new RecordedHandler(HttpStatusCode.OK, """{"access_token":"x"}"""));
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ExchangeAsync("code", "  ", CancellationToken.None));
 
         Assert.That(error!.Message, Is.EqualTo(ForgeHostingCopy.OAuthMissingDetail));
     }
 
     [Test]
-    public void ExchangeAsync_throwsWhenTheAccessTokenIsAnEmptyString()
+    public async Task ExchangeAsync_throwsWhenTheAccessTokenIsAnEmptyString()
     {
         var provider = new ForgeOAuthExchangeProvider(
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("client", "secret", "http://localhost/callback")),
             new RecordedHandler(HttpStatusCode.OK, """{"access_token":""}"""));
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ExchangeAsync("code", "https://example.test/login/oauth/access_token", CancellationToken.None));
 
         Assert.That(error!.Message, Is.EqualTo(ForgeHostingCopy.EmptyToken));

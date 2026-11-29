@@ -79,7 +79,7 @@ public sealed class HeadlessBroadcastServiceTests : IDisposable
 
         var display = _factory.Services.GetRequiredService<BrowserRemoteDisplayService>();
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
             await display.BroadcastFrameAsync("ws-closed", [0x01, 0x02], ct));
     }
 

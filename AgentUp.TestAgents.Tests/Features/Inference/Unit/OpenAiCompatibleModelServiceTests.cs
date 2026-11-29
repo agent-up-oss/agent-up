@@ -45,9 +45,9 @@ public sealed class OpenAiCompatibleModelServiceTests
     }
 
     [Test]
-    public void A_body_that_is_not_json_is_a_json_error()
+    public async Task A_body_that_is_not_json_is_a_json_error()
     {
-        Assert.ThrowsAsync(Is.InstanceOf<JsonException>(), () => ModelServerComposition.Service(new ScriptedTokenGenerator())
+        await Assert.ThrowsAsync(Is.InstanceOf<JsonException>(), () => ModelServerComposition.Service(new ScriptedTokenGenerator())
             .CompleteAsync("not json", _ => Task.CompletedTask, CancellationToken.None));
     }
 }

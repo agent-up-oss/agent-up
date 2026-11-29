@@ -271,11 +271,11 @@ public sealed class ForgejoApiProviderTests
     }
 
     [Test]
-    public void UpdateRefAsync_refuses_a_protected_ref_without_calling_the_host()
+    public async Task UpdateRefAsync_refuses_a_protected_ref_without_calling_the_host()
     {
         var handler = Recorded();
 
-        var error = Assert.ThrowsAsync<ForgeProtectedRefException>(() =>
+        var error = await Assert.ThrowsAsync<ForgeProtectedRefException>(() =>
             new ForgejoForgeCapability(handler).UpdateRefAsync(Request(), new ForgeUpdateRefCommand("main", "abc")));
         Assert.That(error!.Ref, Is.EqualTo("main"));
         Assert.That(handler.Requests, Is.Empty);
@@ -323,22 +323,22 @@ public sealed class ForgejoApiProviderTests
     }
 
     [Test]
-    public void UpdateRefAsync_throwsWhenGitRefsPatchFailsForAReasonOtherThanMethodNotAllowed()
+    public async Task UpdateRefAsync_throwsWhenGitRefsPatchFailsForAReasonOtherThanMethodNotAllowed()
     {
         var handler = Recorded(("PATCH /repos/acme/widgets/git/refs/heads/topic", HttpStatusCode.BadRequest, ""));
 
-        Assert.ThrowsAsync<HttpRequestException>(() =>
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
             new ForgejoForgeCapability(handler).UpdateRefAsync(Request(), new ForgeUpdateRefCommand("topic", "abc")));
     }
 
     [Test]
-    public void UpdateRefAsync_throwsWhenRecreatingTheBranchCannotDeleteTheOldRef()
+    public async Task UpdateRefAsync_throwsWhenRecreatingTheBranchCannotDeleteTheOldRef()
     {
         var handler = Recorded(
             ("PATCH /repos/acme/widgets/git/refs/heads/topic", HttpStatusCode.MethodNotAllowed, ""),
             ("DELETE /repos/acme/widgets/branches/topic", HttpStatusCode.Conflict, ""));
 
-        Assert.ThrowsAsync<HttpRequestException>(() =>
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
             new ForgejoForgeCapability(handler).UpdateRefAsync(Request(), new ForgeUpdateRefCommand("topic", "abc")));
     }
 

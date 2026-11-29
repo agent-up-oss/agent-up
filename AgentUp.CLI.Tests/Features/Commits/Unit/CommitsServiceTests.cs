@@ -219,7 +219,7 @@ public sealed class CommitsServiceTests
     }
 
     [Test]
-    public void EnqueueAsync_rejectsFilesAlreadyAssignedToAnotherEntry()
+    public async Task EnqueueAsync_rejectsFilesAlreadyAssignedToAnotherEntry()
     {
         var queue = new FakeCommitsQueueProvider(CliDomain.Queue()
             .AtVersion(1)
@@ -232,12 +232,12 @@ public sealed class CommitsServiceTests
             .Build());
         var service = new CommitsService(queue, new FakeCommitsGitProvider(), new CommitPolicyProvider());
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.EnqueueAsync(new EnqueueRequest("Second", "fix(Second): second", ["a.cs"])));
     }
 
     [Test]
-    public void EnqueueAsync_rejectsReviewIssueAlreadyAssignedWithDifferentWhitespace()
+    public async Task EnqueueAsync_rejectsReviewIssueAlreadyAssignedWithDifferentWhitespace()
     {
         var queue = new FakeCommitsQueueProvider(CliDomain.Queue()
             .AtVersion(1)
@@ -251,38 +251,38 @@ public sealed class CommitsServiceTests
             .Build());
         var service = new CommitsService(queue, new FakeCommitsGitProvider(), new CommitPolicyProvider());
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.EnqueueAsync(new EnqueueRequest("Second", "fix(Second): second", ["b.cs"], "review-42")));
     }
 
     [Test]
-    public void EnqueueAsync_rejectsCommitMessageWithoutSliceScope()
+    public async Task EnqueueAsync_rejectsCommitMessageWithoutSliceScope()
     {
         var service = new CommitsService(new FakeCommitsQueueProvider(), new FakeCommitsGitProvider(), new CommitPolicyProvider());
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.EnqueueAsync(new EnqueueRequest("Commits", "fix: validate queue", ["a.cs"])));
 
         Assert.That(ex!.Message, Does.Contain("must include a scope"));
     }
 
     [Test]
-    public void EnqueueAsync_rejectsCommitMessageScopeThatDoesNotMatchQueuedSlice()
+    public async Task EnqueueAsync_rejectsCommitMessageScopeThatDoesNotMatchQueuedSlice()
     {
         var service = new CommitsService(new FakeCommitsQueueProvider(), new FakeCommitsGitProvider(), new CommitPolicyProvider());
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.EnqueueAsync(new EnqueueRequest("Commits", "fix(Workspaces): validate queue", ["a.cs"])));
 
         Assert.That(ex!.Message, Does.Contain("does not match queued slice"));
     }
 
     [Test]
-    public void EnqueueAsync_rejectsChoreCommitWithSourceFile()
+    public async Task EnqueueAsync_rejectsChoreCommitWithSourceFile()
     {
         var service = new CommitsService(new FakeCommitsQueueProvider(), new FakeCommitsGitProvider(), new CommitPolicyProvider());
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.EnqueueAsync(new EnqueueRequest(
                 "Commits",
                 "chore(Commits): tune queue internals",
@@ -340,19 +340,19 @@ public sealed class CommitsServiceTests
     }
 
     [Test]
-    public void BeginEditAsync_whenPatchApplyFails_doesNotStoreActiveSession()
+    public async Task BeginEditAsync_whenPatchApplyFails_doesNotStoreActiveSession()
     {
         var entry = CliDomain.CommitEntry().For("Slice").Saying("feat(Slice): msg").Touching(["a.cs"]).WithId("entry-1").Build();
         var queue = new FakeCommitsQueueProvider(CliDomain.Queue().AtVersion(2).With(entry).Build());
         queue.Patches["entry-1"] = "diff --git a/a.cs b/a.cs\n";
         var service = new CommitsService(queue, new FakeCommitsGitProvider(throwOnApply: true), new CommitPolicyProvider());
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await service.BeginEditAsync("1"));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.BeginEditAsync("1"));
         Assert.That(queue.Stored!.ActiveSession, Is.Null);
     }
 
     [Test]
-    public void AddFilesAsync_rejectsEntryCurrentlyUnderEdit()
+    public async Task AddFilesAsync_rejectsEntryCurrentlyUnderEdit()
     {
         var entry = CliDomain.CommitEntry().For("Slice").Saying("feat(Slice): msg").Touching(["a.cs"]).WithId("entry-1").Build();
         var queue = new FakeCommitsQueueProvider(CliDomain.Queue()
@@ -362,7 +362,7 @@ public sealed class CommitsServiceTests
             .Build());
         var service = new CommitsService(queue, new FakeCommitsGitProvider(), new CommitPolicyProvider());
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.AddFilesAsync("1", ["b.cs"]));
     }
 

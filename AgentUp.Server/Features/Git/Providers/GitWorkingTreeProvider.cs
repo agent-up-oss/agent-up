@@ -258,6 +258,12 @@ public sealed partial class GitWorkingTreeProvider : IGitWorkingTreeProvider
             arguments.Add(remote);
             arguments.Add(head.Branch);
         }
+        else
+        {
+            var (upstream, _, _) = await ReadUpstreamAsync(repoRoot, cancellationToken);
+            if (string.IsNullOrEmpty(upstream))
+                throw new InvalidOperationException("This branch has no upstream. Push with setUpstream to create one.");
+        }
 
         await RunRemoteAsync(repoRoot, arguments, cancellationToken);
     }

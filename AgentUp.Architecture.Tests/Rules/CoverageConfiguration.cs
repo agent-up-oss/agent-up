@@ -120,6 +120,28 @@ public sealed class CoverageConfiguration
     }
 
     [Test]
+    public void Coverlet_runsettings_excludes_compiler_generated_Avalonia_xaml_helpers()
+    {
+        var root = ArchitectureFixture.FindRepositoryRoot(TestContext.CurrentContext.TestDirectory);
+        var path = Path.Join(root, "coverlet.runsettings");
+        Assert.That(File.Exists(path), Is.True, "coverlet.runsettings is missing from the repository root.");
+
+        var xml = System.Xml.Linq.XDocument.Load(path);
+        var configuration = xml.Descendants("Configuration").FirstOrDefault();
+        Assert.That(configuration, Is.Not.Null, "coverlet.runsettings has no XPlat Coverage Configuration.");
+
+        var exclude = configuration!.Element("Exclude")?.Value ?? string.Empty;
+        var attributes = configuration.Element("ExcludeByAttribute")?.Value ?? string.Empty;
+        Assert.Multiple(() =>
+        {
+            Assert.That(exclude, Does.Contain("CompiledAvaloniaXaml"),
+                "Avalonia 12.2 XamlIl helpers must be excluded or Cobertura XML cannot be written.");
+            Assert.That(attributes, Does.Contain("CompilerGeneratedAttribute"),
+                "Nested XamlIl types on Desktop views also carry CompilerGeneratedAttribute and U+0001 names.");
+        });
+    }
+
+    [Test]
     public void Every_test_project_can_have_its_coverage_located_for_upload()
     {
         var root = ArchitectureFixture.FindRepositoryRoot(TestContext.CurrentContext.TestDirectory);

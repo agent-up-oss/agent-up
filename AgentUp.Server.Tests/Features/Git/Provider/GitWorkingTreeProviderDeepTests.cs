@@ -98,7 +98,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         var provider = new GitWorkingTreeProvider();
 
         using var isolation = TestGitConfigIsolation.Begin();
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(repository, ["README.md"], "fix(App): change readme"));
 
         Assert.That(exception!.Message, Does.Contain("user.name").And.Contain("user.email"));
@@ -113,7 +113,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await File.WriteAllTextAsync(Path.Join(repository, "README.md"), "other\n");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(repository, ["README.md"], "fix(App): unrelated"));
 
         Assert.That(exception!.Message, Does.Contain("in-progress merge"));
@@ -145,7 +145,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await File.WriteAllTextAsync(Path.Join(repository, "README.md"), "dirty\n");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.SwitchBranchAsync(repository, "topic", create: false));
 
         Assert.That(exception!.Message, Does.Contain("conflicting local changes"));
@@ -165,7 +165,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.RunAsync(repository, "fetch", "other");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CheckoutRemoteAsync(repository, "topic"));
 
         Assert.That(exception!.Message, Does.Contain("multiple remotes"));
@@ -185,7 +185,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.CommitAllAsync(clone, "clone");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.PullAsync(clone, rebase: false));
 
         Assert.That(exception!.Message, Does.Contain("fast-forward"));
@@ -202,7 +202,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.CommitAllAsync(clone, "later");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.PushAsync(clone, forceWithLease: false, setUpstream: false));
 
         Assert.That(exception!.Message, Does.Contain("no upstream"));
@@ -237,7 +237,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.CommitAllAsync(clone, "stale");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.PushAsync(clone, forceWithLease: true, setUpstream: false));
 
         Assert.That(exception!.Message,
@@ -257,7 +257,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.CommitAllAsync(clone, "auth");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.PushAsync(clone, forceWithLease: false, setUpstream: false));
 
         Assert.That(exception!.Message, Does.Contain("authenticate"));
@@ -332,7 +332,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.RunAsync(clone, "switch", "--detach");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.PushAsync(clone, forceWithLease: false, setUpstream: true));
 
         Assert.That(exception!.Message, Does.Contain("checked-out branch"));
@@ -352,7 +352,7 @@ public sealed class GitWorkingTreeProviderDeepTests
         await TestGitRepository.CommitAllAsync(clone, "stale");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.PushAsync(clone, forceWithLease: false, setUpstream: false));
 
         Assert.That(exception!.Message, Does.Contain("non-fast-forward"));

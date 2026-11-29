@@ -66,7 +66,7 @@ public sealed class GgufModelCacheTests
             var spec = Spec(Convert.ToHexString(SHA256.HashData("expected"u8.ToArray())).ToLowerInvariant());
             var downloader = new FakeHttpDownloader { Bytes = "wrong"u8.ToArray() };
 
-            var exception = Assert.ThrowsAsync<InvalidOperationException>(
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => new GgufModelCache(downloader, root).EnsureAsync(spec, CancellationToken.None));
 
             Assert.Multiple(() =>
@@ -92,7 +92,7 @@ public sealed class GgufModelCacheTests
             Directory.CreateDirectory(root);
             await File.WriteAllTextAsync(cached, "wrong");
 
-            var exception = Assert.ThrowsAsync<InvalidOperationException>(
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => new GgufModelCache(new FakeHttpDownloader(), root).EnsureAsync(spec, CancellationToken.None));
 
             Assert.Multiple(() =>

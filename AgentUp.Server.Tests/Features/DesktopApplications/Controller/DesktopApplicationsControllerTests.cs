@@ -188,7 +188,7 @@ public sealed class DesktopApplicationsControllerTests
         var stale = controller.Get(workspace.Id, application.Name)!.Generation;
         await controller.PrepareAsync(workspace, application, CancellationToken.None);
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await controller.PointerAsync(
                 workspace.Id,
                 application.Name,
@@ -209,7 +209,7 @@ public sealed class DesktopApplicationsControllerTests
     }
 
     [Test]
-    public void Get_returnsNullWhenTheWorkspaceHasNoDesktopSession()
+    public async Task Get_returnsNullWhenTheWorkspaceHasNoDesktopSession()
     {
         var controller = new DesktopApplicationsController(new DesktopSessionService(
             new FakeDesktopDisplayProvider(),
@@ -226,7 +226,7 @@ public sealed class DesktopApplicationsControllerTests
             Assert.That(controller.GetBySessionId("missing"), Is.Null);
         });
         using var socket = new ClosingWebSocket();
-        Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             controller.StreamAsync("missing", socket, CancellationToken.None));
     }
 }

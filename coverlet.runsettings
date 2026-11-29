@@ -8,6 +8,12 @@
       <DataCollector friendlyName="XPlat Code Coverage">
         <Configuration>
           <Format>cobertura</Format>
+          <!-- Avalonia 12.2 XamlIl emits helper types and methods named with U+0001.
+               Coverlet's Cobertura reporter cannot serialize those names as XML, so
+               Architecture, Desktop, and native AgentUp.Tests suites wrote no reports.
+               The members are compiler-generated and are not product lines the gate measures. -->
+          <Exclude>[*]CompiledAvaloniaXaml.*</Exclude>
+          <ExcludeByAttribute>CompilerGeneratedAttribute</ExcludeByAttribute>
         </Configuration>
       </DataCollector>
       <DataCollector friendlyName="blame" enabled="True">

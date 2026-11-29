@@ -12,10 +12,10 @@ public sealed class LinuxDesktopDisplayE2ETests
     private static readonly string[] DisplayClients = ["xclock", "xlogo", "xeyes"];
 
     [Test]
-    public void StartAsync_rejectsADisplaySmallerThanTheMinimum()
+    public async Task StartAsync_rejectsADisplaySmallerThanTheMinimum()
     {
         var provider = new LinuxX11DesktopDisplayProvider(new PngFrameProvider());
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await provider.StartAsync(100, 100, CancellationToken.None));
     }
 
@@ -40,11 +40,11 @@ public sealed class LinuxDesktopDisplayE2ETests
             await provider.SendPointerAsync(display, 320, 240, 0, false, CancellationToken.None);
             await provider.SendKeyAsync(display, "Escape", true, CancellationToken.None);
             await provider.SendKeyAsync(display, "Escape", false, CancellationToken.None);
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await provider.SendPointerAsync(display, -1, 0, 0, true, CancellationToken.None));
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await provider.SendKeyAsync(display, string.Empty, true, CancellationToken.None));
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await provider.SendKeyAsync(display, "DefinitelyNotAKey", true, CancellationToken.None));
         }
         finally
