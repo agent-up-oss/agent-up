@@ -549,8 +549,8 @@ jobs:
             title: Native Linux (WebKitGTK)
             os: ubuntu-latest
             timeout: 60
-          # macos-15, not macos-latest: iOS store and sign-in need Xcode 26 on macos-latest,
-          # and GitHub cancelled this native leg when it shared that pool.
+          # macos-15, not macos-latest: iOS sign-in stays on macos-latest. iOS store uses the
+          # separate xcode-27 image. GitHub cancelled this native leg when it shared macos-latest.
           - leg: native-macos-arm64
             title: Native macOS arm64 (WKWebView)
             os: macos-15
@@ -806,7 +806,7 @@ jobs:
             timeout: 120
           - leg: store-ios
             title: iOS store archive
-            os: macos-latest
+            os: xcode-27
             platform: ios
             timeout: 150
     steps:
@@ -1394,7 +1394,7 @@ jobs:
   # platform itself when the job runs, as "Mobile release (android)".
   mobile-release:
     name: Mobile release
-    runs-on: ${{ matrix.platform == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.platform == 'ios' && 'xcode-27' || 'ubuntu-latest' }}
     needs: [behavior-matrix, version]
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mobile-channel == 'beta' || inputs.mobile-channel == 'prod') }}
     timeout-minutes: 60
@@ -1409,7 +1409,7 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         if: ${{ matrix.platform == 'ios' }}
         with:
-          xcode-version: "26.4"
+          xcode-version: "27.1"
 
       - uses: ruby/setup-ruby@v1
         with:

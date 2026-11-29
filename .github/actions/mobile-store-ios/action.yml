@@ -1,9 +1,10 @@
 name: Build the iOS store archive
 # Mobile · iOS store archive. The steps the native store pipeline ran before it was folded into
 # ci.yml, up to and including the artifact; Mobile release uploads that artifact to App Store
-# Connect. Runs on macos-latest with Xcode 26.4: CocoaPods and xcodebuild cannot run on Linux,
-# Expo SDK 58 needs the iOS 27 SDK, and the macos-26 label sits in a thinner hosted pool that
-# GitHub cancels after about fifteen minutes with no runner.
+# Connect. Runs on the xcode-27 image with Xcode 27.1: CocoaPods and xcodebuild cannot run on
+# Linux, App Store Connect requires the iOS 27 SDK from April 2027 (ITMS-90725), and macos-latest
+# still ships Xcode 26 / the iOS 26 SDK. GitHub's macos-26 label sits in a thinner hosted pool
+# that cancelled after about fifteen minutes with no runner; xcode-27 is the GA Xcode 27 image.
 description: Builds, signs and validates the App Store IPA of the full Mobile client and uploads it with its checksum and release manifest.
 
 inputs:
@@ -69,7 +70,7 @@ runs:
 
     - uses: maxim-lobanov/setup-xcode@v1
       with:
-        xcode-version: "26.4"
+        xcode-version: "27.1"
 
     - uses: ruby/setup-ruby@v1
       with:

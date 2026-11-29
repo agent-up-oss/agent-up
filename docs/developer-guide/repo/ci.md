@@ -130,7 +130,7 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 
 - **Journeys** replay every Desktop QA flow of [QA coverage](../verification/qa-coverage.md) on an isolated real Server, one flow per `au-debug validate` run: `.github/scripts/run-journeys.sh desktop`.
 - **Showcase** drives the real client on its Demo through every documented screen; a screen the route cannot reach fails the leg. Desktop cannot report its own text yet, so no screen is compared with the design system.
-- **Native** legs run `AgentUp.Tests` on a real display: Linux from source, macOS and Windows from a framework-dependent runner each publishes for its own runtime with `.github/scripts/publish-native-e2e-runner.sh`. macOS arm64 runs on `macos-15` so it does not share the Xcode `macos-latest` pool that iOS store and sign-in use; GitHub cancelled that native leg when both targeted `macos-latest`.
+- **Native** legs run `AgentUp.Tests` on a real display: Linux from source, macOS and Windows from a framework-dependent runner each publishes for its own runtime with `.github/scripts/publish-native-e2e-runner.sh`. macOS arm64 runs on `macos-15` so it does not share the `macos-latest` pool that iOS sign-in uses; GitHub cancelled that native leg when both targeted `macos-latest`. iOS store archive uses the separate `xcode-27` image.
 
 ## Mobile
 
@@ -144,7 +144,7 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 - **Showcase** drives the real client on its Demo through every documented screen; a screen the route cannot reach fails the leg. On CI it drives Playwright's pinned Chromium, which the journeys use too. `.github/scripts/compare-product-screens.sh` then reports each screen's copy against the design system on the run summary. All 15 Mobile screens diverge today, so the comparison is a declared gap, not a gate, until the showcase is re-authored from the real screens.
 - **Browser SSO front door** signs the web export in through `Examples/browser-sso` and checks that the client hides what its entitlement document forbids: `.github/scripts/run-browser-sso.sh`.
 - **Sign-in** is the end-to-end agent sign-in suite against a real Server, test agents and identity provider. Each leg publishes the Server and test agents itself while it provisions its emulator or toolchain.
-- **Store** legs build, sign and validate the full client as the AAB and IPA Mobile release ships. They prove the binaries build; no journey runs them on a device, which is a declared gap on each.
+- **Store** legs build, sign and validate the full client as the AAB and IPA Mobile release ships. They prove the binaries build; no journey runs them on a device, which is a declared gap on each. The iOS archive runs on `xcode-27` with Xcode 27.1 so the IPA is built with the iOS 27 SDK App Store Connect requires from April 2027.
 
 ## Docs
 
