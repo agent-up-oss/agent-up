@@ -47,7 +47,7 @@ Long legs keep their steps in a composite action under `.github/actions/`, so a 
 
 Release and Mobile release sit on one tier and wait for the same two jobs, Behavior matrix and Plan.
 
-- **Release** runs on a push to `main` when Plan says to publish. That is the stable semantic-release cut.
+- **Release** runs on a push to `main` when Plan says to publish. That is the stable semantic-release cut. Plan and Release run Node 26 because `semantic-release` 26 requires `>=26.13`; every other job stays on Node 22.
 - Other branches do not push. They run as `pull_request` against the merge with their base, so they cannot publish.
 - **Mobile release** runs on a `workflow_dispatch` whose `mobile-channel` is `beta` or `prod`. It has one leg per platform `mobile-platforms` names, and uploads the binaries the Mobile store legs built to Google Play and App Store Connect.
 
