@@ -12,6 +12,8 @@ function pluginName(plugin) {
   return Array.isArray(plugin) ? plugin[0] : plugin;
 }
 
+const sentryExpoPlugin = '@sentry/react-native/expo';
+
 function splashScreenPlugin(backgroundColor) {
   return [
     'expo-splash-screen',
@@ -28,6 +30,14 @@ function withSplashScreenPlugin(plugins, backgroundColor) {
   return [
     ...existing.filter((plugin) => pluginName(plugin) !== 'expo-splash-screen'),
     splashScreenPlugin(backgroundColor),
+  ];
+}
+
+function withSentryPlugin(plugins) {
+  const existing = Array.isArray(plugins) ? plugins : [];
+  return [
+    ...existing.filter((plugin) => pluginName(plugin) !== sentryExpoPlugin),
+    sentryExpoPlugin,
   ];
 }
 
@@ -49,7 +59,7 @@ function createMobileExpoConfig(appJson, env = {}) {
       ...expo,
       version,
       icon: './assets/icon.png',
-      plugins: withSplashScreenPlugin(expo.plugins, canvasColor),
+      plugins: withSentryPlugin(withSplashScreenPlugin(expo.plugins, canvasColor)),
       ios: {
         ...expo.ios,
         bundleIdentifier: iosBundleId,

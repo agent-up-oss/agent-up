@@ -56,6 +56,33 @@ test('keeps local app.json version and a local version code of 1', () => {
   );
 });
 
+test('appends the Sentry Expo plugin after splash without native-before-JS init', () => {
+  const config = createMobileExpoConfig(appJson, {});
+  assert.equal(config.expo.plugins.at(-1), '@sentry/react-native/expo');
+  assert.ok(config.expo.plugins.some((plugin) => pluginName(plugin) === 'expo-splash-screen'));
+});
+
+test('keeps a single Sentry Expo plugin after splash even when one is already listed', () => {
+  const config = createMobileExpoConfig({
+    ...appJson,
+    expo: {
+      ...appJson.expo,
+      plugins: [
+        ...appJson.expo.plugins,
+        '@sentry/react-native/expo',
+        ['@sentry/react-native/expo', { useNativeInit: true }],
+      ],
+    },
+  }, {});
+
+  const sentryPlugins = config.expo.plugins.filter(
+    (plugin) => pluginName(plugin) === '@sentry/react-native/expo',
+  );
+  assert.deepEqual(sentryPlugins, ['@sentry/react-native/expo']);
+  assert.equal(config.expo.plugins.at(-1), '@sentry/react-native/expo');
+  assert.ok(config.expo.plugins.some((plugin) => pluginName(plugin) === 'expo-splash-screen'));
+});
+
 test('overlays CI marketing version and store build number', () => {
   const config = createMobileExpoConfig(appJson, {
     AGENTUP_MOBILE_VERSION: '2.3.4',

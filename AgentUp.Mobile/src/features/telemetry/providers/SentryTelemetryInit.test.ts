@@ -32,3 +32,21 @@ test('initializeSentry inits the SDK when EXPO_PUBLIC_SENTRY_DSN is set', () => 
   assert.equal(options?.tracesSampleRate, 0);
   assert.equal(options?.sendDefaultPii, false);
 });
+
+test('initializeSentry does not throw when the SDK init fails', () => {
+  const started = initializeSentry({
+    sentry: {
+      init: () => {
+        throw new Error('native unavailable');
+      },
+    },
+    env: {
+      EXPO_PUBLIC_SENTRY_DSN: sampleDsn,
+      NODE_ENV: 'production',
+    },
+    appVersion: '1.2.3',
+    platform: 'ios',
+  });
+
+  assert.equal(started, false);
+});
