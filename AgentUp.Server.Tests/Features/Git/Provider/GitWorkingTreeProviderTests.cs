@@ -127,11 +127,11 @@ public sealed class GitWorkingTreeProviderTests
     [TestCase("../outside.txt")]
     [TestCase(":(glob)**/*.cs")]
     [TestCase("--output=/tmp/pwned")]
-    public void GetFileDiffAsync_rejectsUnsafePaths(string path)
+    public async Task GetFileDiffAsync_rejectsUnsafePaths(string path)
     {
         var provider = new GitWorkingTreeProvider();
 
-        Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.GetFileDiffAsync(_repository, path));
     }
 
@@ -167,11 +167,11 @@ public sealed class GitWorkingTreeProviderTests
 
     [TestCase("")]
     [TestCase("   ")]
-    public void CommitAsync_rejectsEmptyCommitMessages(string message)
+    public async Task CommitAsync_rejectsEmptyCommitMessages(string message)
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(_repository, ["README.md"], message));
 
         Assert.That(exception!.Message, Does.Contain("Commit message"));
@@ -187,7 +187,7 @@ public sealed class GitWorkingTreeProviderTests
         await File.WriteAllTextAsync(Path.Join(_repository, "src", "app", "main.cs"), "// changed\n");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(_repository, [path], "chore: sweep"));
 
         Assert.That(exception!.Message, Does.Contain("not a changed file"));
@@ -201,7 +201,7 @@ public sealed class GitWorkingTreeProviderTests
         await File.WriteAllTextAsync(Path.Join(_repository, "README.md"), "widgets changed\n");
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(_repository, ["src/app/main.cs"], "chore: untouched"));
 
         Assert.That(exception!.Message, Does.Contain("not a changed file"));
@@ -237,7 +237,7 @@ public sealed class GitWorkingTreeProviderTests
         await cancellation.CancelAsync();
 
         Assert.That(
-            Assert.CatchAsync(async () => await provider.CommitAsync(
+            await Assert.CatchAsync(async () => await provider.CommitAsync(
                 _repository,
                 ["README.md"],
                 "fix(App): change readme",
@@ -246,11 +246,11 @@ public sealed class GitWorkingTreeProviderTests
     }
 
     [Test]
-    public void CommitAsync_rejectsAnEmptyFileSelection()
+    public async Task CommitAsync_rejectsAnEmptyFileSelection()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(_repository, [], "chore: nothing"));
 
         Assert.That(exception!.Message, Does.Contain("at least one file"));
@@ -355,11 +355,11 @@ public sealed class GitWorkingTreeProviderTests
 
     [TestCase("-c")]
     [TestCase("..")]
-    public void SwitchBranchAsync_rejectsUnsafeBranchNames(string name)
+    public async Task SwitchBranchAsync_rejectsUnsafeBranchNames(string name)
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.SwitchBranchAsync(_repository, name, create: false));
 
         Assert.That(exception!.Message, Does.Contain("valid Git branch name"));
@@ -389,7 +389,7 @@ public sealed class GitWorkingTreeProviderTests
         Directory.Delete(ghostDirectory);
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CommitAsync(
                 _repository,
                 ["AgentUp.Capabilities.Agents/Adapter.cs"],
@@ -399,22 +399,22 @@ public sealed class GitWorkingTreeProviderTests
     }
 
     [Test]
-    public void DiscardAsync_rejectsAnEmptyFileSelection()
+    public async Task DiscardAsync_rejectsAnEmptyFileSelection()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.DiscardAsync(_repository, []));
 
         Assert.That(exception!.Message, Does.Contain("at least one file"));
     }
 
     [Test]
-    public void DiscardAsync_rejectsAFileWithoutChanges()
+    public async Task DiscardAsync_rejectsAFileWithoutChanges()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.DiscardAsync(_repository, ["README.md"]));
 
         Assert.That(exception!.Message, Does.Contain("not a changed file"));
@@ -427,43 +427,43 @@ public sealed class GitWorkingTreeProviderTests
         var provider = new GitWorkingTreeProvider();
         File.Delete(Path.Join(_repository, "NOTES.md"));
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.DiscardAsync(_repository, ["NOTES.md"]));
 
         Assert.That(exception!.Message, Does.Contain("not a changed file"));
     }
 
     [Test]
-    public void SwitchBranchAsync_rejectsAnEmptyBranchName()
+    public async Task SwitchBranchAsync_rejectsAnEmptyBranchName()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.SwitchBranchAsync(_repository, "  ", create: false));
 
         Assert.That(exception!.Message, Does.Contain("Branch is required"));
     }
 
     [Test]
-    public void SwitchBranchAsync_rejectsBranchNamesWithNewlines()
+    public async Task SwitchBranchAsync_rejectsBranchNamesWithNewlines()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.SwitchBranchAsync(_repository, "topic\nmain", create: false));
 
         Assert.That(exception!.Message, Does.Contain("valid Git branch name"));
     }
 
     [Test]
-    public void GetChangesAsync_reportsGitFailuresFromANonRepositoryDirectory()
+    public async Task GetChangesAsync_reportsGitFailuresFromANonRepositoryDirectory()
     {
         var provider = new GitWorkingTreeProvider();
         var directory = Path.Join(Path.GetTempPath(), $"not-git-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
-            var exception = Assert.ThrowsAsync<InvalidOperationException>(
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
                 async () => await provider.GetChangesAsync(directory));
 
             Assert.That(exception!.Message, Does.Contain("failed"));
@@ -475,12 +475,12 @@ public sealed class GitWorkingTreeProviderTests
     }
 
     [Test]
-    public void GetChangesAsync_rejectsMalformedWorktreePathsBeforeLaunchingGit()
+    public async Task GetChangesAsync_rejectsMalformedWorktreePathsBeforeLaunchingGit()
     {
         var provider = new GitWorkingTreeProvider();
         var path = Path.Join(TestContext.CurrentContext.WorkDirectory, "repo") + "\n--upload-pack=malicious";
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.GetChangesAsync(path));
 
         Assert.That(exception!.Message, Does.Contain("worktree path"));
@@ -525,7 +525,7 @@ public sealed class GitWorkingTreeProviderTests
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CheckoutRemoteAsync(_repository, "missing"));
 
         Assert.That(exception!.Message, Does.Contain("No remote-tracking branch"));
@@ -619,22 +619,22 @@ public sealed class GitWorkingTreeProviderTests
     }
 
     [Test]
-    public void GetLogAsync_rejectsAnUnsafeUntilCursor()
+    public async Task GetLogAsync_rejectsAnUnsafeUntilCursor()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.GetLogAsync(_repository, 1, until: "-n"));
 
         Assert.That(exception!.Message, Does.Contain("Log cursor must be a Git commit object name"));
     }
 
     [Test]
-    public void FetchAsync_rejectsAnUnsafeRemoteName()
+    public async Task FetchAsync_rejectsAnUnsafeRemoteName()
     {
         var provider = new GitWorkingTreeProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.FetchAsync(_repository, "-u"));
 
         Assert.That(exception!.Message, Does.Contain("Remote must be a valid Git remote name"));

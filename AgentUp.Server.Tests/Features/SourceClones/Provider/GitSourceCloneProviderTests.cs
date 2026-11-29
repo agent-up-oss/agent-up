@@ -53,31 +53,31 @@ public sealed class GitSourceCloneProviderTests
         await cancellation.CancelAsync();
 
         Assert.That(
-            Assert.CatchAsync(async () => await provider.CloneAsync(
+            await Assert.CatchAsync(async () => await provider.CloneAsync(
                 new SourceCloneTarget(_origin, "main", "widgets", destination),
                 cancellation.Token)),
             Is.AssignableTo<OperationCanceledException>());
     }
 
     [Test]
-    public void CloneAsync_reportsUnknownBranchesAsStructuredFailures()
+    public async Task CloneAsync_reportsUnknownBranchesAsStructuredFailures()
     {
         var destination = Path.Join(_root, "clones", "widgets");
         var provider = new GitSourceCloneProvider();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CloneAsync(new SourceCloneTarget(_origin, "does-not-exist", "widgets", destination)));
 
         Assert.That(exception!.Message, Does.Contain("does-not-exist"));
     }
 
     [Test]
-    public void CloneAsync_reportsAMissingGitExecutableAsAStructuredFailure()
+    public async Task CloneAsync_reportsAMissingGitExecutableAsAStructuredFailure()
     {
         var destination = Path.Join(_root, "clones", "widgets");
         var provider = new GitSourceCloneProvider(Path.Join(_root, "definitely-missing-git"));
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CloneAsync(new SourceCloneTarget(_origin, "main", "widgets", destination)));
 
         Assert.That(exception!.Message, Does.StartWith("git could not be started:"));

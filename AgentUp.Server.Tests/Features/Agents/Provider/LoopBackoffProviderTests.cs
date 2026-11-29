@@ -23,6 +23,6 @@ public sealed class LoopBackoffProviderTests
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
-        Assert.ThrowsAsync<TaskCanceledException>(() => backoff.DelayAsync(1, cancelled.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(() => backoff.DelayAsync(1, cancelled.Token));
     }
 }

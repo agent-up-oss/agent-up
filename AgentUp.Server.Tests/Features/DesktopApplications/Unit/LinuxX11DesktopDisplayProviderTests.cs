@@ -21,10 +21,10 @@ public sealed class LinuxX11DesktopDisplayProviderTests
     }
 
     [Test]
-    public void StartAsync_rejectsWindowDimensionsOutsideTheSupportedRange()
+    public async Task StartAsync_rejectsWindowDimensionsOutsideTheSupportedRange()
     {
         var displays = new LinuxX11DesktopDisplayProvider(new PngFrameProvider());
-        Assert.ThrowsAsync<InvalidOperationException>(() => displays.StartAsync(1, 1, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => displays.StartAsync(1, 1, CancellationToken.None));
     }
 
 

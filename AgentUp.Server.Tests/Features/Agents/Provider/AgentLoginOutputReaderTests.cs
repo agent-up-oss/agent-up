@@ -63,19 +63,19 @@ public sealed class AgentLoginOutputReaderTests
         await cancellation.CancelAsync();
         // The reader only ends by being cancelled: its source never closes, the way a CLI
         // waiting on stdin never does.
-        Assert.CatchAsync<OperationCanceledException>(async () => await reading);
+        await Assert.CatchAsync<OperationCanceledException>(async () => await reading);
 
         Assert.That(segments, Is.EqualTo(new[] { "Paste code here: " }));
     }
 
     [Test]
-    public void ReadAsync_stopsWhenCancelled()
+    public async Task ReadAsync_stopsWhenCancelled()
     {
         using var source = new NeverEndingReader();
         var reader = new AgentLoginOutputReader(source, Idle);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
 
-        Assert.CatchAsync<OperationCanceledException>(async () =>
+        await Assert.CatchAsync<OperationCanceledException>(async () =>
             await reader.ReadAsync(_ => { }, cancellation.Token));
     }
 

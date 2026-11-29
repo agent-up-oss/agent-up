@@ -105,12 +105,12 @@ public sealed class PortAllocationServiceTests
     }
 
     [Test]
-    public void GetConflictFreeBasePortAsync_fails_after_twenty_conflicted_ranges()
+    public async Task GetConflictFreeBasePortAsync_fails_after_twenty_conflicted_ranges()
     {
         var ports = new SequenceAvailability(Enumerable.Repeat(false, 20).ToArray());
         var service = Create(new RecordingStore(), ports);
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.GetConflictFreeBasePortAsync("blocked", 1));
 
         Assert.That(error!.Message, Does.Contain("after 20 attempts"));

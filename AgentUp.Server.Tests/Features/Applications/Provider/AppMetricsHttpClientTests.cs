@@ -19,14 +19,14 @@ public sealed class AppMetricsHttpClientTests
     }
 
     [Test]
-    public void FetchAsync_AcceptsOriginRelativePath_AndAttemptsTheRequest()
+    public async Task FetchAsync_AcceptsOriginRelativePath_AndAttemptsTheRequest()
     {
         using var client = new AppMetricsHttpClient();
 
         // Nothing is listening on this port. A malicious path is rejected before any
         // request is attempted (see above), so this well-formed path must instead fail
         // with a connection error, proving it was accepted for dispatch.
-        Assert.ThrowsAsync<HttpRequestException>(
+        await Assert.ThrowsAsync<HttpRequestException>(
             () => client.FetchAsync(1, "/metrics", CancellationToken.None));
     }
 }

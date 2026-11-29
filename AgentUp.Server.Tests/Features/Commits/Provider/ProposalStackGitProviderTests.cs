@@ -92,7 +92,7 @@ public sealed class ProposalStackGitProviderTests
         var git = new RestoreFailingGit(new CommitsGitProvider(), new IOException("restore failed"));
         var provider = new ProposalStackGitProvider(git, storage);
 
-        Assert.ThrowsAsync<IOException>(
+        await Assert.ThrowsAsync<IOException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): first", ["value.txt"]));
 
         var refs = await GitAsync(repository, "for-each-ref", "refs/agent-up/queues/queue-1/tip");
@@ -118,7 +118,7 @@ public sealed class ProposalStackGitProviderTests
     }
 
     [Test]
-    public void CommitQueueConfigurationProvider_rejectsMalformedJson()
+    public async Task CommitQueueConfigurationProvider_rejectsMalformedJson()
     {
         root = Path.Join(TestContext.CurrentContext.WorkDirectory, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -136,7 +136,7 @@ public sealed class ProposalStackGitProviderTests
         var git = new RestoreFailingGit(new CommitsGitProvider(), restoreError: null, diff: " ");
         var provider = new ProposalStackGitProvider(git, storage);
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): empty", ["value.txt"]));
         Assert.That(error!.Message, Does.Contain("no changes to enqueue"));
     }
@@ -147,7 +147,7 @@ public sealed class ProposalStackGitProviderTests
         var (repository, storage) = await InitRepositoryAsync("changed\n");
         var provider = new ProposalStackGitProvider(new CommitsGitProvider(), storage);
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test):\nfirst", ["value.txt"]));
         Assert.That(error!.Message, Does.Contain("literal values"));
     }
@@ -160,7 +160,7 @@ public sealed class ProposalStackGitProviderTests
         await provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): first", ["value.txt"]);
         await File.WriteAllTextAsync(Path.Join(repository, "value.txt"), "again\n");
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): again", ["value.txt"]));
         Assert.That(error!.Message, Does.Contain("worktree already exists"));
     }
@@ -175,19 +175,19 @@ public sealed class ProposalStackGitProviderTests
         await File.WriteAllTextAsync(Path.Join(repository, "value.txt"), "second\n");
         await File.WriteAllTextAsync(Path.Join(first.QueueWorktreePath, "value.txt"), "second\n");
 
-        var wrongRoot = Assert.ThrowsAsync<InvalidOperationException>(
+        var wrongRoot = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(repository, state, "queue-1", "feat(Test): second", ["value.txt"]));
         Assert.That(wrongRoot!.Message, Does.Contain("managed queue worktree"));
 
-        var missingBase = Assert.ThrowsAsync<InvalidOperationException>(
+        var missingBase = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(first.QueueWorktreePath, state with { BaseCommit = null }, "queue-1", "feat(Test): second", ["value.txt"]));
         Assert.That(missingBase!.Message, Does.Contain("no base commit"));
 
-        var missingTip = Assert.ThrowsAsync<InvalidOperationException>(
+        var missingTip = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(first.QueueWorktreePath, state with { TipCommit = null }, "queue-1", "feat(Test): second", ["value.txt"]));
         Assert.That(missingTip!.Message, Does.Contain("no tip commit"));
 
-        var missingWorktree = Assert.ThrowsAsync<InvalidOperationException>(
+        var missingWorktree = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(first.QueueWorktreePath, state with { QueueWorktreePath = null }, "queue-1", "feat(Test): second", ["value.txt"]));
         Assert.That(missingWorktree!.Message, Does.Contain("no managed worktree"));
     }
@@ -203,7 +203,7 @@ public sealed class ProposalStackGitProviderTests
         await GitAsync(first.QueueWorktreePath, "commit", "--no-verify", "-m", "drift");
         await File.WriteAllTextAsync(Path.Join(first.QueueWorktreePath, "value.txt"), "second\n");
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(first.QueueWorktreePath, Queued(first), "queue-1", "feat(Test): second", ["value.txt"]));
         Assert.That(error!.Message, Does.Contain("no longer matches the recorded queue tip"));
     }
@@ -215,7 +215,7 @@ public sealed class ProposalStackGitProviderTests
         var git = new RestoreFailingGit(new CommitsGitProvider(), new InvalidOperationException("restore failed"));
         var provider = new ProposalStackGitProvider(git, storage);
 
-        Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): first", ["value.txt"]));
         Assert.That(await GitAsync(repository, "for-each-ref", "refs/agent-up/queues/queue-1/tip"), Is.Empty);
     }
@@ -227,7 +227,7 @@ public sealed class ProposalStackGitProviderTests
         var git = new RestoreFailingGit(new CommitsGitProvider(), new OperationCanceledException());
         var provider = new ProposalStackGitProvider(git, storage);
 
-        Assert.ThrowsAsync<OperationCanceledException>(
+        await Assert.ThrowsAsync<OperationCanceledException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): first", ["value.txt"]));
         Assert.That(await GitAsync(repository, "for-each-ref", "refs/agent-up/queues/queue-1/tip"), Is.Empty);
     }
@@ -239,7 +239,7 @@ public sealed class ProposalStackGitProviderTests
         var git = new RestoreFailingGit(new CommitsGitProvider(), restoreError: null, diff: "this is not a git patch\n");
         var provider = new ProposalStackGitProvider(git, storage);
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => provider.EnqueueAsync(repository, CommitsQueue.Empty(), "queue-1", "feat(Test): first", ["value.txt"]));
         Assert.That(error!.Message, Does.Contain("Could not apply the proposal patch"));
         Assert.That(await GitAsync(repository, "for-each-ref", "refs/agent-up/queues/queue-1/tip"), Is.Empty);

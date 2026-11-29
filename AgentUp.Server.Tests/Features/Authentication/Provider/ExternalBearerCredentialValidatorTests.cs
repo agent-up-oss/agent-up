@@ -363,7 +363,7 @@ public sealed class ExternalBearerCredentialValidatorTests
     }
 
     [Test]
-    public void Validate_PropagatesCallerCancellation()
+    public async Task Validate_PropagatesCallerCancellation()
     {
         var handler = new CallerCancellationHttpMessageHandler();
         using var client = new HttpClient(handler);
@@ -373,7 +373,7 @@ public sealed class ExternalBearerCredentialValidatorTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.CatchAsync<OperationCanceledException>(async () =>
+        await Assert.CatchAsync<OperationCanceledException>(async () =>
             await validator.ValidateAsync(IssueToken(), cancellation.Token));
     }
 

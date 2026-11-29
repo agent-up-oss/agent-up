@@ -129,7 +129,7 @@ public sealed class GitTaskBranchProviderTests
         var repository = await RepositoryAsync();
         await File.WriteAllTextAsync(Path.Join(repository, "greeting.txt"), "Ahoy\n");
 
-        Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new GitWorkingTreeProvider().CommitAllToBranchAsync(repository, "agent-up/..bad", "x", Bob));
         Directory.Delete(repository, recursive: true);
     }

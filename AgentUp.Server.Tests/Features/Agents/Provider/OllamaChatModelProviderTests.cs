@@ -74,11 +74,11 @@ public sealed class OllamaChatModelProviderTests
     }
 
     [Test]
-    public void ChatAsync_reportsAFailingStatusAsAnAgentError()
+    public async Task ChatAsync_reportsAFailingStatusAsAnAgentError()
     {
         var provider = Provider(new RecordingHandler("model not found", HttpStatusCode.NotFound), ("AGENTUP_OLLAMA_MODEL", "missing"));
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.ChatAsync([new InProcessChatMessage("user", "hi")], [], CancellationToken.None));
 
         Assert.That(error!.Message, Does.Contain("404").And.Contain("model not found"));

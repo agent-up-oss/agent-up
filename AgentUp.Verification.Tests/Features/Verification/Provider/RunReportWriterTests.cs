@@ -43,7 +43,7 @@ public sealed class RunReportWriterTests
     }
 
     [Test]
-    public void CaptureAsync_stopsAChromiumThatDoesNotExit()
+    public async Task CaptureAsync_stopsAChromiumThatDoesNotExit()
     {
         var directory = Path.Join(TestContext.CurrentContext.WorkDirectory, "chrome-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -54,7 +54,7 @@ public sealed class RunReportWriterTests
 
         var capture = new ChromiumReportPageCapture(TimeSpan.FromMilliseconds(200), directory);
 
-        var exception = Assert.ThrowsAsync<ReportCaptureException>(async () =>
+        var exception = await Assert.ThrowsAsync<ReportCaptureException>(async () =>
             await capture.CaptureAsync("/tmp/summary.html", "/tmp/report.png", 1200, 720, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("did not finish"));
@@ -69,7 +69,7 @@ public sealed class RunReportWriterTests
         Environment.SetEnvironmentVariable("PATH", directory);
         try
         {
-            var exception = Assert.ThrowsAsync<ReportCaptureException>(async () =>
+            var exception = await Assert.ThrowsAsync<ReportCaptureException>(async () =>
                 await new ChromiumReportPageCapture().CaptureAsync("/tmp/summary.html", "/tmp/report.png", 1200, 720, CancellationToken.None));
 
             Assert.That(exception!.Message, Does.Contain("not installed"));
@@ -81,44 +81,44 @@ public sealed class RunReportWriterTests
     }
 
     [Test]
-    public void CaptureAsync_reportsAMissingBrowserWhenTheSearchPathIsBlank()
+    public async Task CaptureAsync_reportsAMissingBrowserWhenTheSearchPathIsBlank()
     {
         var capture = new ChromiumReportPageCapture(TimeSpan.FromSeconds(1), "   ");
 
-        var exception = Assert.ThrowsAsync<ReportCaptureException>(async () =>
+        var exception = await Assert.ThrowsAsync<ReportCaptureException>(async () =>
             await capture.CaptureAsync("/tmp/summary.html", "/tmp/report.png", 1200, 720, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("not installed"));
     }
 
     [Test]
-    public void CaptureAsync_reportsWhenChromiumExitsWithoutAScreenshot()
+    public async Task CaptureAsync_reportsWhenChromiumExitsWithoutAScreenshot()
     {
         var directory = Browser("#!/bin/sh\nexit 1\n");
         var capture = new ChromiumReportPageCapture(TimeSpan.FromSeconds(5), directory);
 
-        var exception = Assert.ThrowsAsync<ReportCaptureException>(async () =>
+        var exception = await Assert.ThrowsAsync<ReportCaptureException>(async () =>
             await capture.CaptureAsync("/tmp/summary.html", Path.Join(directory, "missing.png"), 1200, 720, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("did not write"));
     }
 
     [Test]
-    public void CaptureAsync_reportsWhenChromiumCannotStart()
+    public async Task CaptureAsync_reportsWhenChromiumCannotStart()
     {
         var directory = Path.Join(TestContext.CurrentContext.WorkDirectory, "chrome-bad-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Join(directory, "chromium"), "not a program");
         var capture = new ChromiumReportPageCapture(TimeSpan.FromSeconds(5), directory);
 
-        var exception = Assert.ThrowsAsync<ReportCaptureException>(async () =>
+        var exception = await Assert.ThrowsAsync<ReportCaptureException>(async () =>
             await capture.CaptureAsync("/tmp/summary.html", Path.Join(directory, "missing.png"), 1200, 720, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("Could not start"));
     }
 
     [Test]
-    public void CaptureAsync_stillReportsTheExitWhenTheProfileIsAlreadyGone()
+    public async Task CaptureAsync_stillReportsTheExitWhenTheProfileIsAlreadyGone()
     {
         var directory = Browser("""
             #!/bin/sh
@@ -131,7 +131,7 @@ public sealed class RunReportWriterTests
             """);
         var capture = new ChromiumReportPageCapture(TimeSpan.FromSeconds(5), directory);
 
-        var exception = Assert.ThrowsAsync<ReportCaptureException>(async () =>
+        var exception = await Assert.ThrowsAsync<ReportCaptureException>(async () =>
             await capture.CaptureAsync("/tmp/summary.html", Path.Join(directory, "missing.png"), 1200, 720, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("did not write"));

@@ -605,7 +605,7 @@ public class WorkspaceProcessManagerTests
             await Task.Delay(500);
             await _manager.KillApplicationAsync(workspace.Id, "Web");
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await launchTask);
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await launchTask);
 
             // Give the application command a window in which it would have started if the
             // kill had not actually stopped the install.
@@ -665,9 +665,9 @@ public class WorkspaceProcessManagerTests
     }
 
     [Test]
-    public void Register_RejectsEnvironmentFilesOutsideWorkspaceRoot()
+    public async Task Register_RejectsEnvironmentFilesOutsideWorkspaceRoot()
     {
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _registry.RegisterAsync(ServerDomain.Workspace()
                 .WithApplication(new ApplicationDefinitionBuilder(ServerDomain.WebName, "printenv")
                         .WithEnvironmentFile("../.env")
@@ -1090,7 +1090,7 @@ public class WorkspaceProcessManagerTests
             .WithApplication(new ApplicationDefinitionBuilder(ServerDomain.WebName, ServerDomain.WebCommand).Build())
             .Build());
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _manager.LaunchApplicationAsync(workspace, "missing"));
 
         Assert.That(ex!.Message, Does.Contain("not found"));
@@ -1181,7 +1181,7 @@ public class WorkspaceProcessManagerTests
             .WithApplication(new ApplicationDefinitionBuilder(ServerDomain.WebName, ServerDomain.WebCommand).Build())
             .Build());
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(() => manager.LaunchAsync(workspace));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => manager.LaunchAsync(workspace));
 
         Assert.That(ex!.Message, Does.Contain("not found"));
     }

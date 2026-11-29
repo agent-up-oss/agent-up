@@ -106,7 +106,7 @@ public sealed class ApplicationProxyClientTests
     }
 
     [Test]
-    public void IssueNavigationUriAsync_RejectsAnIncompleteTicket()
+    public async Task IssueNavigationUriAsync_RejectsAnIncompleteTicket()
     {
         var handler = new TicketHandler(new Queue<string>([
             "{\"ticket\":\"\",\"bootstrapPath\":\"\",\"expiresAt\":\"2026-10-03T12:00:30Z\"}"
@@ -114,12 +114,12 @@ public sealed class ApplicationProxyClientTests
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://remote.example/") };
         var client = new ApplicationProxyClient(http);
 
-        Assert.ThrowsAsync<InvalidDataException>(() => client.IssueNavigationUriAsync(
+        await Assert.ThrowsAsync<InvalidDataException>(() => client.IssueNavigationUriAsync(
             new Uri("https://remote.example/"), "ws", 4312));
     }
 
     [Test]
-    public void IssueNavigationUriAsync_RejectsRepeatedExpiredTickets()
+    public async Task IssueNavigationUriAsync_RejectsRepeatedExpiredTickets()
     {
         var now = DateTimeOffset.Parse("2026-10-03T12:00:00Z");
         var handler = new TicketHandler(new Queue<string>([
@@ -129,7 +129,7 @@ public sealed class ApplicationProxyClientTests
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://remote.example/") };
         var client = new ApplicationProxyClient(http, new FixedTimeProvider(now));
 
-        Assert.ThrowsAsync<InvalidDataException>(() => client.IssueNavigationUriAsync(
+        await Assert.ThrowsAsync<InvalidDataException>(() => client.IssueNavigationUriAsync(
             new Uri("https://remote.example/"), "ws", 4312));
         Assert.That(handler.Requests, Is.EqualTo(2));
     }

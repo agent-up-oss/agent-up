@@ -589,27 +589,27 @@ public class WorkspaceRegistryTests
     }
 
     [Test]
-    public void Register_rejects_an_unknown_desktop_runtime()
+    public async Task Register_rejects_an_unknown_desktop_runtime()
     {
         var request = ServerDomain.Workspace()
             .Named("Desktop")
             .WithDesktopApplication(new DesktopApplicationDefinition("Editor", "dotnet run", ".", Runtime: "wine"))
             .Build();
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await _registry.RegisterAsync(request));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await _registry.RegisterAsync(request));
 
         Assert.That(error!.Message, Does.Contain("runtime must currently be 'linux'"));
     }
 
     [Test]
-    public void Register_rejects_an_unsafe_desktop_window_size()
+    public async Task Register_rejects_an_unsafe_desktop_window_size()
     {
         var request = ServerDomain.Workspace()
             .Named("Desktop")
             .WithDesktopApplication(new DesktopApplicationDefinition("Editor", "dotnet run", ".", new DesktopWindowDefinition(10, 800)))
             .Build();
 
-        var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await _registry.RegisterAsync(request));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await _registry.RegisterAsync(request));
 
         Assert.That(error!.Message, Does.Contain("window width must be between 320 and 3840"));
     }

@@ -9,7 +9,7 @@ namespace AgentUp.CLI.Tests.Features.Authentication.Provider;
 public class WorkspaceApiClientUnauthorizedTests
 {
     [Test]
-    public void ListAsync_throwsAuthenticationRequired_onUnauthorized()
+    public async Task ListAsync_throwsAuthenticationRequired_onUnauthorized()
     {
         using var handler = new UnauthorizedHandler();
         using var http = new HttpClient(handler, disposeHandler: false)
@@ -18,7 +18,7 @@ public class WorkspaceApiClientUnauthorizedTests
         };
         var client = new WorkspaceApiClient(http);
 
-        var exception = Assert.ThrowsAsync<AuthenticationRequiredException>(client.ListAsync);
+        var exception = await Assert.ThrowsAsync<AuthenticationRequiredException>(client.ListAsync);
         Assert.That(exception!.Message, Is.EqualTo(AuthenticationRequiredException.LoginHint));
     }
 

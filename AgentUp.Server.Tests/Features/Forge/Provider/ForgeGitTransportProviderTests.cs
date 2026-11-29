@@ -54,7 +54,7 @@ public sealed class ForgeGitTransportProviderTests
         await File.WriteAllTextAsync(Path.Join(author, "a.txt"), "a\n");
         await TestGitRepository.CommitAllAsync(author, "initial");
 
-        var refused = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new ForgeGitTransportProvider().PushAsync(author, Path.Join(root, "missing.git"), "agent-up/issue-1", "missing.git-secret", CancellationToken.None));
 
         Assert.That(refused!.Message, Does.StartWith("git push failed").And.Not.Contain("missing.git-secret"));

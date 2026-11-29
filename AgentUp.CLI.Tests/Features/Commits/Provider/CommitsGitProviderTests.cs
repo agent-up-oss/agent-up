@@ -28,22 +28,22 @@ public sealed class CommitsGitProviderTests
     }
 
     [Test]
-    public void GetDiffAsync_rejectsPathsThatEscapeRepositoryRoot()
+    public async Task GetDiffAsync_rejectsPathsThatEscapeRepositoryRoot()
     {
         var provider = new CommitsGitProvider(_repoRoot);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await provider.GetDiffAsync(["../outside.txt"]));
 
         Assert.That(ex!.Message, Does.Contain("must stay under the repository root"));
     }
 
     [Test]
-    public void StageFilesAsync_rejectsGitPathspecMagic()
+    public async Task StageFilesAsync_rejectsGitPathspecMagic()
     {
         var provider = new CommitsGitProvider(_repoRoot);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await provider.StageFilesAsync([":(glob)**"]));
 
         Assert.That(ex!.Message, Does.Contain("literal path under the repository root"));
@@ -88,7 +88,7 @@ public sealed class CommitsGitProviderTests
     }
 
     [Test]
-    public void GetRepoRootAsync_failsOnlyAfterAgentUpJsonSearchReachesFilesystemRoot()
+    public async Task GetRepoRootAsync_failsOnlyAfterAgentUpJsonSearchReachesFilesystemRoot()
     {
         var outsideWorkspace = Path.Join(Path.GetTempPath(), "AgentUp-NoWorkspace", Guid.NewGuid().ToString());
         Directory.CreateDirectory(outsideWorkspace);
@@ -96,7 +96,7 @@ public sealed class CommitsGitProviderTests
         {
             var provider = new CommitsGitProvider(outsideWorkspace);
 
-            var exception = Assert.ThrowsAsync<InvalidOperationException>(() => provider.GetRepoRootAsync());
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.GetRepoRootAsync());
 
             Assert.That(exception!.Message, Does.Contain("agent-up.json was not found"));
         }

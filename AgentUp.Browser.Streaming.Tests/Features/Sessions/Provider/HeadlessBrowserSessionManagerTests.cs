@@ -54,7 +54,7 @@ public sealed class HeadlessBrowserSessionManagerTests
         var (session, profiles) = CreateManager();
         try
         {
-            Assert.DoesNotThrowAsync(() => session.DeleteWorkspaceProfileAsync(Guid.NewGuid().ToString()));
+            await Assert.DoesNotThrowAsync(() => session.DeleteWorkspaceProfileAsync(Guid.NewGuid().ToString()));
         }
         finally
         {

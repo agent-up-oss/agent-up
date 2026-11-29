@@ -60,7 +60,7 @@ public sealed class AcpProcessProviderTests
         await using var provider = new AcpProcessProvider(commands, NullLogger<AcpProcessProvider>.Instance);
         await provider.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None);
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await provider.CallAsync("initialize", new { protocolVersion = 1 }, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("code 1"));
@@ -68,11 +68,11 @@ public sealed class AcpProcessProviderTests
     }
 
     [Test]
-    public void StartAsync_failsWhenTheExecutableIsMissing()
+    public async Task StartAsync_failsWhenTheExecutableIsMissing()
     {
         var provider = Create("/definitely-missing/acp-agent");
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("ACP executable"));
@@ -86,7 +86,7 @@ public sealed class AcpProcessProviderTests
             UnixArguments("cat >/dev/null"));
         await provider.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None);
 
-        Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None));
     }
 
@@ -145,7 +145,7 @@ public sealed class AcpProcessProviderTests
             UnixCommand(),
             UnixArguments("read line; printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":1,\"message\":\"nope\"}}'"));
         await errors.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None);
-        var error = Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await errors.CallAsync("initialize", new { }, CancellationToken.None));
         Assert.That(error!.Message, Does.Contain("nope"));
 
@@ -153,7 +153,7 @@ public sealed class AcpProcessProviderTests
             UnixCommand(),
             UnixArguments("read line; printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1}'"));
         await missing.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None);
-        var missingResult = Assert.ThrowsAsync<InvalidOperationException>(
+        var missingResult = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await missing.CallAsync("initialize", new { }, CancellationToken.None));
         Assert.That(missingResult!.Message, Does.Contain("without a result"));
     }
@@ -165,7 +165,7 @@ public sealed class AcpProcessProviderTests
         await provider.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None);
         await Task.Delay(50);
 
-        Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CallAsync("initialize", new { }, CancellationToken.None));
     }
 
@@ -195,7 +195,7 @@ public sealed class AcpProcessProviderTests
             UnixArguments("i=1; while [ \"$i\" -le 20 ]; do echo err$i >&2; i=$((i+1)); done; exit 1"));
         await provider.StartAsync("codex", Path.GetTempPath(), new Dictionary<string, string>(), CancellationToken.None);
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await provider.CallAsync("initialize", new { }, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("err20"));

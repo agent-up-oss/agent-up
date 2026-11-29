@@ -16,15 +16,15 @@ public sealed class HeadlessBrowserCommandDispatcherTests
         await dispatcher.StartAsync(CancellationToken.None);
         await dispatcher.StopAsync(CancellationToken.None);
 
-        Assert.DoesNotThrowAsync(async () => await dispatcher.StopAsync(CancellationToken.None));
+        await Assert.DoesNotThrowAsync(async () => await dispatcher.StopAsync(CancellationToken.None));
     }
 
     [Test]
-    public void StopAsync_DoesNothing_WhenTheServiceWasNeverStarted()
+    public async Task StopAsync_DoesNothing_WhenTheServiceWasNeverStarted()
     {
         var dispatcher = CreateDispatcher();
 
-        Assert.DoesNotThrowAsync(async () => await dispatcher.StopAsync(CancellationToken.None));
+        await Assert.DoesNotThrowAsync(async () => await dispatcher.StopAsync(CancellationToken.None));
     }
 
     // A restarted host must get a loop it can still stop. "Does not throw" would not show

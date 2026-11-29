@@ -849,7 +849,7 @@ public sealed class ForgeServiceTests
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
 
-        Assert.ThrowsAsync<TaskCanceledException>(
+        await Assert.ThrowsAsync<TaskCanceledException>(
             () => service.GetHostingAsync(workspaceId, canceled.Token));
     }
 
