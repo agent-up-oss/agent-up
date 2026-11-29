@@ -53,6 +53,8 @@ runs:
           echo "AGENTUP_MOBILE_VERSION_CODE=${{ inputs.version-code }}"
           echo "EXPO_NO_TELEMETRY=1"
           echo "IOS_BUNDLE_ID=net.themassiveone.agent-up.ios"
+          echo "EXPO_PUBLIC_SENTRY_DSN=${{ inputs.sentry-dsn }}"
+          echo "EXPO_PUBLIC_SENTRY_RELEASE=${{ inputs.version }}"
         } >> "$GITHUB_ENV"
 
     - uses: actions/setup-node@v7

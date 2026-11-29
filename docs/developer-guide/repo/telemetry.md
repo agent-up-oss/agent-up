@@ -22,7 +22,7 @@ by the Sentry UI and not by Agent-Up at runtime.
 | `agent-up-server` | Helm Server and packaged `agent-up-server` |
 | `agent-up-desktop` | Desktop |
 | `agent-up-cli` | CLI |
-| `agent-up-mobile` | Mobile web/PWA |
+| `agent-up-mobile` | Mobile web/PWA and native store builds |
 
 ## Identity tags
 
@@ -44,7 +44,10 @@ Do not mint Sentry auth tokens at runtime.
 | Helm Server | Generated Secret `agent-up-sentry-dsn` key `SENTRY_DSN` (`optional: true`) via `server.existingSentrySecret` |
 | Packaged Server | GitHub `SENTRY_DSN_SERVER` copied to service env at package time |
 | Desktop / CLI | GitHub `SENTRY_DSN_DESKTOP` / `SENTRY_DSN_CLI` compiled with `/p:SentryDsn=...`; runtime `SENTRY_DSN` wins |
-| Mobile | Cloudflare Pages `SENTRY_DSN_MOBILE` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export |
+| Mobile web | Cloudflare Pages `SENTRY_DSN_MOBILE` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export |
+| Mobile native | GitHub `SENTRY_DSN_MOBILE` exported as `EXPO_PUBLIC_SENTRY_DSN` on the store job so Metro inlines it while Fastlane bundles the Release binary |
+
+The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op.
 
 Local `.env` may set `SENTRY_DSN` or `EXPO_PUBLIC_SENTRY_DSN` to opt in.
 

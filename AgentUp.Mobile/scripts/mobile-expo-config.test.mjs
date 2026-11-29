@@ -6,7 +6,15 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { canvasColor, createMobileExpoConfig, iosBundleId, androidPackageName, pluginName } = require('./mobile-expo-config.js');
+const {
+  canvasColor,
+  createMobileExpoConfig,
+  iosBundleId,
+  androidPackageName,
+  pluginName,
+  sentryExpoPlugin,
+  sentryExpoPluginEntry,
+} = require('./mobile-expo-config.js');
 const { agentUpTheme } = require('../../AgentUp.DesignSystem/dist/web/tokens.cjs');
 const appJson = require('../app.json');
 
@@ -54,6 +62,35 @@ test('keeps local app.json version and a local version code of 1', () => {
     config.expo.plugins.find((plugin) => pluginName(plugin) === 'expo-router'),
     ['expo-router', { asyncRoutes: { web: false } }],
   );
+});
+
+test('appends the Sentry Expo plugin after splash without native-before-JS init', () => {
+  const config = createMobileExpoConfig(appJson, {});
+  assert.deepEqual(config.expo.plugins.at(-1), sentryExpoPluginEntry);
+  assert.equal(sentryExpoPluginEntry[1].disableAutoUpload, true);
+  assert.equal(sentryExpoPluginEntry[1].useNativeInit, undefined);
+  assert.ok(config.expo.plugins.some((plugin) => pluginName(plugin) === 'expo-splash-screen'));
+});
+
+test('keeps a single Sentry Expo plugin after splash even when one is already listed', () => {
+  const config = createMobileExpoConfig({
+    ...appJson,
+    expo: {
+      ...appJson.expo,
+      plugins: [
+        ...appJson.expo.plugins,
+        sentryExpoPlugin,
+        [sentryExpoPlugin, { useNativeInit: true }],
+      ],
+    },
+  }, {});
+
+  const sentryPlugins = config.expo.plugins.filter(
+    (plugin) => pluginName(plugin) === sentryExpoPlugin,
+  );
+  assert.deepEqual(sentryPlugins, [sentryExpoPluginEntry]);
+  assert.deepEqual(config.expo.plugins.at(-1), sentryExpoPluginEntry);
+  assert.ok(config.expo.plugins.some((plugin) => pluginName(plugin) === 'expo-splash-screen'));
 });
 
 test('overlays CI marketing version and store build number', () => {

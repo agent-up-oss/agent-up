@@ -21,7 +21,7 @@
     "@agent-up/chat": "file:../AgentUp.Chat",
     "@agent-up/design-system": "file:../AgentUp.DesignSystem",
     "@agent-up/server-client": "file:../AgentUp.ServerClient",
-    "@sentry/react-native": "~8.28.0",
+    "@sentry/react-native": "~8.36.0",
     "expo": "~58.0.25",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",

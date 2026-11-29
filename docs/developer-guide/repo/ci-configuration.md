@@ -149,7 +149,7 @@ copied onto this repository. Full flow: [Mobile store release](./mobile-store-re
 | `ANDROID_KEYALIAS_NAME` | Upload key alias |
 | `ANDROID_KEYALIAS_PASS` | Upload key password |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play Developer API service-account JSON |
-| `SENTRY_DSN_MOBILE` | Optional `agent-up-mobile` DSN baked into native store builds |
+| `SENTRY_DSN_MOBILE` | Optional `agent-up-mobile` DSN inlined into native store JS bundles |
 
 ## Sentry product telemetry
 

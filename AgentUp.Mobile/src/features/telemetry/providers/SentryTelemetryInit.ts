@@ -29,12 +29,18 @@ export function initializeSentry(options: InitializeSentryOptions = {}): boolean
     return false;
   }
 
-  sdk.init({
-    ...sentryInitOptions(settings),
-    beforeSend(event: { request?: { headers?: Record<string, string>; cookies?: string | null } }) {
-      return scrubSensitiveHeaders(event);
-    },
-  });
+  try {
+    sdk.init({
+      ...sentryInitOptions(settings),
+      beforeSend(event: { request?: { headers?: Record<string, string>; cookies?: string | null } }) {
+        return scrubSensitiveHeaders(event);
+      },
+    });
+  } catch {
+    // Native iOS void TurboModules abort the process on NSException; JS init
+    // failures must not take the app down with them.
+    return false;
+  }
   return true;
 }
 
