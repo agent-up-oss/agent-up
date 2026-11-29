@@ -209,7 +209,7 @@ jobs:
           ./.github/scripts/publish-au-check.sh artifacts/au-check
           ./.github/scripts/smoke-au-check.sh artifacts/au-check/au-check-linux-x64
 
-      - uses: actions/upload-artifact@v7
+      - uses: ./.github/actions/upload-artifact-retry
         if: ${{ matrix.leg == 'au-check' }}
         with:
           name: au-check
@@ -237,7 +237,7 @@ jobs:
           cp "build/distributions/agent-up-jetbrains-${{ needs.version.outputs.version }}.zip" \
             "../../artifacts/jetbrains-plugin/agent-up-jetbrains-plugin.zip"
 
-      - uses: actions/upload-artifact@v7
+      - uses: ./.github/actions/upload-artifact-retry
         if: ${{ matrix.leg == 'jetbrains-plugin' && needs.version.outputs.plugin_changed == 'true' }}
         with:
           name: jetbrains-plugin
@@ -1182,7 +1182,7 @@ jobs:
           export AGENTUP_PACKAGE_SMOKE_COMMAND="$PWD/dotnet-ci/tools/${{ matrix.rid }}/package-smoke/AgentUp.PackageSmoke$tool_suffix"
           ./.github/scripts/smoke-installed-service.sh "${{ matrix.platform }}" "${{ matrix.rid }}" "release-artifacts"
 
-      - uses: actions/upload-artifact@v7
+      - uses: ./.github/actions/upload-artifact-retry
         with:
           name: package-${{ matrix.platform }}-${{ matrix.rid }}
           path: release-artifacts/*

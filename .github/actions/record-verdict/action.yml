@@ -33,7 +33,7 @@ runs:
           > "$RUNNER_TEMP/verdict/$VERDICT_STAGE--$VERDICT_LEG.json"
         cat "$RUNNER_TEMP/verdict/$VERDICT_STAGE--$VERDICT_LEG.json"
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: verdict-${{ inputs.stage }}--${{ inputs.leg }}
         path: ${{ runner.temp }}/verdict/${{ inputs.stage }}--${{ inputs.leg }}.json

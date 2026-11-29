@@ -39,6 +39,8 @@ The `needs` edges follow artifacts, and nothing else:
 - Installer waits for Build and Plan: it packages the payloads Build published.
 - Source, Backend, Desktop, Mobile and Docs wait for nothing. Desktop's macOS and Windows legs publish their own native-display runner, and the Mobile store legs plan their own version.
 
+Package, payload, au-check, JetBrains plugin, and verdict uploads go through `.github/actions/upload-artifact-retry`. GitHub's artifact client treats `ENOTFOUND` as fatal instead of using its retry budget, so a DNS blip after a green installer smoke would otherwise fail the Behavior matrix and block Release.
+
 Source gates release only. No other domain waits for a source suite or for coverage, so a failing test never hides what a behavior leg would have shown. `AgentUp.Architecture.Tests` `CiBehaviorMatrix` enforces that.
 
 Long legs keep their steps in a composite action under `.github/actions/`, so a matrix entry stays one readable block: `build-payloads`, `source-coverage`, `sign-in-web`, `sign-in-android`, `sign-in-ios`, `mobile-store-android` and `mobile-store-ios`.
