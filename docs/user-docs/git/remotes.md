@@ -21,7 +21,7 @@ Choosing a local branch switches to it. Choosing a remote-tracking branch checks
 A `+` control opens a field to create a branch from the current HEAD.
 </DocStep>
 <DocStep title="Fetch, Pull, Push">
-Force push is a confirmed `--force-with-lease` action, not an unconditional overwrite. Desktop and Mobile offer it only after a rejected push, not as a toolbar button. Pull defaults to fast-forward only; if the histories have diverged, Agent-Up reports that instead of Git's raw abort text.
+Force push is a confirmed `--force-with-lease` action, not an unconditional overwrite. Desktop and Mobile offer it only after a rejected push, not as a toolbar button. Push on a branch with no upstream reports that instead of creating tracking. Pull defaults to fast-forward only; if the histories have diverged, Agent-Up reports that instead of Git's raw abort text.
 </DocStep>
 </DocSteps>
 
