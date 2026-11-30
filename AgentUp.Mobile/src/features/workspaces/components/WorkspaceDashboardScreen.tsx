@@ -19,6 +19,7 @@ import {
 } from '../providers/WorkspaceStatusProvider';
 import { PublicIcon } from '@/features/shell/components/PublicIcon';
 import { agentUpTheme, auBox, auText } from '@agent-up/design-system/native';
+import { newUiBox, newUiText } from '@agent-up/design-system/new-ui-native';
 
 type WorkspaceDashboardScreenProps = {
   workspace: Workspace;
@@ -86,33 +87,31 @@ export function WorkspaceDashboardScreen({ workspace }: WorkspaceDashboardScreen
   return (
     <WorkspacePage>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.lifecycleRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={lifecycle.accessibilityLabel}
-            accessibilityState={{ disabled: lifecycleDisabled, busy: lifecycle.busy || actionPending }}
-            disabled={lifecycleDisabled}
-            onPress={() => { void runLifecycle(); }}
-            style={[styles.lifecycleButton, lifecycleDisabled && styles.lifecycleButtonDisabled]}>
-            <Text style={styles.lifecycleIcon}>{lifecycle.glyph}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Export Report"
-            accessibilityState={{ disabled: exporting || !server, busy: exporting }}
-            disabled={exporting || !server}
-            onPress={() => { void exportReport(); }}
-            style={[styles.lifecycleButton, (exporting || !server) && styles.lifecycleButtonDisabled]}>
-            <PublicIcon name="download" size={14} />
-          </Pressable>
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-            style={statusDotStyle(ledState)}
-          />
-          <View style={styles.lifecycleCopy}>
-            <Text style={styles.listTitle}>{workspace.displayName}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.listDetail}>{statusLabel}</Text>
+        {/* The workspace is one card, in the Team card style: its controls on the head, its health as a pill. */}
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Text style={[styles.cardName, styles.grow]}>Workspace</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={lifecycle.accessibilityLabel}
+              accessibilityState={{ disabled: lifecycleDisabled, busy: lifecycle.busy || actionPending }}
+              disabled={lifecycleDisabled}
+              onPress={() => { void runLifecycle(); }}
+              style={[styles.lifecycleButton, lifecycleDisabled && styles.lifecycleButtonDisabled]}>
+              <Text style={styles.lifecycleIcon}>{lifecycle.glyph}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Export Report"
+              accessibilityState={{ disabled: exporting || !server, busy: exporting }}
+              disabled={exporting || !server}
+              onPress={() => { void exportReport(); }}
+              style={[styles.lifecycleButton, (exporting || !server) && styles.lifecycleButtonDisabled]}>
+              <PublicIcon name="download" size={14} />
+            </Pressable>
+          </View>
+          <View style={styles.pills}>
+            <StatusPill state={ledState} label={statusLabel} live />
           </View>
         </View>
 
@@ -140,33 +139,45 @@ export function WorkspaceDashboardScreen({ workspace }: WorkspaceDashboardScreen
 
 function ApplicationRow({ application, onPress }: { application: WorkspaceApplication; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open application ${application.name}`} onPress={onPress} style={styles.listCard}>
-      <View style={styles.listHeader}>
-        <View style={statusDotStyle(application.state)} />
-        <Text style={styles.listTitle}>{application.name}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open application ${application.name}`} onPress={onPress} style={styles.card}>
+      <View style={styles.cardHead}>
+        <Text style={styles.cardName}>{application.name}</Text>
       </View>
-      <Text style={styles.listDetail}>{application.state}</Text>
+      <View style={styles.pills}>
+        <StatusPill state={application.state} label={application.state} />
+      </View>
       {application.capabilityStatus && !application.capabilityStatus.canRun &&
-        <Text style={styles.listDetail}>
+        <Text style={styles.empty}>
           {application.capabilityStatus.messages.join(' ') || `${application.capabilityStatus.capabilityId} cannot run`}
         </Text>}
     </Pressable>
   );
 }
 
+/** A state as the Team cards show one: a quiet pill with the status dot and its word. */
+function StatusPill({ state, label, live = false }: { state: string; label: string; live?: boolean }) {
+  return (
+    <View style={styles.pill}>
+      <View accessibilityElementsHidden importantForAccessibility="no" style={statusDotStyle(state)} />
+      <Text accessibilityLiveRegion={live ? 'polite' : undefined} style={styles.pillText}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { padding: agentUpTheme.spacing[4], paddingBottom: agentUpTheme.spacing[8], gap: 16, width: '100%' },
-  lifecycleRow: { ...auBox('workspace'), flexDirection: 'row', alignItems: 'center', gap: agentUpTheme.spacing[2] },
+  content: { ...newUiBox('aunRepoList'), gap: 12, paddingVertical: agentUpTheme.spacing[4], paddingBottom: agentUpTheme.spacing[8], width: '100%' },
+  card: { ...newUiBox('aunRepoCard'), gap: 12 },
+  cardHead: { ...newUiBox('aunRepoCardHead'), flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardName: newUiText('aunRepoCardName'),
+  grow: { flex: 1, minWidth: 0 },
+  pills: { ...newUiBox('aunRepoCardCounts'), flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  pill: { ...newUiBox('aunRepoCount'), flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
+  pillText: newUiText('aunMemberStatus'),
   lifecycleButton: { ...auBox('lifecycleButton'), alignItems: 'center', justifyContent: 'center' },
   lifecycleButtonDisabled: auBox('lifecycleButtonDisabled'),
   lifecycleIcon: auText('lifecycleButton'),
-  lifecycleCopy: { flex: 1, gap: 2 },
   error: auText('badgeDanger'),
   section: { gap: 10 },
   sectionTitle: auText('fieldLabel'),
   empty: auText('muted'),
-  listCard: { ...auBox('workspace'), flexDirection: 'column', gap: 2 },
-  listHeader: { flexDirection: 'row', alignItems: 'center', gap: agentUpTheme.spacing[2] },
-  listTitle: auText('workspaceName'),
-  listDetail: auText('workspaceBranch'),
 });
