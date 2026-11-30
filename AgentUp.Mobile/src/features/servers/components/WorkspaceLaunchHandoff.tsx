@@ -9,6 +9,7 @@ export function WorkspaceLaunchHandoff({ replace }: { replace: boolean }) {
 
   return (
     <View
+      testID="ios-boot-handoff"
       style={styles.canvas}
       onLayout={() => {
         if (!replace || started.current) {

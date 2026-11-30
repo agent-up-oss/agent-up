@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ServerSetupScreen } from '@/features/servers/components/ServerSetupScreen';
 import { WorkspaceLaunchHandoff } from '@/features/servers/components/WorkspaceLaunchHandoff';
 import { useServers } from '@/features/servers/controllers/ServersContext';
+import { emitIosBootReady } from '@/features/servers/providers/IosBootProbeProvider';
 import { rootIndexView } from '@/features/servers/providers/RootLaunchProvider';
 
 function first(value?: string | string[]): string | undefined {
@@ -12,6 +14,9 @@ export default function RootIndex() {
   const { hasValidLogin, ready } = useServers();
   const { server, workspace } = useLocalSearchParams<{ server?: string | string[]; workspace?: string | string[] }>();
   const view = rootIndexView(ready, hasValidLogin);
+  useEffect(() => {
+    emitIosBootReady(view);
+  }, [view]);
   if (view === 'connect') {
     return <ServerSetupScreen presetServerUrl={first(server)} presetWorkspaceId={first(workspace)} />;
   }

@@ -295,6 +295,13 @@
           "proves": "The same sign-ins on a real iOS simulator."
         },
         {
+          "id": "boot-ios",
+          "title": "Boot the iOS client",
+          "row": "Classic shell",
+          "column": "Native platform",
+          "proves": "The shipping AgentUp.Mobile client, compiled the same way as the store archive, launches on an iOS 27 simulator, contains the void-TurboModule abort guard in its React binary, and stays up through first paint. Sign-in on iOS launches the chat harness, not this binary, and the store archive does not launch the IPA."
+        },
+        {
           "id": "store-android",
           "title": "Android store bundle",
           "row": "Classic shell",
@@ -361,7 +368,7 @@
         {
           "leg": "store-ios",
           "kind": "gap",
-          "reason": "Builds, signs and validates the binary; no journey runs it on a device."
+          "reason": "Builds, signs and validates the App Store IPA. Mobile · Boot the iOS client launches the same shipping app on an iOS 27 simulator; a TestFlight or device install of this IPA is still not run."
         }
       ]
     },

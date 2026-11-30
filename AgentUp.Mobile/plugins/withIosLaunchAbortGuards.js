@@ -146,6 +146,7 @@ function withIosLaunchAbortGuards(config) {
 module.exports = withIosLaunchAbortGuards;
 module.exports.TURBO_MODULE_RELATIVE = TURBO_MODULE_RELATIVE;
 module.exports.SCREEN_RELATIVE = SCREEN_RELATIVE;
+module.exports.VOID_PATCHED_MARKER = VOID_PATCHED_MARKER;
 module.exports.PREBUILT_RNCORE_OFF = PREBUILT_RNCORE_OFF;
 module.exports.RN_DEP_OFF = RN_DEP_OFF;
 module.exports.patchVoidTurboModule = patchVoidTurboModule;
