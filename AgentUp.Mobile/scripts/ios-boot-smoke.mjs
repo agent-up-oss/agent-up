@@ -71,24 +71,66 @@ export function parseSimctlLaunchPid(output) {
 }
 
 export function pickIos27Runtime(runtimes) {
-  const matches = (runtimes ?? []).filter(runtime => {
-    if (runtime.isAvailable === false) return false;
-    const name = String(runtime.name ?? '');
-    const version = String(runtime.version ?? '');
-    return /^iOS\s+27(\.|$)/.test(name) || /^27\./.test(version);
-  });
+  const matches = ios27Runtimes(runtimes);
   if (matches.length === 0) {
     throw new Error('No iOS 27 simulator runtime is installed. The TestFlight abort is iOS 27-only; macos-latest / iOS 26 cannot catch it.');
   }
-  return matches.sort((a, b) => String(b.version).localeCompare(String(a.version), 'en', { numeric: true }))[0];
+  return rankIos27Runtimes(matches)[0];
 }
 
 export function pickIphoneDeviceType(deviceTypes) {
-  const phones = (deviceTypes ?? []).filter(type => String(type.name ?? '').startsWith('iPhone'));
+  const phones = iphoneDeviceTypes(deviceTypes);
   if (phones.length === 0) {
     throw new Error('No iPhone simulator device type is installed.');
   }
-  return phones.sort((a, b) => deviceTypeRank(b.name) - deviceTypeRank(a.name))[0];
+  return phones[0];
+}
+
+export function compatibleIphoneDeviceTypes(runtime, deviceTypes) {
+  const phones = iphoneDeviceTypes(deviceTypes);
+  const supported = runtime?.supportedDeviceTypes ?? [];
+  if (supported.length === 0) {
+    return phones;
+  }
+  const ids = new Set(supported.map(type => type.identifier));
+  return phones.filter(type => ids.has(type.identifier));
+}
+
+export function pickIos27LaunchTarget(runtimes, deviceTypes) {
+  const matches = ios27Runtimes(runtimes);
+  if (matches.length === 0) {
+    throw new Error('No iOS 27 simulator runtime is installed. The TestFlight abort is iOS 27-only; macos-latest / iOS 26 cannot catch it.');
+  }
+  for (const runtime of rankIos27Runtimes(matches)) {
+    const phones = compatibleIphoneDeviceTypes(runtime, deviceTypes);
+    if (phones.length > 0) {
+      return { runtime, deviceTypes: phones };
+    }
+  }
+  throw new Error('No iPhone simulator device type is compatible with an iOS 27 runtime.');
+}
+
+export function isIncompatibleDeviceError(error) {
+  const text = `${error?.message ?? ''}\n${error?.stderr ?? ''}\n${error?.stdout ?? ''}`;
+  return /Incompatible device/i.test(text);
+}
+
+export async function createIos27Simulator(deviceName, runtime, deviceTypes, { exec = execXcrun } = {}) {
+  let lastError;
+  for (const deviceType of deviceTypes ?? []) {
+    try {
+      const { stdout } = await exec(['simctl', 'create', deviceName, deviceType.identifier, runtime.identifier]);
+      return { udid: String(stdout ?? '').trim() || deviceName, deviceType };
+    } catch (cause) {
+      lastError = cause;
+      if (!isIncompatibleDeviceError(cause)) {
+        throw cause;
+      }
+    }
+  }
+  const tried = (deviceTypes ?? []).map(type => type.identifier).join(', ') || 'none';
+  const detail = lastError instanceof Error ? lastError.message : String(lastError ?? '');
+  throw new Error(`No compatible iPhone simulator could be created for ${runtime?.identifier}. Tried: ${tried}. ${detail}`);
 }
 
 export function readCrashReports(directories, { readFile = readFileSync, list = safeList } = {}) {
@@ -193,6 +235,29 @@ export async function waitFor(description, condition, { timeoutMs = LAUNCH_TIMEO
   throw new Error(`Timed out after ${timeoutMs}ms waiting for ${description}.${detail}`);
 }
 
+function ios27Runtimes(runtimes) {
+  return (runtimes ?? []).filter(runtime => {
+    if (runtime.isAvailable === false) return false;
+    const name = String(runtime.name ?? '');
+    const version = String(runtime.version ?? '');
+    return /^iOS\s+27(\.|$)/.test(name) || /^27\./.test(version);
+  });
+}
+
+function rankIos27Runtimes(runtimes) {
+  return [...runtimes].sort((a, b) => {
+    const version = String(b.version).localeCompare(String(a.version), 'en', { numeric: true });
+    if (version !== 0) return version;
+    return String(a.identifier ?? '').length - String(b.identifier ?? '').length;
+  });
+}
+
+function iphoneDeviceTypes(deviceTypes) {
+  return (deviceTypes ?? [])
+    .filter(type => String(type.name ?? '').startsWith('iPhone'))
+    .sort((a, b) => deviceTypeRank(b.name) - deviceTypeRank(a.name));
+}
+
 function deviceTypeRank(name) {
   const parts = String(name).split(/\s+/).map(part => Number.parseInt(part, 10)).filter(Number.isFinite);
   return parts.reduce((sum, part) => sum * 100 + part, 0);
@@ -256,11 +321,22 @@ export async function launchIosApp(appDir, {
 
   const runtimes = JSON.parse((await execXcrun(['simctl', 'list', 'runtimes', '--json'])).stdout).runtimes;
   const deviceTypes = JSON.parse((await execXcrun(['simctl', 'list', 'devicetypes', '--json'])).stdout).devicetypes;
-  const runtime = pickIos27Runtime(runtimes);
-  const deviceType = pickIphoneDeviceType(deviceTypes);
+  const target = pickIos27LaunchTarget(runtimes, deviceTypes);
   const deviceName = `agent-up-boot-${process.pid}`;
-  const created = (await execXcrun(['simctl', 'create', deviceName, deviceType.identifier, runtime.identifier])).stdout.trim();
-  const udid = created || deviceName;
+  writeFileSync(
+    join(artifactsDir, 'simulator.txt'),
+    [
+      `runtime=${target.runtime.identifier}`,
+      `candidates=${target.deviceTypes.map(type => type.identifier).join(',')}`,
+    ].join('\n') + '\n',
+  );
+  let udid;
+  const created = await createIos27Simulator(deviceName, target.runtime, target.deviceTypes);
+  udid = created.udid;
+  writeFileSync(
+    join(artifactsDir, 'simulator.txt'),
+    `runtime=${target.runtime.identifier}\ndevice=${created.deviceType.identifier}\nudid=${udid}\n`,
+  );
   const logPath = join(artifactsDir, 'sim.log');
   writeFileSync(logPath, '');
   let logProcess;
@@ -325,23 +401,27 @@ export async function launchIosApp(appDir, {
     writeFileSync(join(artifactsDir, 'boot-ready.txt'), `${verdict.view}\n`);
     return { udid, pid, view: verdict.view };
   } catch (error) {
-    try {
-      await execXcrun(['simctl', 'io', udid, 'screenshot', join(artifactsDir, 'boot.png')]);
-    } catch {
-      // The simulator may already be gone; the log and crash reports are the useful evidence.
+    if (udid) {
+      try {
+        await execXcrun(['simctl', 'io', udid, 'screenshot', join(artifactsDir, 'boot.png')]);
+      } catch {
+        // The simulator may already be gone; the log and crash reports are the useful evidence.
+      }
     }
     throw error;
   } finally {
     if (logProcess && !logProcess.killed) logProcess.kill('SIGTERM');
-    try {
-      await execXcrun(['simctl', 'shutdown', udid]);
-    } catch {
-      // Already off.
-    }
-    try {
-      await execXcrun(['simctl', 'delete', udid]);
-    } catch {
-      // Already deleted.
+    if (udid) {
+      try {
+        await execXcrun(['simctl', 'shutdown', udid]);
+      } catch {
+        // Already off.
+      }
+      try {
+        await execXcrun(['simctl', 'delete', udid]);
+      } catch {
+        // Already deleted.
+      }
     }
   }
 }

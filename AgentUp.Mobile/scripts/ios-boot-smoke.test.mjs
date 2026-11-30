@@ -9,11 +9,13 @@ import test from 'node:test';
 const require = createRequire(import.meta.url);
 const { VOID_PATCHED_MARKER } = require('../plugins/withIosLaunchAbortGuards.js');
 const {
+  createIos27Simulator,
   evaluateLaunchObservation,
   findBuiltApp,
   inspectIosApp,
   parseSimctlLaunchPid,
   pidIsAlive,
+  pickIos27LaunchTarget,
   pickIos27Runtime,
   pickIphoneDeviceType,
   resolveIosXcode,
@@ -60,6 +62,84 @@ test('picks the newest iPhone device type the image ships', () => {
     { name: 'iPad Pro 13-inch', identifier: 'pad' },
   ]);
   assert.equal(device.identifier, '17');
+});
+
+test('does not pair iPhone 18 Pro with an iPhone 19-only iOS 27 runtime', () => {
+  const target = pickIos27LaunchTarget(
+    [{
+      name: 'iOS 27.2',
+      version: '27.2',
+      isAvailable: true,
+      identifier: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4',
+      supportedDeviceTypes: [
+        { name: 'iPhone 19 Pro', identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-19-Pro' },
+      ],
+    }],
+    [
+      { name: 'iPhone 18 Pro', identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro' },
+      { name: 'iPhone 19 Pro', identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-19-Pro' },
+    ],
+  );
+  assert.equal(target.runtime.identifier, 'com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4');
+  assert.equal(target.deviceTypes[0].identifier, 'com.apple.CoreSimulator.SimDeviceType.iPhone-19-Pro');
+});
+
+test('prefers a generic iOS 27 runtime over a device-locked one at the same version', () => {
+  const target = pickIos27LaunchTarget(
+    [
+      {
+        name: 'iOS 27.2',
+        version: '27.2',
+        isAvailable: true,
+        identifier: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4',
+        supportedDeviceTypes: [
+          { identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-19-Pro' },
+        ],
+      },
+      {
+        name: 'iOS 27.2',
+        version: '27.2',
+        isAvailable: true,
+        identifier: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2',
+        supportedDeviceTypes: [
+          { identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro' },
+        ],
+      },
+    ],
+    [
+      { name: 'iPhone 18 Pro', identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro' },
+      { name: 'iPhone 19 Pro', identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-19-Pro' },
+    ],
+  );
+  assert.equal(target.runtime.identifier, 'com.apple.CoreSimulator.SimRuntime.iOS-27-2');
+  assert.equal(target.deviceTypes[0].identifier, 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro');
+});
+
+test('retries simctl create after an Incompatible device error', async () => {
+  const tried = [];
+  const exec = async args => {
+    tried.push(args[3]);
+    if (String(args[3]).includes('iPhone-18')) {
+      const error = new Error('Command failed: xcrun simctl create\nIncompatible device');
+      error.stderr = 'Incompatible device';
+      throw error;
+    }
+    return { stdout: 'UDID-16\n', stderr: '' };
+  };
+  const created = await createIos27Simulator(
+    'boot',
+    { identifier: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2' },
+    [
+      { identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro' },
+      { identifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-16' },
+    ],
+    { exec },
+  );
+  assert.equal(created.udid, 'UDID-16');
+  assert.deepEqual(tried, [
+    'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro',
+    'com.apple.CoreSimulator.SimDeviceType.iPhone-16',
+  ]);
 });
 
 test('parses the pid simctl launch prints', () => {
