@@ -48,7 +48,7 @@
       "expectations": [
         { "kind": "Text", "value": "Autonomous" },
         { "kind": "Text", "value": "Off" },
-        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Enable" } }
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Enable Autonomous" } }
       ]
     }
   ]
