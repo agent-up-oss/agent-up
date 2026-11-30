@@ -131,8 +131,25 @@ export function bootLogStreamCommand() {
   };
 }
 
-export function simulatorAppPath(developerDir) {
-  return join(String(developerDir ?? '').trim(), 'Applications', 'Simulator.app');
+export function simulatorUiCandidates(developerDir) {
+  const dir = String(developerDir ?? '').trim();
+  const xcodeContents = join(dir, '..');
+  // Xcode 27 replaced Simulator.app with DeviceHub.app and moved it out of Developer/.
+  return [
+    { path: join(xcodeContents, 'Applications', 'DeviceHub.app'), processName: 'DeviceHub' },
+    { path: join(dir, 'Applications', 'Simulator.app'), processName: 'Simulator' },
+    { path: join(xcodeContents, 'Applications', 'Simulator.app'), processName: 'Simulator' },
+  ];
+}
+
+export function resolveSimulatorUiApp(developerDir, { exists = existsSync } = {}) {
+  const match = simulatorUiCandidates(developerDir).find(candidate => exists(candidate.path));
+  if (!match) {
+    throw new Error(
+      `No Device Hub or Simulator app under ${developerDir}. Xcode 27 ships DeviceHub.app at Contents/Applications.`,
+    );
+  }
+  return match;
 }
 
 export function formatLaunchAttempt(cause) {
@@ -145,9 +162,9 @@ export function formatLaunchAttempt(cause) {
   ].join(' ');
 }
 
-export async function simulatorAppIsRunning({ exec = execFile } = {}) {
+export async function simulatorUiIsRunning(processName, { exec = execFile } = {}) {
   try {
-    await exec('pgrep', ['-x', 'Simulator'], { encoding: 'utf8' });
+    await exec('pgrep', ['-x', processName], { encoding: 'utf8' });
     return true;
   } catch {
     return false;
@@ -156,14 +173,17 @@ export async function simulatorAppIsRunning({ exec = execFile } = {}) {
 
 export async function openSimulatorForDevice(udid, {
   developerDir,
+  exists = existsSync,
   execOpen = args => execFile('open', args, { encoding: 'utf8' }),
-  isRunning = simulatorAppIsRunning,
+  isRunning,
   wait = waitFor,
 } = {}) {
   const dir = String(developerDir ?? (await execXcrun(['xcode-select', '-p'])).stdout).trim();
-  const app = simulatorAppPath(dir);
-  await execOpen(['-a', app, '--args', '-CurrentDeviceUDID', udid]);
-  await wait('Simulator.app to be running', isRunning, { timeoutMs: 60_000 });
+  const app = resolveSimulatorUiApp(dir, { exists });
+  await execOpen(['-a', app.path, '--args', '-CurrentDeviceUDID', udid]);
+  const running = isRunning ?? (() => simulatorUiIsRunning(app.processName));
+  await wait('the simulator UI to be running', running, { timeoutMs: 60_000 });
+  return app;
 }
 
 export async function launchIosAppProcess(udid, bundleId, {
@@ -423,8 +443,8 @@ export async function launchIosApp(appDir, {
   let logProcess;
   try {
     await execXcrun(['simctl', 'boot', udid]);
-    // simctl boot leaves SpringBoard on a framebuffer, but hosted Xcode 27 runners do not
-    // return a process handle from simctl launch until Simulator.app is attached.
+    // simctl boot leaves SpringBoard on a framebuffer. Hosted Xcode 27 does not return a
+    // process handle from simctl launch until Device Hub (not Simulator.app) is attached.
     await openSimulatorForDevice(udid);
     await execXcrun(['simctl', 'bootstatus', udid, '-b']);
     await execXcrun(['simctl', 'install', udid, appDir]);

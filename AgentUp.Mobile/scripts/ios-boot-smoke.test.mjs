@@ -23,7 +23,7 @@ const {
   pickIos27Runtime,
   pickIphoneDeviceType,
   resolveIosXcode,
-  simulatorAppPath,
+  resolveSimulatorUiApp,
   waitFor,
   NeverGoingToHappen,
 } = await import('./ios-boot-smoke.mjs');
@@ -120,35 +120,57 @@ test('prefers a generic iOS 27 runtime over a device-locked one at the same vers
   assert.equal(target.deviceTypes[0].identifier, 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro');
 });
 
-test('opens Simulator.app for the booted UDID instead of launching against a headless runtime', async () => {
+test('opens Device Hub on Xcode 27 instead of a Simulator.app path that does not exist', async () => {
   const opened = [];
-  let runningChecks = 0;
-  await openSimulatorForDevice('UDID-27', {
-    developerDir: '/Applications/Xcode_27.1.app/Contents/Developer',
+  const developerDir = '/Applications/Xcode_27.1.app/Contents/Developer';
+  const app = await openSimulatorForDevice('UDID-27', {
+    developerDir,
+    exists: candidate => candidate.endsWith('DeviceHub.app'),
     execOpen: async args => {
       opened.push(args);
     },
-    isRunning: async () => {
-      runningChecks += 1;
-      return runningChecks > 1;
-    },
-    wait: async (_description, condition) => {
-      let last = false;
-      for (let i = 0; i < 3; i += 1) {
-        last = await condition();
-        if (last) return last;
-      }
-      throw new Error('Simulator.app did not start');
-    },
+    isRunning: async () => true,
+    wait: async (_description, condition) => condition(),
   });
-  assert.equal(simulatorAppPath('/Applications/Xcode_27.1.app/Contents/Developer'), '/Applications/Xcode_27.1.app/Contents/Developer/Applications/Simulator.app');
+  assert.equal(
+    resolveSimulatorUiApp(developerDir, { exists: candidate => candidate.endsWith('DeviceHub.app') }).path,
+    '/Applications/Xcode_27.1.app/Contents/Applications/DeviceHub.app',
+  );
+  assert.equal(app.processName, 'DeviceHub');
   assert.deepEqual(opened, [[
     '-a',
-    '/Applications/Xcode_27.1.app/Contents/Developer/Applications/Simulator.app',
+    '/Applications/Xcode_27.1.app/Contents/Applications/DeviceHub.app',
     '--args',
     '-CurrentDeviceUDID',
     'UDID-27',
   ]]);
+});
+
+test('still opens Simulator.app when Device Hub is absent', async () => {
+  const opened = [];
+  await openSimulatorForDevice('UDID-16', {
+    developerDir: '/Applications/Xcode.app/Contents/Developer',
+    exists: candidate => candidate.endsWith('Simulator.app') && candidate.includes('/Developer/'),
+    execOpen: async args => {
+      opened.push(args);
+    },
+    isRunning: async () => true,
+    wait: async (_description, condition) => condition(),
+  });
+  assert.deepEqual(opened, [[
+    '-a',
+    '/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app',
+    '--args',
+    '-CurrentDeviceUDID',
+    'UDID-16',
+  ]]);
+});
+
+test('refuses to guess when neither Device Hub nor Simulator.app is installed', () => {
+  assert.throws(
+    () => resolveSimulatorUiApp('/Applications/Xcode_27.1.app/Contents/Developer', { exists: () => false }),
+    /DeviceHub.app/,
+  );
 });
 
 test('streams unified logs through host log, not a simctl spawn that blocks launch', () => {
