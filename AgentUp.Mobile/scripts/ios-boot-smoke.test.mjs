@@ -13,6 +13,8 @@ const {
   evaluateLaunchObservation,
   findBuiltApp,
   inspectIosApp,
+  isNoSuchProcessLaunchError,
+  launchIosAppProcess,
   parseSimctlLaunchPid,
   pidIsAlive,
   pickIos27LaunchTarget,
@@ -113,6 +115,35 @@ test('prefers a generic iOS 27 runtime over a device-locked one at the same vers
   );
   assert.equal(target.runtime.identifier, 'com.apple.CoreSimulator.SimRuntime.iOS-27-2');
   assert.equal(target.deviceTypes[0].identifier, 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro');
+});
+
+test('retries simctl launch after No such process instead of attaching stdout pipes', async () => {
+  const error = new Error('Simulator device failed to launch net.themassiveone.agent-up.ios.\nNo such process');
+  error.stderr = "Application launch did not return a process handle nor launch error.\nNo such process";
+  assert.equal(isNoSuchProcessLaunchError(error), true);
+
+  let attempts = 0;
+  const exec = async (args, options) => {
+    assert.equal(args.includes('--stdout=artifacts/ios-boot/stdout.txt'), false);
+    assert.equal(Boolean(options?.timeout), true);
+    attempts += 1;
+    if (attempts === 1) throw error;
+    return { stdout: 'net.themassiveone.agent-up.ios: 61234\n', stderr: '' };
+  };
+  const launched = await launchIosAppProcess('UDID', 'net.themassiveone.agent-up.ios', {
+    exec,
+    timeoutMs: 1_000,
+    wait: async (_description, condition) => {
+      let last;
+      for (let i = 0; i < 3; i += 1) {
+        last = await condition();
+        if (last) return last;
+      }
+      throw new Error('did not get a pid');
+    },
+  });
+  assert.equal(launched.pid, 61234);
+  assert.equal(attempts, 2);
 });
 
 test('retries simctl create after an Incompatible device error', async () => {

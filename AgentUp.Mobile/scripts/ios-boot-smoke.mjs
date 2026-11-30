@@ -115,6 +115,33 @@ export function isIncompatibleDeviceError(error) {
   return /Incompatible device/i.test(text);
 }
 
+export function isNoSuchProcessLaunchError(error) {
+  const text = `${error?.message ?? ''}\n${error?.stderr ?? ''}\n${error?.stdout ?? ''}`;
+  return /No such process/i.test(text) || /did not return a process handle/i.test(text);
+}
+
+export async function launchIosAppProcess(udid, bundleId, {
+  exec = execXcrun,
+  timeoutMs = 60_000,
+  attemptTimeoutMs = 20_000,
+  wait = waitFor,
+} = {}) {
+  return wait('simctl launch to return a pid', async () => {
+    try {
+      const result = await exec(['simctl', 'launch', udid, bundleId], { timeout: attemptTimeoutMs });
+      const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+      const pid = parseSimctlLaunchPid(output);
+      if (pid) return { pid, output };
+      throw new Error(`simctl launch did not print a pid: ${output}`);
+    } catch (cause) {
+      if (isNoSuchProcessLaunchError(cause) || cause?.code === 'ETIMEDOUT' || cause?.killed) {
+        return false;
+      }
+      throw cause;
+    }
+  }, { timeoutMs });
+}
+
 export async function createIos27Simulator(deviceName, runtime, deviceTypes, { exec = execXcrun } = {}) {
   let lastError;
   for (const deviceType of deviceTypes ?? []) {
@@ -365,23 +392,11 @@ export async function launchIosApp(appDir, {
     });
     await waitFor('the simulator log stream to start', async () => Boolean(logProcess.pid), { timeoutMs: 15_000 });
 
-    const stdoutPath = join(artifactsDir, 'stdout.txt');
-    const stderrPath = join(artifactsDir, 'stderr.txt');
-    writeFileSync(stdoutPath, '');
-    writeFileSync(stderrPath, '');
-    const launched = await execXcrun([
-      'simctl',
-      'launch',
-      `--stdout=${stdoutPath}`,
-      `--stderr=${stderrPath}`,
-      udid,
-      bundleId,
-    ]);
-    const pid = parseSimctlLaunchPid(launched.stdout + launched.stderr);
-    if (!pid) {
-      throw new Error(`simctl launch did not print a pid: ${launched.stdout} ${launched.stderr}`);
-    }
-    writeFileSync(join(artifactsDir, 'launch.txt'), `${launched.stdout}\n${launched.stderr}\npid=${pid}\n`);
+    // Do not pass --stdout/--stderr. On Xcode 27 that waits for a process handle that
+    // never arrives (NSPOSIXErrorDomain 3 / No such process) while SpringBoard still
+    // shows the home screen with the icon installed.
+    const launched = await launchIosAppProcess(udid, bundleId);
+    writeFileSync(join(artifactsDir, 'launch.txt'), `${launched.output}\npid=${launched.pid}\n`);
 
     const crashDirs = [
       join(homedir(), 'Library', 'Logs', 'CoreSimulator', udid, 'DiagnosticReports'),
@@ -389,8 +404,8 @@ export async function launchIosApp(appDir, {
     ];
     const verdict = await waitFor('the shipping iOS client to stay up through first paint', async () => {
       const observation = evaluateLaunchObservation({
-        logs: [readCaptured(stdoutPath), readCaptured(stderrPath), readCaptured(logPath)].join('\n'),
-        pidAlive: pidIsAlive(pid),
+        logs: readCaptured(logPath),
+        pidAlive: pidIsAlive(launched.pid),
         crashes: readCrashReports(crashDirs),
       });
       if (observation.ok) return observation;
@@ -399,7 +414,7 @@ export async function launchIosApp(appDir, {
     }, { timeoutMs });
 
     writeFileSync(join(artifactsDir, 'boot-ready.txt'), `${verdict.view}\n`);
-    return { udid, pid, view: verdict.view };
+    return { udid, pid: launched.pid, view: verdict.view };
   } catch (error) {
     if (udid) {
       try {
