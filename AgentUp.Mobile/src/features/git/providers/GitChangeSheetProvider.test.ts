@@ -52,15 +52,18 @@ test('the sheet follows the finger and resists past either detent instead of clo
   assert.equal(gitChangeSheetDraggedHeight(800, -100, detents), 820);
 });
 
-test('a slow release settles at the nearer detent', () => {
-  assert.equal(settleGitChangeSheet({ height: 600, velocity: 0, detents }), 'full');
-  assert.equal(settleGitChangeSheet({ height: 350, velocity: 0, detents }), 'peek');
+test('a slow release switches detent after a short pull and otherwise goes back', () => {
+  // A pull of 96 points from where the sheet rested is enough either way.
+  assert.equal(settleGitChangeSheet({ height: detents.full - 100, velocity: 0, detents, from: 'full' }), 'peek');
+  assert.equal(settleGitChangeSheet({ height: detents.full - 80, velocity: 0, detents, from: 'full' }), 'full');
+  assert.equal(settleGitChangeSheet({ height: detents.peek + 100, velocity: 0, detents, from: 'peek' }), 'full');
+  assert.equal(settleGitChangeSheet({ height: detents.peek + 80, velocity: 0, detents, from: 'peek' }), 'peek');
 });
 
-test('a flick goes its way and a flick down never closes the sheet', () => {
-  assert.equal(settleGitChangeSheet({ height: 260, velocity: -1.4, detents }), 'full');
-  assert.equal(settleGitChangeSheet({ height: 760, velocity: 1.4, detents }), 'peek');
-  assert.equal(settleGitChangeSheet({ height: 190, velocity: 2, detents }), 'peek');
+test('a light flick goes its way and a flick down never closes the sheet', () => {
+  assert.equal(settleGitChangeSheet({ height: 260, velocity: -0.5, detents, from: 'peek' }), 'full');
+  assert.equal(settleGitChangeSheet({ height: 760, velocity: 0.5, detents, from: 'full' }), 'peek');
+  assert.equal(settleGitChangeSheet({ height: 190, velocity: 2, detents, from: 'peek' }), 'peek');
 });
 
 test('the heading counts what the next commit takes', () => {

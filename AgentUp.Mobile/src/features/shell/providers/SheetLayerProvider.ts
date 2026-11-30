@@ -3,9 +3,9 @@
  *
  * A page clips what it draws, so a sheet resting on a page could only ever grow to that page. A
  * sheet layer spans the surface the page sits in, so a sheet drawn there rests on its page's bottom
- * edge but opens past the tab bar under the page. It never opens over the head above the page: the
- * sheet docks right below it, so what it belongs to stays in view. Kept free of React Native so the
- * arithmetic is tested under plain Node.
+ * edge but opens over everything in the layer - the tab bar under the page and the head above it -
+ * the way every other sheet opened in a sheet covers that sheet whole. Kept free of React Native so
+ * the arithmetic is tested under plain Node.
  */
 
 /** A rectangle's vertical extent in window coordinates. */
@@ -15,14 +15,14 @@ export type WindowSpan = { y: number; height: number };
 export type SheetLayerFrame = { height: number; bottomInset: number };
 
 /**
- * Where a sheet that rests on `page` reaches inside `layer`: from the top of the page, which is the
- * bottom of the head above it, down to the bottom of the layer. It never opens under the phone's own
- * chrome: `topInset` is how far that reaches down the window.
+ * Where a sheet that rests on `page` reaches inside `layer`: from the top of the layer, over the head
+ * above the page, down to the bottom of the layer. It never opens under the phone's own chrome:
+ * `topInset` is how far that reaches down the window.
  */
 export function sheetLayerFrame(input: { layer: WindowSpan; page: WindowSpan; topInset: number }): SheetLayerFrame {
   const { layer, page, topInset } = input;
   const layerBottom = layer.y + layer.height;
-  const top = Math.max(page.y, layer.y, topInset);
+  const top = Math.max(layer.y, topInset);
   return {
     height: Math.max(0, Math.round(layerBottom - top)),
     bottomInset: Math.max(0, Math.round(layerBottom - (page.y + page.height))),

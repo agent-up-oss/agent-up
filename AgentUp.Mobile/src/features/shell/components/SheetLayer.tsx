@@ -22,7 +22,7 @@ export type SheetLayerHandle = {
   topInset: number;
   /**
    * How far below the layer's top the head above the page ends, once a `SheetDockMark` under that
-   * head has been measured. The Git change list stops there when drawn up, so the head stays in view.
+   * head has been measured. It is how far the sheet's own drag handle reaches.
    */
   dock: number | null;
   /** Called by the `SheetDockMark` under the head when it is laid out. */

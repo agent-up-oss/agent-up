@@ -24,8 +24,9 @@ let sheetKeys = 0;
  * the peek; it never closes. `pageHeight` is the height of the page it rests on.
  *
  * Inside a sheet layer - a team member's sheet - the sheet is drawn in that layer rather than in the
- * page, so drawn up it covers the member's tab bar too and docks right below the member's head.
- * Elsewhere the page clips it.
+ * page, so drawn up it covers the whole member sheet, head and tab bar included, like every other
+ * sheet opened there. While it is open the member sheet does not take drags, so pulling it back
+ * down never closes the member. Elsewhere the page clips it.
  */
 export function GitChangeSheet({ pageHeight, count, children }: {
   pageHeight: number;
@@ -101,7 +102,7 @@ export function GitChangeSheet({ pageHeight, count, children }: {
       },
       onPanResponderRelease: (_, gesture) => {
         const height = gitChangeSheetDraggedHeight(live.current.start, gesture.dy, live.current.detents);
-        rest(settleGitChangeSheet({ height, velocity: gesture.vy, detents: live.current.detents }), gesture.vy);
+        rest(settleGitChangeSheet({ height, velocity: gesture.vy, detents: live.current.detents, from: live.current.detent }), gesture.vy);
       },
       onPanResponderTerminate: () => rest(live.current.detent),
       onPanResponderTerminationRequest: () => false,
@@ -121,6 +122,12 @@ export function GitChangeSheet({ pageHeight, count, children }: {
   }, [layer]);
 
   const expanded = detent === 'full';
+  // Open, it covers the member's head, so the member sheet must not take a drag meant for this one.
+  useEffect(() => {
+    if (!layer || !layered) return;
+    layer.cover(key, expanded);
+    return () => layer.cover(key, false);
+  }, [layer, layered, key, expanded]);
   // While it rests at the peek, a layered sheet's bottom edge stays above the tab bar; it reaches the
   // layer's bottom as it opens. Its clip rises by that lift and the sheet sinks by it, so the sheet
   // stays where the finger put it while its hidden edge moves.
