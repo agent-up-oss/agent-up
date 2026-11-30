@@ -1,0 +1,156 @@
+name: Boot the shipping iOS client
+# Mobile · Boot the iOS client. Sign-in on iOS launches the chat harness, not the shipping client.
+# The store archive builds an IPA and does not launch it. This action prebuilds the shipping
+# AgentUp.Mobile client the same way the store job does, compiles it for the iOS 27 simulator,
+# requires the abort-guard string in the React binary, and fails if launch SIGABRTs or never
+# reaches first paint.
+description: Builds the shipping Mobile client for the iOS 27 simulator, proves the abort guard compiled in, and launches it.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: |
+          AgentUp.Mobile/package-lock.json
+          AgentUp.Chat/package-lock.json
+          AgentUp.AgentAuth/package-lock.json
+          AgentUp.ServerClient/package-lock.json
+          AgentUp.WebAudit/package-lock.json
+
+    - uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: "27.1"
+
+    - name: Describe what the shipping app is built from
+      id: app
+      shell: bash
+      run: ./.github/scripts/mobile-boot-key.sh
+
+    - name: Restore the shipping simulator app
+      id: built-app
+      uses: actions/cache/restore@v6
+      with:
+        path: AgentUp.Mobile/ios/build/Build/Products/Release-iphonesimulator
+        key: ios-boot-app-${{ steps.app.outputs.key }}
+
+    - name: Check the restored app is complete
+      id: restored
+      shell: bash
+      run: |
+        products="AgentUp.Mobile/ios/build/Build/Products/Release-iphonesimulator"
+        if [ -d "$products" ] && app="$(node AgentUp.Mobile/scripts/ios-boot-smoke.mjs print-app "$products" 2>/dev/null)"; then
+          if [ -f "$app/Info.plist" ]; then
+            echo "The restored shipping iOS app is complete; the build is skipped."
+            echo "usable=true" >> "$GITHUB_OUTPUT"
+            echo "app=$app" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+        fi
+        echo "The restored shipping iOS app is incomplete; building it."
+        echo "usable=false" >> "$GITHUB_OUTPUT"
+
+    - name: Install mobile dependencies
+      shell: bash
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      run: ./.github/scripts/install-mobile-deps.sh AgentUp.Mobile
+
+    - name: Generate the native project
+      shell: bash
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      working-directory: AgentUp.Mobile
+      env:
+        AGENTUP_MOBILE_VERSION: "0.0.0"
+        AGENTUP_MOBILE_VERSION_CODE: "1"
+        EXPO_NO_TELEMETRY: "1"
+      run: npx expo prebuild --platform ios --clean --non-interactive
+
+    - name: Restore the pods and their objects
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      id: pods
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          AgentUp.Mobile/ios/Pods
+          AgentUp.Mobile/ios/build/Build/Intermediates.noindex
+          ~/Library/Caches/CocoaPods
+        key: ios-boot-pods-${{ steps.app.outputs.dependencies }}
+
+    - name: Install pods
+      shell: bash
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      working-directory: AgentUp.Mobile/ios
+      run: pod install
+
+    - name: Print the Xcode workspace
+      id: xcode
+      shell: bash
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      run: node AgentUp.Mobile/scripts/ios-boot-smoke.mjs print-xcode >> "$GITHUB_OUTPUT"
+
+    - name: Build the shipping client for the iOS 27 simulator
+      shell: bash
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      env:
+        RCT_USE_PREBUILT_RNCORE: "0"
+        RCT_USE_RN_DEP: "0"
+      run: |
+        xcodebuild \
+          -workspace "${{ steps.xcode.outputs.workspace }}" \
+          -scheme "${{ steps.xcode.outputs.scheme }}" \
+          -configuration Release \
+          -sdk iphonesimulator \
+          -destination 'generic/platform=iOS Simulator' \
+          -derivedDataPath "${{ steps.xcode.outputs.derivedData }}" \
+          CODE_SIGNING_ALLOWED=NO \
+          ONLY_ACTIVE_ARCH=YES \
+          RCT_USE_PREBUILT_RNCORE=0 \
+          RCT_USE_RN_DEP=0 \
+          build
+
+    - name: Keep the shipping simulator app
+      if: ${{ steps.restored.outputs.usable != 'true' }}
+      uses: actions/cache/save@v6
+      with:
+        path: AgentUp.Mobile/ios/build/Build/Products/Release-iphonesimulator
+        key: ios-boot-app-${{ steps.app.outputs.key }}
+
+    - name: Keep the pods and their objects
+      if: ${{ steps.restored.outputs.usable != 'true' && steps.pods.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          AgentUp.Mobile/ios/Pods
+          AgentUp.Mobile/ios/build/Build/Intermediates.noindex
+          ~/Library/Caches/CocoaPods
+        key: ios-boot-pods-${{ steps.app.outputs.dependencies }}
+
+    - name: Locate the shipping simulator app
+      id: binary
+      shell: bash
+      run: |
+        if [ "${{ steps.restored.outputs.usable }}" = true ]; then
+          echo "app=${{ steps.restored.outputs.app }}" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        products="AgentUp.Mobile/ios/build/Build/Products/Release-iphonesimulator"
+        app="$(node AgentUp.Mobile/scripts/ios-boot-smoke.mjs print-app "$products")"
+        echo "app=$app" >> "$GITHUB_OUTPUT"
+
+    - name: Require the abort guard in the compiled React binary
+      shell: bash
+      run: node AgentUp.Mobile/scripts/ios-boot-smoke.mjs inspect "${{ steps.binary.outputs.app }}"
+
+    - name: Launch the shipping client on an iOS 27 simulator
+      shell: bash
+      run: node AgentUp.Mobile/scripts/ios-boot-smoke.mjs launch "${{ steps.binary.outputs.app }}" --artifacts artifacts/ios-boot
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ failure() }}
+      with:
+        name: ios-boot-artifacts
+        path: artifacts/ios-boot
+        if-no-files-found: ignore
+        retention-days: 7

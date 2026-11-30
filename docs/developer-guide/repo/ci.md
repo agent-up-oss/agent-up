@@ -43,7 +43,7 @@ Package, payload, au-check, JetBrains plugin, and verdict uploads go through `.g
 
 Source gates release only. No other domain waits for a source suite or for coverage, so a failing test never hides what a behavior leg would have shown. `AgentUp.Architecture.Tests` `CiBehaviorMatrix` enforces that.
 
-Long legs keep their steps in a composite action under `.github/actions/`, so a matrix entry stays one readable block: `build-payloads`, `source-coverage`, `sign-in-web`, `sign-in-android`, `sign-in-ios`, `mobile-store-android` and `mobile-store-ios`.
+Long legs keep their steps in a composite action under `.github/actions/`, so a matrix entry stays one readable block: `build-payloads`, `source-coverage`, `sign-in-web`, `sign-in-android`, `sign-in-ios`, `mobile-ios-boot`, `mobile-store-android` and `mobile-store-ios`.
 
 ## Releases
 
@@ -138,14 +138,15 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 
 | | Real Server | Demo | Identity front door | Native platform |
 |---|---|---|---|---|
-| Classic shell | Journeys on a real Server | Showcase on the Demo | Browser SSO front door | Android store bundle, iOS store archive |
+| Classic shell | Journeys on a real Server | Showcase on the Demo | Browser SSO front door | Android store bundle, iOS store archive, Boot the iOS client |
 | Command center | gap | gap | gap | gap |
 | Chat module | Sign-in on the installable web | n/a | n/a | Sign-in on Android, Sign-in on iOS |
 
 - **Journeys** replay every Mobile QA flow on the web export against an isolated real Server: `.github/scripts/run-journeys.sh mobile`.
 - **Showcase** drives the real client on its Demo through every documented screen; a screen the route cannot reach fails the leg. On CI it drives Playwright's pinned Chromium, which the journeys use too. `.github/scripts/compare-product-screens.sh` then reports each screen's copy against the design system on the run summary. All 15 Mobile screens diverge today, so the comparison is a declared gap, not a gate, until the showcase is re-authored from the real screens.
 - **Browser SSO front door** signs the web export in through `Examples/browser-sso` and checks that the client hides what its entitlement document forbids: `.github/scripts/run-browser-sso.sh`.
-- **Sign-in** is the end-to-end agent sign-in suite against a real Server, test agents and identity provider. Each leg publishes the Server and test agents itself while it provisions its emulator or toolchain.
+- **Sign-in** is the end-to-end agent sign-in suite against a real Server, test agents and identity provider. Each leg publishes the Server and test agents itself while it provisions its emulator or toolchain. Sign-in on iOS launches the chat harness (`AgentUp.Mobile.E2E.App`), not the shipping client.
+- **Boot the iOS client** prebuilds shipping `AgentUp.Mobile` the same way the store archive does, compiles it for the iOS 27 simulator on `xcode-27`, requires the void-TurboModule abort-guard string in the compiled React binary, launches it, and fails if the process SIGABRTs or never reaches first paint. That is the check that would have gone red on the TestFlight `RCTTurboModule.mm:544` abort. It is not a device or TestFlight run; those remain a gap on the store IPA.
 - **Store** legs build, sign and validate the full client as the AAB and IPA Mobile release ships. They prove the binaries build; no journey runs them on a device, which is a declared gap on each. The iOS archive runs on `xcode-27` with Xcode 27.1 so the IPA is built with the iOS 27 SDK App Store Connect requires from April 2027.
 
 ## Docs

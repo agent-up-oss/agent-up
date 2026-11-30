@@ -764,9 +764,11 @@ jobs:
   # transport, against a real Server, the test agents and the identity provider, on the PWA, a
   # real Android emulator and a real iOS simulator; each sign-in leg publishes the Server and test
   # agents itself while it provisions its emulator or toolchain, and its cache keeps an unchanged
-  # client from being rebuilt. The store legs build, sign and validate the full client for Google
-  # Play and the App Store on every run, so a change that breaks a store build is red where it was
-  # made; Mobile release uploads exactly those binaries.
+  # client from being rebuilt. Boot the iOS client launches the shipping AgentUp.Mobile binary on
+  # an iOS 27 simulator: Sign-in on iOS does not, it launches the chat harness, and the store
+  # archive does not launch the IPA at all. The store legs build, sign and validate the full client
+  # for Google Play and the App Store on every run, so a change that breaks a store build is red
+  # where it was made; Mobile release uploads exactly those binaries.
   mobile:
     name: Mobile · ${{ matrix.title }}
     runs-on: ${{ matrix.os }}
@@ -798,6 +800,10 @@ jobs:
           - leg: sign-in-ios
             title: Sign-in on iOS
             os: macos-latest
+            timeout: 150
+          - leg: boot-ios
+            title: Boot the iOS client
+            os: xcode-27
             timeout: 150
           - leg: store-android
             title: Android store bundle
@@ -864,6 +870,10 @@ jobs:
       - name: Sign in on an iOS simulator
         if: ${{ matrix.leg == 'sign-in-ios' }}
         uses: ./.github/actions/sign-in-ios
+
+      - name: Boot the shipping iOS client
+        if: ${{ matrix.leg == 'boot-ios' }}
+        uses: ./.github/actions/mobile-ios-boot
 
       # A store leg signs on every run except where GitHub withholds the signing secrets, and on a
       # mobile release dispatch that ships the other platform only. Those record a declared skip

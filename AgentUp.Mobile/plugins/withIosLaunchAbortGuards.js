@@ -45,6 +45,8 @@ const WINDOW_GUARD_REPLACEMENT = `// if we dismissed the view natively, it will 
     return;
   }`;
 const BOUNDS_GUARD_MARKER = 'CGRectIsEmpty(self.view.bounds)';
+const PREBUILT_RNCORE_OFF = "ENV['RCT_USE_PREBUILT_RNCORE'] = '0'";
+const RN_DEP_OFF = "ENV['RCT_USE_RN_DEP'] = '0'";
 
 function patchVoidTurboModule(contents) {
   if (contents.includes(VOID_PATCHED_MARKER)) {
@@ -55,7 +57,11 @@ function patchVoidTurboModule(contents) {
       'iOS launch abort guard: RCTTurboModule.mm performVoidMethodInvocation @throw marker is missing',
     );
   }
-  return { contents: contents.replace(VOID_THROW_PATTERN, VOID_THROW_REPLACEMENT), changed: true };
+  let next = contents.replace(VOID_THROW_PATTERN, VOID_THROW_REPLACEMENT);
+  if (next.includes('#import "RCTTurboModule.h"') && !next.includes('#import <React/RCTLog.h>')) {
+    next = next.replace('#import "RCTTurboModule.h"', '#import "RCTTurboModule.h"\n#import <React/RCTLog.h>');
+  }
+  return { contents: next, changed: true };
 }
 
 function patchScreenSnapshot(contents) {
@@ -94,19 +100,44 @@ function patchFile(projectRoot, relativePath, patcher) {
   return { path: absolute, changed };
 }
 
-function applyIosLaunchAbortGuards(projectRoot) {
-  return {
+function patchPodfileCompileFromSource(contents) {
+  if (contents.includes(PREBUILT_RNCORE_OFF) && contents.includes(RN_DEP_OFF)) {
+    return { contents, changed: false };
+  }
+  let next = contents;
+  if (!next.includes(RN_DEP_OFF)) {
+    next = `${RN_DEP_OFF}\n${next}`;
+  }
+  if (!next.includes(PREBUILT_RNCORE_OFF)) {
+    next = `${PREBUILT_RNCORE_OFF}\n${next}`;
+  }
+  return { contents: next, changed: true };
+}
+
+function applyIosLaunchAbortGuards(projectRoot, iosProjectRoot) {
+  const result = {
     turboModule: patchFile(projectRoot, TURBO_MODULE_RELATIVE, patchVoidTurboModule),
     screen: patchFile(projectRoot, SCREEN_RELATIVE, patchScreenSnapshot),
   };
+  if (iosProjectRoot) {
+    result.podfile = patchFile(iosProjectRoot, 'Podfile', patchPodfileCompileFromSource);
+  }
+  return result;
 }
 
 function withIosLaunchAbortGuards(config) {
-  const { withDangerousMod } = require('expo/config-plugins');
-  return withDangerousMod(config, [
+  const { withDangerousMod, withPodfileProperties } = require('expo/config-plugins');
+  const withSourceBuild = withPodfileProperties(config, podfileConfig => {
+    podfileConfig.modResults['ios.buildReactNativeFromSource'] = 'true';
+    return podfileConfig;
+  });
+  return withDangerousMod(withSourceBuild, [
     'ios',
     async iosConfig => {
-      applyIosLaunchAbortGuards(iosConfig.modRequest.projectRoot);
+      applyIosLaunchAbortGuards(
+        iosConfig.modRequest.projectRoot,
+        iosConfig.modRequest.platformProjectRoot,
+      );
       return iosConfig;
     },
   ]);
@@ -115,6 +146,10 @@ function withIosLaunchAbortGuards(config) {
 module.exports = withIosLaunchAbortGuards;
 module.exports.TURBO_MODULE_RELATIVE = TURBO_MODULE_RELATIVE;
 module.exports.SCREEN_RELATIVE = SCREEN_RELATIVE;
+module.exports.VOID_PATCHED_MARKER = VOID_PATCHED_MARKER;
+module.exports.PREBUILT_RNCORE_OFF = PREBUILT_RNCORE_OFF;
+module.exports.RN_DEP_OFF = RN_DEP_OFF;
 module.exports.patchVoidTurboModule = patchVoidTurboModule;
 module.exports.patchScreenSnapshot = patchScreenSnapshot;
+module.exports.patchPodfileCompileFromSource = patchPodfileCompileFromSource;
 module.exports.applyIosLaunchAbortGuards = applyIosLaunchAbortGuards;

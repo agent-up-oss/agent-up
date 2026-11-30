@@ -91,9 +91,16 @@ Android package baked at prebuild; a different id is a hard Play API failure.
 CI runs `expo prebuild` and does not commit `android/` or `ios/`. Store
 `icon.png` and `adaptive-icon.png` under `AgentUp.Mobile/assets/` are 1024px
 scales of `AgentUp.Mobile/public/agent-up-icon-512.png`. iOS prebuild runs
-`./plugins/withIosLaunchAbortGuards`, which patches React Native's async void
-TurboModule catch to log instead of rethrow and skips empty `RNSScreen`
-snapshots. Those `NSException`s abort on iOS 27.
+`./plugins/withIosLaunchAbortGuards`, which sets `RCT_USE_PREBUILT_RNCORE=0`
+so the patched `RCTTurboModule.mm` is compiled instead of Expo 58's
+`React.xcframework`, logs async void TurboModule `NSException`s instead of
+rethrowing them, and skips empty `RNSScreen` snapshots. Those `NSException`s
+abort on iOS 27 when the prebuilt core still `@throw`s. **Mobile · Boot the
+iOS client** compiles that same client for the iOS 27 simulator, greps the
+abort-guard string out of the React binary, launches it, and fails the run
+if the process dies or never reaches first paint. Sign-in on iOS does not
+do this: it launches the chat harness. The store archive still does not
+install the IPA.
 
 GitHub-hosted store jobs invoke Expo and Fastlane directly. Fastlane, `Gemfile`,
 `Gemfile.lock`, and `.ruby-version` live at the repository root; `expo prebuild`
