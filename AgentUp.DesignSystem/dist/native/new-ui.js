@@ -2942,6 +2942,18 @@ export const newUiTheme = Object.freeze({
     aunMemberTask: Object.freeze({
 
     }),
+    aunMemberIdentity: Object.freeze({
+      minWidth: 0,
+    }),
+    aunMemberIdentityName: Object.freeze({
+      marginTop: 0,
+      marginRight: 0,
+      marginBottom: 0,
+      marginLeft: 0,
+    }),
+    aunGrow: Object.freeze({
+      minWidth: 0,
+    }),
     aunRepoQueues: Object.freeze({
 
     }),
@@ -3505,6 +3517,7 @@ export const newUiTheme = Object.freeze({
       paddingRight: 8,
       paddingBottom: 6,
       paddingLeft: 8,
+      marginTop: 2,
     }),
     aunAgentHead: Object.freeze({
 

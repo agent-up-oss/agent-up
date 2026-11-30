@@ -321,13 +321,27 @@
       <div class="aun-sheet-dock" data-au-slot="sheetDock"></div>
     </article>
 
-    <article data-au-component="mobile-agent-head" data-au-title="Mobile agent head" data-au-note="On a phone a team member opens as a sheet over the team that covers the whole screen: its head is the sheet's grabber, then the workspace name above its branch and Reload as accent text, and dragging the head down or tapping the grabber returns to the team. Wider than a phone nothing overlaps: the member is a page, and a back chevron replaces the grabber. No boxed control." data-au-avalonia="Border" data-au-class="aun-agent-head">
+    <article data-au-component="mobile-agent-head" data-au-title="Mobile agent head" data-au-note="On a phone a team member opens as a sheet over the team that covers the whole screen: its head is the sheet's grabber, then the member as their Team card shows them - initials, name and kind, their status and the task they hold - and Reload as accent text. Dragging the head down or tapping the grabber returns to the team. Wider than a phone nothing overlaps: the member is a page, and a back chevron replaces the grabber. No boxed control." data-au-avalonia="Border" data-au-class="aun-agent-head">
       <div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to the team"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
         <button type="button" class="aun-agent-back" data-au-when="stacked" data-au-action="back" aria-label="Back to the team">‹</button>
-        <div class="aun-phone__head-copy" data-au-demo="member"><h1 class="au-page-title aun-phone__line" data-au-text="member"></h1><span class="aun-phone__subtitle aun-phone__line" data-au-text="branch"></span></div>
+        <div class="aun-phone__head-copy" data-au-demo="member" data-au-slot="memberHead" data-au-repeat="member-identity"></div>
         <button type="button" class="aun-agent-reload" data-au-action="reload">Reload</button>
+        </div>
+      </div>
+    </article>
+
+    <article data-au-component="member-identity" data-au-title="Member identity" data-au-note="An open member's head says who they are the way their Team card does: initials on their fill, the name as the page title with the kind faint beside it, then the status pill and the held task as a link that opens it." data-au-avalonia="Border" data-au-class="aun-member-identity" data-au-parts="task" data-au-actions="open-member-task">
+      <div class="aun-member-identity">
+        <div class="aun-repo-card__head">
+          <span class="aun-avatar aun-avatar--md" data-au-text="initials" data-au-hue="initials">B</span>
+          <h1 class="au-page-title aun-member-identity__name" data-au-text="name">Bob</h1>
+          <span class="aun-repo-card__host" data-au-text="kind">Author</span>
+        </div>
+        <div class="aun-repo-card__counts">
+          <span class="aun-repo-count"><span class="au-status-dot"></span><span class="aun-member-status" data-au-text="status">Implementing</span></span>
+          <button class="aun-repo-count aun-member-task" type="button" data-au-part="task" data-au-action="open-member-task" data-au-for="open-member-task"><span class="aun-repo-count__label" data-au-text="repo">example/repository</span><span class="aun-repo-count__value" data-au-text="task">#44</span></button>
         </div>
       </div>
     </article>
@@ -1152,38 +1166,30 @@
       </div>
     </article>
 
-    <article data-au-component="app-list" data-au-title="Application list" data-au-note="Mobile Apps lists running applications under the workspace identity. Health is a LED plus label." data-au-avalonia="Border" data-au-class="au-app-list">
-      <div class="au-app-list">
-        <div class="au-workspace">
-          <button class="au-lifecycle-button" type="button">■</button>
-          <button class="au-lifecycle-button" type="button"><span data-au-icon="download"></span></button>
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Harbor Shop</strong>
-            <small class="au-workspace-branch">Healthy</small>
-          </span>
+    <article data-au-component="app-list" data-au-title="Application list" data-au-note="A member's Apps page, in the Team card style. The workspace is one card: Workspace, Stop or Start and Export Report, and its health as a status pill. Under Applications each application is a card of its own: its name and its state as a status pill." data-au-avalonia="Border" data-au-class="aun-repo-list">
+      <div class="aun-repo-list">
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head">
+            <span class="aun-repo-card__name aun-grow">Workspace</span>
+            <button class="au-lifecycle-button" type="button">■</button>
+            <button class="au-lifecycle-button" type="button"><span data-au-icon="download"></span></button>
+          </div>
+          <div class="aun-repo-card__counts">
+            <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Healthy</span></span>
+          </div>
         </div>
         <span class="au-field-label">Applications</span>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Storefront</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Storefront</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Orders API</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Orders API</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Inventory</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Inventory</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
       </div>
     </article>

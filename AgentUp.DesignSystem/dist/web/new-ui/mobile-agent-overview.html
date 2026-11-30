@@ -17,43 +17,46 @@
       <header class="aun-phone__head"><div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to the team"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
-        <div class="aun-phone__head-copy" data-au-demo="member"><h1 class="au-page-title">Bob</h1><span class="aun-phone__subtitle">feat/45-deliver</span></div>
+        <div class="aun-phone__head-copy" data-au-demo="member" data-au-slot="memberHead" data-au-repeat="member-identity">
+    <div class="aun-member-identity">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--md aun-hue-2">B</span>
+        <h1 class="au-page-title aun-member-identity__name">Bob</h1>
+        <span class="aun-repo-card__host">Author</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Implementing</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#44</span></button>
+      </div>
+    </div></div>
         <button type="button" class="aun-agent-reload" data-au-action="reload">Reload</button>
         </div>
       </div></header>
       <div class="aun-sheet-dock" data-au-slot="sheetDock"></div>
       <div class="aun-phone__body"><div data-au-slot="overview">
-        <div class="au-app-list">
-        <div class="au-workspace">
-          <button class="au-lifecycle-button" type="button">■</button>
-          <button class="au-lifecycle-button" type="button"><svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg></button>
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Harbor Shop</strong>
-            <small class="au-workspace-branch">Healthy</small>
-          </span>
+        <div class="aun-repo-list">
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head">
+            <span class="aun-repo-card__name aun-grow">Workspace</span>
+            <button class="au-lifecycle-button" type="button">■</button>
+            <button class="au-lifecycle-button" type="button"><svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg></button>
+          </div>
+          <div class="aun-repo-card__counts">
+            <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Healthy</span></span>
+          </div>
         </div>
         <span class="au-field-label">Applications</span>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Storefront</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Storefront</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Orders API</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Orders API</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Inventory</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Inventory</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
       </div>
       </div></div>

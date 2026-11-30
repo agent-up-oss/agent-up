@@ -17,7 +17,18 @@
       <header class="aun-phone__head"><div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to the team"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
-        <div class="aun-phone__head-copy" data-au-demo="member"><h1 class="au-page-title">Bob</h1><span class="aun-phone__subtitle">feat/45-deliver</span></div>
+        <div class="aun-phone__head-copy" data-au-demo="member" data-au-slot="memberHead" data-au-repeat="member-identity">
+    <div class="aun-member-identity">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--md aun-hue-2">B</span>
+        <h1 class="au-page-title aun-member-identity__name">Bob</h1>
+        <span class="aun-repo-card__host">Author</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Implementing</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#44</span></button>
+      </div>
+    </div></div>
         <button type="button" class="aun-agent-reload" data-au-action="reload">Reload</button>
         </div>
       </div></header>

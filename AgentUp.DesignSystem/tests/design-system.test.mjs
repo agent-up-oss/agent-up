@@ -861,6 +861,13 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.match(phoneTeam.html, />Waiting</);
   assert.match(phoneTeam.html, /aun-member-task[^>]*><span class="aun-repo-count__label">example\/repository<\/span><span class="aun-repo-count__value">#44</);
   assert.match(phoneTeam.html, /5 agents · 1 working · 2 idle · 1 waiting for approval · 1 error/);
+  // An open member's head shows them as their Team card does, and Apps is cards with a Workspace card first.
+  const memberPage = scenes.find(item => item.id === 'mobile-agent-overview').html;
+  assert.match(memberPage, /aun-member-identity/);
+  assert.match(memberPage, /aun-avatar aun-avatar--md aun-hue-\d">B</);
+  assert.match(memberPage, />Implementing</);
+  assert.match(memberPage, /aun-repo-card__name aun-grow">Workspace</);
+  assert.doesNotMatch(memberPage, /au-workspace-name/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /Reading the team/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /Harbor Shop/);
   assert.match(scenes.find(item => item.id === 'agent-overview').html, />Bob</);

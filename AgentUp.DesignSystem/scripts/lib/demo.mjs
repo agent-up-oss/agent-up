@@ -126,7 +126,7 @@ export function applyDemo(catalog, demo) {
   }
   fill('member-overview', 'overview', memberOverview(demo));
   const open = demo.open;
-  fill('mobile-agent-head', 'member', memberHead(open));
+  fill('mobile-agent-head', 'member', memberHead(open, demo.members.find(member => member.id === open?.id)));
   const application = open?.applications?.[0]?.name ?? '';
   fill('mobile-application-head', 'application-name', `<div data-au-use="page-title" data-au-props="title=${esc(application)}"></div>`);
   fill('application-validation', 'rail', validationRail(demo.flows));
@@ -630,9 +630,26 @@ function validationDock(flows) {
     </div>`;
 }
 
-function memberHead(workspace) {
-  if (!workspace) return '';
-  return `<div data-au-use="page-title" data-au-props="title=${esc(workspace.displayName)}"></div><span class="aun-phone__subtitle">${esc(workspace.branch)}</span>`;
+/** The open member's head: who they are, as their Team card says it. */
+function memberHead(workspace, member) {
+  if (!workspace || !member) return '';
+  const dot = member.status.tone ? `au-status-dot au-status-dot--${member.status.tone}` : 'au-status-dot';
+  const task = member.task
+    ? `<button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">${esc(`${member.task.owner}/${member.task.repository}`)}</span><span class="aun-repo-count__value">${esc(`#${member.task.number}`)}</span></button>`
+    : '';
+  const initials = initialsOf(member.displayName);
+  return `
+    <div class="aun-member-identity">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--md ${hueClass(initials)}">${esc(initials)}</span>
+        <h1 class="au-page-title aun-member-identity__name">${esc(member.displayName)}</h1>
+        <span class="aun-repo-card__host">${esc(member.kindLabel)}</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="${dot}"></span><span class="aun-member-status">${esc(member.status.label)}</span></span>
+        ${task}
+      </div>
+    </div>`;
 }
 
 function percent(value) {

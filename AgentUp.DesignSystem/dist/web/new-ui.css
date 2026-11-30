@@ -2985,6 +2985,9 @@
 /* The held task is a link: the same quiet pill, which the card's own tap does not reach. */
 .aun-member-task { cursor: pointer; font: inherit; }
 .aun-member-task:hover { background: var(--au-color-state-hover); }
+.aun-member-identity { display: flex; flex-direction: column; gap: var(--au-space-2); min-width: 0; }
+.aun-member-identity__name { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
+.aun-grow { flex: 1 1 auto; min-width: 0; }
 .aun-repo-queues { display: flex; flex-direction: column; gap: var(--au-space-2); width: min(100%, 36rem); align-self: center; }
 
 .aun-settings {
@@ -3315,8 +3318,10 @@
   font-size: 13px;
   font-weight: 600;
   padding: 6px var(--au-space-2);
+  /* Level with the head's first line - the member's name row - not between it and the pills. */
+  margin-top: 2px;
 }
-.aun-agent-head { display: flex; align-items: center; gap: var(--au-space-2); }
+.aun-agent-head { display: flex; align-items: flex-start; gap: var(--au-space-2); }
 /* On a phone a team member, an open application and an open file are sheets. Their grabber tops
  * the head: tap it, or drag the head down, to close the sheet. It sits in the head's top padding. */
 .aun-agent-sheet-head { display: flex; flex-direction: column; }
