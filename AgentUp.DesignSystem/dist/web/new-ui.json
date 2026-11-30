@@ -1813,7 +1813,7 @@
     {
       "id": "settings-field",
       "title": "Settings field",
-      "note": "One member setting: the autonomous toggle or one agent. Nested rows are that property's own fields.",
+      "note": "One member setting: the autonomous toggle or one agent. Its control is announced as the action and the setting together - Enable Autonomous, Use Claude - so rows of this template stay apart. Nested rows are that property's own fields.",
       "avalonia": "Border",
       "desktopClass": "",
       "desktopHost": "",
@@ -1824,8 +1824,8 @@
       "stateExamples": [],
       "rootClass": "aun-settings__field",
       "classes": [],
-      "html": "<div class=\"aun-settings__field\">\n        <div class=\"aun-settings__row\">\n          <span class=\"aun-settings__id\">\n            <span class=\"aun-settings__name\"></span>\n            <span class=\"aun-settings__state\"></span>\n          </span>\n          <button class=\"aun-btn\" type=\"button\" data-au-action=\"setting\"></button>\n        </div>\n        <div class=\"aun-settings__subs\" data-au-slot=\"fields\" data-au-repeat=\"settings-field\"></div>\n      </div>",
-      "source": "<div class=\"aun-settings__field\">\n        <div class=\"aun-settings__row\">\n          <span class=\"aun-settings__id\">\n            <span class=\"aun-settings__name\" data-au-text=\"title\"></span>\n            <span class=\"aun-settings__state\" data-au-text=\"detail\"></span>\n          </span>\n          <button class=\"aun-btn\" type=\"button\" data-au-part=\"control\" data-au-action=\"setting\" data-au-text=\"action\"></button>\n        </div>\n        <div class=\"aun-settings__subs\" data-au-slot=\"fields\" data-au-repeat=\"settings-field\"></div>\n      </div>"
+      "html": "<div class=\"aun-settings__field\">\n        <div class=\"aun-settings__row\">\n          <span class=\"aun-settings__id\">\n            <span class=\"aun-settings__name\"></span>\n            <span class=\"aun-settings__state\"></span>\n          </span>\n          <button class=\"aun-btn\" type=\"button\" data-au-action=\"setting\" data-au-label=\"label\"></button>\n        </div>\n        <div class=\"aun-settings__subs\" data-au-slot=\"fields\" data-au-repeat=\"settings-field\"></div>\n      </div>",
+      "source": "<div class=\"aun-settings__field\">\n        <div class=\"aun-settings__row\">\n          <span class=\"aun-settings__id\">\n            <span class=\"aun-settings__name\" data-au-text=\"title\"></span>\n            <span class=\"aun-settings__state\" data-au-text=\"detail\"></span>\n          </span>\n          <button class=\"aun-btn\" type=\"button\" data-au-part=\"control\" data-au-action=\"setting\" data-au-text=\"action\" data-au-label=\"label\"></button>\n        </div>\n        <div class=\"aun-settings__subs\" data-au-slot=\"fields\" data-au-repeat=\"settings-field\"></div>\n      </div>"
     },
     {
       "id": "rail-session",

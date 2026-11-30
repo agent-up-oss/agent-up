@@ -1078,6 +1078,31 @@ test('reading a long tag that is not a scene stays linear', () => {
   assert.ok(Date.now() - started < 2000, 'parsing a long non-scene tag must not blow up');
 });
 
+test('a repeated setting control is announced by its own row, not by the shared button word', async () => {
+  const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
+  const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
+  const Scene = createNewUiScene({ createElement: h }, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
+  const expand = node => (node && typeof node.type === 'function' ? expand(node.type(node.props)) : node);
+  const field = (id, title, action) => ({ id, action: 'toggle', parts: ['control'], text: { title, detail: 'Off', action, label: `${action} ${title}` } });
+  const tree = expand(Scene({
+    scene: 'mobile-agent-settings',
+    items: { chatFields: [field('autonomy', 'Autonomous', 'Enable'), field('codex', 'Codex', 'Enable')] },
+    state: { chatSettings: '1', sheeted: '1' },
+    onAction: () => {},
+  }));
+  const labels = [];
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'Pressable' && node.props.accessibilityLabel) labels.push(node.props.accessibilityLabel);
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(tree);
+
+  assert.ok(labels.includes('Enable Autonomous'));
+  assert.ok(labels.includes('Enable Codex'));
+  assert.equal(labels.includes('Enable'), false);
+});
+
 test('the scene owns the board: groups, labels, grips, tones, and the empty copy', async () => {
   const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
   const { newUiTheme } = await import(new URL('./dist/native/new-ui.js', root));

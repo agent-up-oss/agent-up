@@ -217,14 +217,14 @@
       <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
     </article>
 
-    <article data-au-component="settings-field" data-au-title="Settings field" data-au-note="One member setting: the autonomous toggle or one agent. Nested rows are that property's own fields." data-au-avalonia="Border" data-au-class="aun-settings__field" data-au-parts="control">
+    <article data-au-component="settings-field" data-au-title="Settings field" data-au-note="One member setting: the autonomous toggle or one agent. Its control is announced as the action and the setting together - Enable Autonomous, Use Claude - so rows of this template stay apart. Nested rows are that property's own fields." data-au-avalonia="Border" data-au-class="aun-settings__field" data-au-parts="control">
       <div class="aun-settings__field">
         <div class="aun-settings__row">
           <span class="aun-settings__id">
             <span class="aun-settings__name" data-au-text="title"></span>
             <span class="aun-settings__state" data-au-text="detail"></span>
           </span>
-          <button class="aun-btn" type="button" data-au-part="control" data-au-action="setting" data-au-text="action"></button>
+          <button class="aun-btn" type="button" data-au-part="control" data-au-action="setting" data-au-text="action" data-au-label="label"></button>
         </div>
         <div class="aun-settings__subs" data-au-slot="fields" data-au-repeat="settings-field"></div>
       </div>
