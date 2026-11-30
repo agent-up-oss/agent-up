@@ -31,8 +31,8 @@ const spring = { damping: 30, stiffness: 320, mass: 1, overshootClamping: true, 
  *
  * `screen` covers the whole screen below the phone's chrome. `docked` is drawn in the nearest sheet
  * layer, wherever in that layer's page it was opened - a file list, the Git page, the chat - and
- * docks right below the layer's head, so the page it belongs to stays named above it. Each sheet is
- * a sheet layer of its own, so what it opens docks below its own head.
+ * covers the whole sheet that layer belongs to, head included, so only one full sheet shows at a
+ * time. Dragging it down reveals the sheet below. Each sheet is a sheet layer of its own.
  *
  * `onDismiss` answers a drag down, the Android back button and the grabber's own request: return
  * true to close now, or false to stay open (a file with an unsaved edit asks first, and changes
@@ -50,7 +50,6 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
   const insets = useSafeAreaInsets();
   const parent = useSheetLayer();
   const topInset = placement === 'screen' ? insets.top : 0;
-  const dockedAt = placement === 'docked' ? parent?.dock ?? null : 0;
   const [height, setHeight] = useState(window.height);
   const [key] = useState(() => `page-sheet-${++sheetKeys}`);
   const offset = useRef(new Animated.Value(window.height)).current;
@@ -64,6 +63,7 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
     onClosed,
     onDismiss,
     topInset,
+    covered: false,
   });
   live.current.height = height;
   live.current.onClosed = onClosed;
@@ -96,11 +96,9 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
     settle(live.current.onDismiss() ? 'closed' : 'open', velocity);
   };
 
-  // A docked sheet opens once it knows where the head above it ends.
-  const ready = dockedAt !== null;
   const opened = useRef(false);
   useEffect(() => {
-    if (!ready || opened.current) return;
+    if (opened.current) return;
     opened.current = true;
     settle('open');
   });
@@ -124,7 +122,7 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
     // PanResponder sets `y0` only once a responder is granted; before that, where the finger went
     // down is where it is now less how far it has moved.
     const takes = (moveY: number, dx: number, dy: number) =>
-      !live.current.closing && pageSheetTakesDrag({
+      !live.current.closing && !live.current.covered && pageSheetTakesDrag({
         fromTop: moveY - dy - live.current.top - live.current.topInset,
         handleHeight: live.current.handle,
         dx,
@@ -156,10 +154,10 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
     [offset, height],
   );
 
-  const drawn = !ready ? null : (
+  const drawn = (
     <View
       pointerEvents="box-none"
-      style={[StyleSheet.absoluteFill, placement === 'docked' ? { top: dockedAt, overflow: 'hidden' } : null]}
+      style={[StyleSheet.absoluteFill, placement === 'docked' ? styles.covering : null]}
       onLayout={event => setHeight(event.nativeEvent.layout.height)}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.scrim, { opacity: dim }]} />
       <Animated.View
@@ -172,11 +170,13 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
         aria-modal={placement === 'screen' ? true : undefined}
         style={[
           styles.sheet,
-          placement === 'docked' ? styles.docked : null,
           { paddingTop: topInset, transform: [{ translateY: offset }] },
         ]}
         {...responder.panHandlers}>
-        <SheetLayer topInset={topInset} onDockChange={dock => { live.current.handle = dock; }}>
+        <SheetLayer
+          topInset={topInset}
+          onDockChange={dock => { live.current.handle = dock; }}
+          onCoverChange={covered => { live.current.covered = covered; }}>
           {children}
         </SheetLayer>
       </Animated.View>
@@ -193,7 +193,11 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
   // before the mount above registers the sheet again in the same commit.
   useLayoutEffect(() => {
     if (!portal) return;
-    return () => parent.unmount(key);
+    parent.cover(key, true);
+    return () => {
+      parent.cover(key, false);
+      parent.unmount(key);
+    };
   }, [portal, parent, key]);
   return portal ? null : drawn;
 }
@@ -209,11 +213,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 0,
     overflow: 'hidden',
   },
-  // A sheet docked under a head sits flush against it: its hairline is the edge between them.
-  docked: {
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-  },
+  // A sheet opened over a sheet covers all of it, head included: one full sheet shows at a time.
+  covering: { overflow: 'hidden' },
 });

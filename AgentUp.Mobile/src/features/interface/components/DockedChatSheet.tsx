@@ -8,7 +8,7 @@ import { GitDiffView } from '@/features/git/components/GitDiffView';
 
 /**
  * A transcript item opened from a team member's chat, as one more sheet in that member's stack: it
- * docks right below the member's head, and a drag down or a tap on its grabber closes it before the
+ * covers the member's sheet, and a drag down or a tap on its grabber closes it before the
  * member's own sheet. A file edit opens as that file's changes, in the same diff view the Git tab
  * uses.
  */
