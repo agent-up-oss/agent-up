@@ -30,6 +30,7 @@ import { DockedChatSheet } from './DockedChatSheet';
 import { SceneIcon } from './SceneIcon';
 import { runTaskAction } from '../providers/TaskActionProvider';
 import { repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
+import { memberTaskTarget } from '../providers/TeamMemberCardProvider';
 import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
 import { readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
@@ -452,6 +453,17 @@ function CommandCenterBinder() {
     if (name === 'tab-settings') { setSection('settings'); return; }
     if (name === 'tab-application') { setSection('application'); return; }
     if (name === 'open-workspace' && id) { setOpenAgent(id); setSection('overview'); return; }
+    // A member card's task link opens that task on its repository's board, under Tasks.
+    if (name === 'open-member-task' && id) {
+      const member = standing.team.find(item => item.workspaceId === id);
+      const target = member ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories) : null;
+      if (!target) { setOpenAgent(id); setSection('overview'); return; }
+      setNav(1);
+      setTasksTab('issues');
+      setOpenRepo(target.repository);
+      setOpenTask(target.taskId);
+      return;
+    }
     if (name === 'logout') { logout(); return; }
     if (name === 'reload') { refresh(); return; }
     if (name === 'auth-member' && id) { setAuthTab(id); return; }

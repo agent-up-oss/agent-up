@@ -2,6 +2,7 @@ import type { QueuedTask, OfferedIssue, ReviewKind } from '../models/TaskQueue';
 import { reviewLine, reviewQueue } from './ReviewQueueProvider';
 import { issueLabel, repositoryLabel, taskLabel } from '../models/TaskQueue';
 import { memberInitials } from '../models/TaskSource';
+import { teamMemberCards } from './TeamMemberCardProvider';
 import type { TeamStanding, TeamStandingKind } from '../models/TeamStanding';
 
 export type SceneSlotItem = {
@@ -136,13 +137,6 @@ export function tasksTabFor(action: string): TasksTab | null {
   return null;
 }
 
-const laneCopy: Array<[TeamStandingKind, string, string, string]> = [
-  ['waiting', 'Wait for approval', 'Needs your decision', 'aun-state-map__branch--waiting'],
-  ['halted', 'Error', 'Needs recovery', 'aun-state-map__branch--halted'],
-  ['working', 'Working', 'Moving work forward', 'aun-state-map__branch--working'],
-  ['idle', 'Idle', 'Ready for work', 'aun-state-map__branch--idle'],
-];
-
 /** The scene id the phone mounts. The catalog page is that scene. */
 export type CommandCenterSection = CommandCenterSceneInput['section'];
 
@@ -237,7 +231,7 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
     text,
     state,
     items: {
-      fleet: lanes(input.team),
+      members: teamMemberCards(input.team, [...input.working, ...input.queue]),
       queue: tasks(input),
       authMembers: input.team.map(standing => ({
         id: standing.workspaceId,
@@ -287,32 +281,6 @@ export function fleetHeadline(team: TeamStanding[]): string {
   if (waiting) parts.push(`${waiting} waiting for approval`);
   if (halted) parts.push(`${halted} ${halted === 1 ? 'error' : 'errors'}`);
   return parts.join(' · ');
-}
-
-function lanes(team: TeamStanding[]): SceneSlotItem[] {
-  return laneCopy.flatMap(([kind, title, meta, state]) => {
-    const members = team.filter(item => item.kind === kind);
-    if (!members.length) return [];
-    return [{
-      id: state,
-      state,
-      text: { title, meta, count: String(members.length) },
-      items: { hosts: members.map(host) },
-    }];
-  });
-}
-
-function host(standing: TeamStanding): SceneSlotItem {
-  const text: Record<string, string> = {
-    name: standing.displayName,
-    task: standing.taskNumber == null ? 'No task in hand' : `#${standing.taskNumber}${standing.taskTitle ? ` · ${standing.taskTitle}` : ''}`,
-  };
-  const parts: string[] = [];
-  if (standing.reason) {
-    parts.push('messages');
-    text.message = standing.reason;
-  }
-  return { id: standing.workspaceId, text, parts };
 }
 
 /** The board's rows as the Server holds them. The scene groups, labels, and tones them. */

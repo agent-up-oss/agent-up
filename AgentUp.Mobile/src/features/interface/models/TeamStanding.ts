@@ -22,6 +22,9 @@ export type ReviewSlotKind = 'dev' | 'pm';
 /** What a reviewer left in their slot, if anything yet. */
 export type ReviewMark = 'none' | 'approved' | 'warning' | 'blocked';
 
+/** What a team member is on this Server: the kind its grants are read from. */
+export type TeamMemberKind = 'Author' | 'DevReviewer' | 'PmReviewer';
+
 /** One of the two review slots on a proposal, and what fills it. */
 export type ReviewSlot = { kind: ReviewSlotKind; mark: ReviewMark };
 
@@ -89,6 +92,8 @@ export type TeamStanding = TeamMember & {
   reviews: ReviewSlotKind | null;
   /** The two slots on this agent's own proposal, empty when there is nothing to review. */
   slots: ReviewSlot[];
+  /** The member's kind as the Server holds it, or null when it could not be read. */
+  memberKind: TeamMemberKind | null;
 };
 
 export const noForge: ForgeStanding = {
@@ -155,6 +160,7 @@ export function composeStanding(
   member: TeamMember,
   session: AgentSession | null,
   hosting: ForgeHosting | null,
+  memberKind: string | null = null,
 ): TeamStanding {
   const loop = session?.loop ?? null;
   const forge = countForge(hosting);
@@ -174,7 +180,13 @@ export function composeStanding(
     identity: identify(hosting?.account),
     reviews: reviewKind(role),
     slots: [],
+    memberKind: teamMemberKind(memberKind),
   };
+}
+
+/** The kind the Server named, or null for anything it does not define. */
+export function teamMemberKind(kind: string | null | undefined): TeamMemberKind | null {
+  return kind === 'Author' || kind === 'DevReviewer' || kind === 'PmReviewer' ? kind : null;
 }
 
 /**

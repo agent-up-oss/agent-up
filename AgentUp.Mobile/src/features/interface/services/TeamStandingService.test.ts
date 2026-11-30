@@ -22,6 +22,7 @@ function standing(partial: Partial<TeamStanding> = {}): TeamStanding {
     identity: null,
     reviews: null,
     slots: [],
+    memberKind: null,
     ...partial,
   };
 }
