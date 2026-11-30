@@ -26,11 +26,11 @@ CI replays every flow of both suites in Desktop · Journeys on a real Server and
 | Diagnostics | See entries for a failed application | covered | n/a |
 | Git review | Working-tree changes and diff | covered | covered |
 | Files | Browse the whole clone folded, open a file as a page | covered | covered |
-| Git history | Commit history | gap | gap |
-| Commits | Commit queue / proposal queue | gap | gap |
+| Git history | Commit history | gap | n/a |
+| Commits | Commit queue / proposal queue | gap | n/a |
 | Agents | Agent availability, remedies, start a session, transcript | covered | covered |
 | Agent transcript sheet | Open a tool call, edit, or thought in a bottom sheet, drag it to full height, drag it down to close | n/a | gap |
-| Autonomous loop / checklist | Agent summary line opens Settings, where the precondition checklist is | covered | covered |
+| Autonomous loop / checklist | Agent summary line opens Settings, where the precondition checklist is; on Mobile a team member's Member settings shows the Autonomous row | covered | covered |
 | Team member sheet | Open a team member as a full-screen sheet over the team, switch tabs in its bottom bar, draw the Git change sheet up under its head, open a file and an application as sheets docked under that head, drag the head down to return to the team | n/a | gap |
 | Team member / prompts | Edit system and customization prompts on member Settings; warn before a type change overwrites a modified system prompt | gap | gap |
 | Autonomous loop / activate | Activate after a satisfied checklist, typed terminal | gap | gap |
@@ -54,6 +54,8 @@ Every `n/a` is a surface that does not exist on that client:
 
 - **Console (Mobile).** Mobile has no application console tab. Output stays on Desktop.
 - **Diagnostics (Mobile).** Mobile has no Diagnostics / audit tab.
+- **Git history (Mobile).** Mobile is only the command center, whose team member Git tab is working-tree review; commit history is Desktop's.
+- **Commits (Mobile).** The proposal queue display was Mobile's classic Review page, removed with the classic shell; Desktop Git displays the queue.
 - **Browser isolation (Mobile).** The PWA does not host per-workspace Desktop-style WebView profiles.
 - **Example Web app (Mobile).** That journey is an Application-surface flow against a hosted HTTP app, not Mobile chrome.
 - **Example API (Mobile).** API-backed pages are Application-surface flows, not Mobile chrome.
@@ -61,7 +63,7 @@ Every `n/a` is a surface that does not exist on that client:
 - **Team member sheet (Desktop).** Desktop opens a team member in the command center's rail and tabs. The full-screen member sheet over the team is Mobile chrome.
 - **Installer (Mobile).** LocalInstaller is a desktop dashboard. It is not a Mobile surface. Desktop stays `blocked by #527`.
 
-Workspace lifecycle is not `n/a` on Mobile: the Apps dashboard exposes Start workspace and Stop workspace.
+Workspace lifecycle is not `n/a` on Mobile: a team member's Apps tab exposes Start workspace and Stop workspace. Every Mobile journey connects, lands on the command center's Team page, and opens the workspace as a team member.
 
 ## First-suite flows
 

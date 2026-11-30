@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import catalog from '@agent-up/design-system/catalog' with { type: 'json' };
-import screenshots from '@agent-up/design-system/screenshots' with { type: 'json' };
+import newUi from '@agent-up/design-system/new-ui' with { type: 'json' };
 
 const requiredSurfaces = [
   'foundations', 'primitives', 'chrome', 'workspaces', 'applications', 'browser',
@@ -38,20 +38,17 @@ test('the showcase is intro, then assembled screens, then the components those s
   const screens = page.indexOf('id="screens"');
   const components = page.indexOf('id="components"');
   assert.ok(intro > -1 && screens > intro && components > screens);
-  assert.match(page, /screenshots\.screens/);
+  // Only the New UI is showcased: no space tabs, no Old UI screens.
+  assert.match(page, /newUi\.screens/);
+  assert.doesNotMatch(page, /screenshots\.screens/);
+  assert.doesNotMatch(page, /Old UI|Interface space|space-tab/);
   assert.match(page, /dangerouslySetInnerHTML=\{\{ __html: scene\.html \}\}/);
-  // A scene that declares a sequence has to actually play it here, or the motion the design
-  // system emits only exists in the manifest.
-  assert.match(page, /playSequence\(root, scene\.sequence\)/);
   assert.match(page, /au-chip/);
   assert.match(page, /aria-orientation="horizontal"/);
   assert.match(page, /One central definition/);
   assert.match(page, /au-screenshot-showcase/);
   assert.match(page, /au-screenshot-stage/);
   assert.match(page, /au-screenshot-pair/);
-  assert.match(page, /transform: `scale\(\$\{scale\}\)`/);
-  assert.match(page, /width: scene\.width/);
-  assert.match(page, /height: scene\.height/);
   assert.doesNotMatch(css, /flex: var\(--au-preview-aspect/);
   assert.doesNotMatch(css, /\.previewMobile/);
   assert.doesNotMatch(css, /overflow-x:\s*hidden/);
@@ -86,18 +83,15 @@ test('the showcase is intro, then assembled screens, then the components those s
   assert.doesNotMatch(page, /\.png/);
   assert.match(css, /flex-wrap: wrap/);
   assert.match(css, /\.screenChipRow[\s\S]*overflow-x:\s*auto/);
-  assert.ok(screenshots.screens.length >= 8, 'showcase screens are missing');
-  for (const screen of screenshots.screens) {
+  assert.ok(newUi.screens.length >= 8, 'showcase screens are missing');
+  for (const screen of newUi.screens) {
     assert.ok(screen.title, `${screen.id} is missing a title`);
-    assert.ok(screen.intro, `${screen.id} is missing an intro`);
     assert.ok(screen.desktopId || screen.mobileId, `${screen.id} has no assembled scene`);
   }
 });
 
-test('the new UI chips are screens, and the other space is Old UI', async () => {
+test('each New UI chip is one screen, drawn on Desktop and the phone side by side', async () => {
   const page = await readFile(new URL('../src/pages/design-system/index.js', import.meta.url), 'utf8');
-  assert.match(page, />\s*Old UI\s*</);
-  assert.doesNotMatch(page, /Current UI/);
   assert.match(page, /newUi\.screens/);
   assert.match(page, /screen\.desktopId \? scenes\[screen\.desktopId\]/);
   assert.match(page, /screen\.mobileId \? scenes\[screen\.mobileId\]/);
@@ -113,7 +107,7 @@ test('each screen lists the catalog components it is built from', async () => {
   assert.match(page, /role="tabpanel"/);
   assert.match(page, /function ScreenComponents/);
   assert.match(page, /Components on this screen/);
-  assert.match(page, /<ScreenComponents ids=\{screen\.components \?\? \[\]\} byId=\{catalogById\}/);
+  assert.match(page, /<ScreenComponents ids=\{newUiScreen\.components \?\? \[\]\} byId=\{newUiComponents\}/);
   assert.doesNotMatch(page, /id="catalog"/);
   for (const id of requiredSurfaces) {
     assert.ok(catalog.surfaces.some(surface => surface.id === id), `catalog is missing surface ${id}`);

@@ -19,7 +19,7 @@ A workspace can bind one agent, attach a permission policy, and drain assigned h
 
 `Workspace.BoundAgentModuleId` is the agent that owns the workspace. `PUT .../agent/binding` sets it. `DELETE .../agent/binding` clears it when the live session is stopped or idle. Binding a different module while a session is live is refused with a typed error that names that session.
 
-An unbound workspace is not an error. Desktop hides the Agent-tab picker once a bind is present and shows the bound module instead. Mobile Agents shows only a created bound agent; otherwise its + action opens the enabled-module creation page. Mobile schedules from that page so a missing executable does not leave a new bind, and clears an existing bind that has no live agent before another choice. Saved session history stays keyed by workspace; a resume that names a different module than the bind is refused.
+An unbound workspace is not an error. Desktop hides the Agent-tab picker once a bind is present and shows the bound module instead. On Mobile a team member's Chat tab shows the bound module, or the picker when there is none; choosing from the picker binds it. Saved session history stays keyed by workspace; a resume that names a different module than the bind is refused.
 
 `IAgentCapability.SupportsPermissionRequests` is required before autonomy will activate for that bind. Codex, Cursor, and Claude declare it true.
 

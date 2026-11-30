@@ -78,7 +78,7 @@ Docs and README images of Desktop and Mobile are rendered from the design-system
 ./au-debug screenshots validate
 ./au-debug screenshots validate --live
 ./au-debug screenshots desktop
-./au-debug screenshots mobile review
+./au-debug screenshots mobile sign-in
 ```
 
 `persist` and `validate` default to a 180 second watchdog.
@@ -87,7 +87,10 @@ Docs and README images of Desktop and Mobile are rendered from the design-system
 
 `au-debug screenshots` renders the design-system catalog. `au-debug screens` is the other
 half: it drives the **real** Desktop window and the **real** Mobile web client through every
-screen the design system documents under Assembled screens, and photographs each one. No
+screen the design system documents, and photographs each one. Desktop's screens are the Old UI
+scenes in `src/screens.html`; Mobile's are the connect page plus one screen per New UI phone
+scene (Team, Tasks, a repository, Settings, and a team member's Apps, application, Chat, Git,
+Files, file, and Member settings), because Mobile is only the command center. No
 Server is involved — both clients connect to their built-in **Demo** entry, whose backend
 runs in the client process. Mobile waits until the connect form's Server URL field is
 painted before the first route runs, rather than sleeping a fixed interval, because the
@@ -105,7 +108,7 @@ agent has run, and History after the commit those files went into.
 ```bash
 ./au-debug screens                 # Desktop and Mobile
 ./au-debug screens desktop         # one surface
-./au-debug screens mobile review   # one screen
+./au-debug screens mobile team     # one screen
 ./au-debug screens compare         # hold the last run against the design system
 ./au-debug screens compare mobile  # one surface
 ```

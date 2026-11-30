@@ -32,7 +32,7 @@ Applications consume ports through environment variables such as `WEB_PORT`. The
 </DocSurfaces>
 
 <p><img src="/desktop-applications.png" alt="Desktop applications showing the storefront running in Bob's workspace" /></p>
-<p><img src="/mobile-apps.png" alt="Mobile apps showing Storefront and Orders API" /></p>
+<p><img src="/mobile/agent-overview.png" alt="Mobile team member Apps tab showing Storefront, Orders API and Inventory" /></p>
 
 ## Application tabs
 
