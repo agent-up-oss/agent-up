@@ -882,11 +882,12 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.match(phoneApp.html, /aria-label="Run"/);
   assert.doesNotMatch(phoneApp.html, /au-mobile-tab-bar/);
   assert.doesNotMatch(phoneApp.html, /au-validation-glyph/);
-  assert.match(scenes.find(item => item.id === 'settings').html, />Interface</);
+  // The classic switch is Desktop's alone, gated on a state its client sets; the showcase leaves it out.
+  assert.doesNotMatch(scenes.find(item => item.id === 'settings').html, />Interface</);
   assert.match(scenes.find(item => item.id === 'settings').html, />Capabilities</);
   assert.doesNotMatch(scenes.find(item => item.id === 'settings').html, />Auth</);
   assert.doesNotMatch(scenes.find(item => item.id === 'settings').html, />Login</);
-  assert.match(scenes.find(item => item.id === 'mobile-settings').html, />Interface</);
+  assert.doesNotMatch(scenes.find(item => item.id === 'mobile-settings').html, /Use classic/);
   assert.match(scenes.find(item => item.id === 'mobile-settings').html, />Capabilities</);
   assert.doesNotMatch(scenes.find(item => item.id === 'mobile-settings').html, />Auth</);
   assert.doesNotMatch(scenes.find(item => item.id === 'mobile-settings').html, />Login</);
@@ -1144,6 +1145,23 @@ test('a member avatar is filled with the hue its initials pick, on both renderer
   assert.ok(fills.includes(newUiTheme.components.aunHue2.backgroundColor));
   assert.match(avalonia, /hash \* 31 \+ unit/);
   assert.match(avalonia, /"aun-hue-" \+ \(hash % 8\)/);
+});
+
+test('only a client that sets classicSwitch offers the way back to a classic shell', async () => {
+  const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
+  const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
+  const Scene = createNewUiScene({ createElement: h }, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
+  const words = state => {
+    const found = [];
+    const walk = node => {
+      if (typeof node === 'string') found.push(node);
+      else if (node && typeof node === 'object') (node.children ?? []).forEach(walk);
+    };
+    walk(Scene({ scene: 'mobile-settings', items: {}, state, text: {}, onAction: () => {} }));
+    return found.join(' ');
+  };
+  assert.doesNotMatch(words({ nav: '2' }), /Use classic/);
+  assert.match(words({ nav: '2', classicSwitch: '1' }), /Use classic/);
 });
 
 test('tapping a task row opens the task while its button keeps the row\'s own action', async () => {

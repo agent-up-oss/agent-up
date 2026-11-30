@@ -487,16 +487,6 @@ export const agentUpTheme = Object.freeze({
       borderRightWidth: 1,
       borderRightColor: "#ffffff14",
     }),
-    drawer: Object.freeze({
-      width: 280,
-      maxWidth: "82%",
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-      color: "#f5fbf7",
-      backgroundColor: "#0a0b0c",
-      borderRightWidth: 1,
-      borderRightColor: "#ffffff14",
-    }),
     workspaceAvatar: Object.freeze({
       width: 32,
       height: 32,
@@ -990,15 +980,6 @@ export const agentUpTheme = Object.freeze({
       borderBottomWidth: 1,
       borderBottomColor: "#ffffff14",
       fontSize: 11,
-    }),
-    mobileBar: Object.freeze({
-      minHeight: 56,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      color: "#f5fbf7",
-      backgroundColor: "#0a0b0c",
-      borderBottomWidth: 1,
-      borderBottomColor: "#ffffff14",
     }),
     mobileTabBar: Object.freeze({
       paddingHorizontal: 12,

@@ -689,19 +689,6 @@
   <Style Selector="TextBlock.au-rail">
     <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
   </Style>
-  <Style Selector="Border.au-drawer">
-    <Setter Property="Width" Value="280"/>
-    <Setter Property="Padding" Value="{DynamicResource AgentUpThickness4}"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="BorderThickness" Value="0,0,1,0"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderSubtleBrush}"/>
-  </Style>
-  <Style Selector="TextBlock.au-drawer">
-    <Setter Property="Width" Value="280"/>
-    <Setter Property="Padding" Value="{DynamicResource AgentUpThickness4}"/>
-    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-  </Style>
   <Style Selector="Border.au-workspace-avatar">
     <Setter Property="Width" Value="32"/>
     <Setter Property="Height" Value="32"/>
@@ -2004,19 +1991,6 @@
     <Setter Property="Background" Value="{DynamicResource AgentUpColorSurfaceBrush}"/>
     <Setter Property="FontFamily" Value="{DynamicResource AgentUpFontMono}"/>
     <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
-  </Style>
-  <Style Selector="Border.au-mobile-bar">
-    <Setter Property="MinHeight" Value="56"/>
-    <Setter Property="Padding" Value="12,8"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="BorderThickness" Value="0,0,0,1"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderSubtleBrush}"/>
-  </Style>
-  <Style Selector="TextBlock.au-mobile-bar">
-    <Setter Property="MinHeight" Value="56"/>
-    <Setter Property="Padding" Value="12,8"/>
-    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
   </Style>
   <Style Selector="Border.au-mobile-tab-bar">
     <Setter Property="Padding" Value="12,4"/>

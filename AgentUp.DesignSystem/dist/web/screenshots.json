@@ -26,7 +26,7 @@
       "title": "Workspaces",
       "intro": "Each checkout stays identifiable on the rail. Desktop shows the selected workspace overview; Mobile lists the same rows on their own screen.",
       "desktopId": "desktop-workspaces",
-      "mobileId": "mobile-workspaces",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -39,13 +39,6 @@
         "workspace-tabs",
         "screen-pane",
         "workspace-overview",
-        "mobile-bar",
-        "screen-mobile-body",
-        "app-list",
-        "mobile-tab-bar",
-        "screen-overlay",
-        "drawer",
-        "button",
         "badge",
         "chrome-button",
         "chrome-close",
@@ -53,6 +46,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "lockup"
@@ -63,7 +57,7 @@
       "title": "Applications",
       "intro": "Each tab is a running application surface. Desktop opens the allocated HTTP port; Mobile lists Apps in the workspace bottom bar.",
       "desktopId": "desktop-applications",
-      "mobileId": "mobile-apps",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -80,10 +74,6 @@
         "address-bar",
         "screen-pane",
         "storefront",
-        "mobile-bar",
-        "screen-mobile-body",
-        "app-list",
-        "mobile-tab-bar",
         "type",
         "button",
         "badge",
@@ -93,6 +83,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "browser-button",
@@ -126,6 +117,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "lockup"
@@ -136,7 +128,7 @@
       "title": "Git",
       "intro": "Working-tree review. Desktop Git changes and Mobile Git show the same change tree. Neither surface mutates the agent commit queue.",
       "desktopId": "desktop-git",
-      "mobileId": "mobile-git",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -152,12 +144,6 @@
         "git-heading",
         "git-change-list",
         "git-commit",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-toolbar-mobile",
-        "git-commit-mobile",
-        "git-change-sheet",
-        "mobile-tab-bar",
         "button",
         "input",
         "badge",
@@ -168,6 +154,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "browser-button",
@@ -177,8 +164,6 @@
         "git-change-name",
         "git-change-name-directory",
         "git-status",
-        "git-insertions",
-        "git-insertions-on-primary",
         "lockup"
       ]
     },
@@ -187,7 +172,7 @@
       "title": "Files",
       "intro": "Every file in the clone, folders folded until opened. Each folder is read from the Server as it unfolds. Changed files keep their Git glyph, and a folded folder counts the changed files under it. Desktop puts Files after Git; Mobile puts it in the bottom bar after Git.",
       "desktopId": "desktop-files",
-      "mobileId": "mobile-files",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -201,9 +186,6 @@
         "screen-pane",
         "files-toolbar",
         "files-tree",
-        "mobile-bar",
-        "screen-mobile-body",
-        "mobile-tab-bar",
         "badge",
         "chrome-button",
         "chrome-close",
@@ -211,6 +193,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "browser-button",
@@ -231,7 +214,7 @@
       "title": "File page",
       "intro": "One file, whole, as a page rather than an overlay: read it and edit it with plain editor controls, then Save. Desktop keeps the workspace tabs and puts Back in the page header; Mobile is an inner page whose top bar goes back to Files.",
       "desktopId": "desktop-file",
-      "mobileId": "mobile-file",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -244,9 +227,6 @@
         "workspace-tabs",
         "screen-pane",
         "file-editor",
-        "mobile-bar",
-        "screen-mobile-body",
-        "file-editor-mobile",
         "button",
         "badge",
         "chrome-button",
@@ -255,6 +235,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "lockup",
@@ -264,34 +245,11 @@
       ]
     },
     {
-      "id": "review",
-      "title": "Review",
-      "intro": "Mobile Review reads the Server-owned proposal queue. It does not reconstruct ancestry or infer verification state locally.",
-      "desktopId": "",
-      "mobileId": "mobile-review",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-review",
-        "button",
-        "input",
-        "checkbox",
-        "title-tool",
-        "git-tree-guide",
-        "git-tree-toggle",
-        "git-row",
-        "git-change-name",
-        "git-change-name-directory",
-        "git-status"
-      ]
-    },
-    {
       "id": "history",
       "title": "History",
       "intro": "A bounded commit log with graph lanes, a pinned timestamp column, and a sticky selected-commit detail.",
       "desktopId": "desktop-history",
-      "mobileId": "mobile-history",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -304,9 +262,6 @@
         "workspace-tabs",
         "screen-pane",
         "git-history",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-log-mobile",
         "button",
         "badge",
         "chrome-button",
@@ -315,14 +270,12 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "git-row",
         "git-change-name",
         "lockup",
-        "git-log-detail",
-        "git-log-row",
-        "git-log-graph",
         "git-log-ref"
       ]
     },
@@ -331,7 +284,7 @@
       "title": "File viewer",
       "intro": "Readonly inspection of a changed file: hunk jumps, line kinds, and syntax tokens. It is not a second editor.",
       "desktopId": "desktop-file-viewer",
-      "mobileId": "mobile-file-viewer",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -349,13 +302,6 @@
         "git-commit",
         "screen-overlay",
         "file-viewer",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-toolbar-mobile",
-        "git-commit-mobile",
-        "git-change-sheet",
-        "mobile-tab-bar",
-        "file-viewer-mobile",
         "button",
         "input",
         "badge",
@@ -366,6 +312,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "browser-button",
@@ -375,8 +322,6 @@
         "git-change-name",
         "git-change-name-directory",
         "git-status",
-        "git-insertions",
-        "git-insertions-on-primary",
         "lockup",
         "file-viewer-header",
         "file-viewer-path",
@@ -396,7 +341,7 @@
       "title": "Agents",
       "intro": "Desktop Agent is the live ACP session. Mobile Agents is the picker that opens that session.",
       "desktopId": "desktop-agents",
-      "mobileId": "mobile-agents",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -411,10 +356,6 @@
         "agent-header",
         "chat-transcript",
         "agent-prompt",
-        "mobile-bar",
-        "screen-mobile-body",
-        "agent-picker",
-        "mobile-tab-bar",
         "button",
         "input",
         "badge",
@@ -426,6 +367,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "lockup"
@@ -459,6 +401,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "audit-header",
@@ -493,6 +436,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "lockup"
@@ -531,6 +475,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "browser-button",
@@ -545,7 +490,7 @@
       "title": "Database",
       "intro": "Query the application database from the same application chrome, with a selected table and a run control. Mobile replaces the webview when the application declares database true.",
       "desktopId": "desktop-database",
-      "mobileId": "mobile-database",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -562,8 +507,6 @@
         "db-list",
         "sql-editor",
         "db-run",
-        "mobile-bar",
-        "screen-mobile-body",
         "badge",
         "chrome-button",
         "chrome-close",
@@ -571,6 +514,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "lockup"
@@ -581,7 +525,7 @@
       "title": "Capabilities",
       "intro": "Enable Server-owned modules. Desktop uses an overlay; Mobile Settings is the same list on the workspace tab. Clients never talk to the remote registry.",
       "desktopId": "desktop-capabilities",
-      "mobileId": "mobile-settings",
+      "mobileId": "",
       "components": [
         "screen",
         "chrome",
@@ -599,10 +543,6 @@
         "git-commit",
         "screen-overlay",
         "capability-catalog",
-        "mobile-bar",
-        "screen-mobile-body",
-        "capability-settings",
-        "mobile-tab-bar",
         "button",
         "input",
         "badge",
@@ -613,6 +553,7 @@
         "chrome-title",
         "workspace-name",
         "workspace-branch",
+        "workspace-add",
         "workspace-delete",
         "lifecycle",
         "browser-button",
@@ -623,85 +564,6 @@
         "git-change-name-directory",
         "git-status",
         "lockup"
-      ]
-    },
-    {
-      "id": "agent-chat",
-      "title": "Agent chat",
-      "intro": "The live transcript. Desktop hosts it in the Agent tab; Mobile opens it as an inner page from the Agents picker, mounting the same AgentUp.Chat module the sign-in harness drives.",
-      "desktopId": "",
-      "mobileId": "mobile-agent",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "agent-header",
-        "chat-transcript",
-        "agent-prompt",
-        "button",
-        "input",
-        "chat-user",
-        "chat-reply",
-        "title-tool"
-      ]
-    },
-    {
-      "id": "agent-sheet",
-      "title": "Agent item sheet",
-      "intro": "One tool call, edit, or thought opened from the Mobile transcript. It rises over the chat at half height, drags up to full and down to close; sections that group items still unfold in place. Desktop opens the same entry in place.",
-      "desktopId": "",
-      "mobileId": "mobile-agent-sheet",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "agent-header",
-        "chat-transcript",
-        "agent-prompt",
-        "screen-overlay",
-        "sheet",
-        "button",
-        "input",
-        "chat-user",
-        "chat-reply",
-        "title-tool"
-      ]
-    },
-    {
-      "id": "application-space",
-      "title": "Application space",
-      "intro": "One application's own interface. Desktop connects a WebView to the allocated port; Mobile reaches the same surface through the Server's authenticated proxy. HTTP pages keep a 50px Validation dock under the webview.",
-      "desktopId": "",
-      "mobileId": "mobile-application",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "storefront",
-        "validation-dock",
-        "type",
-        "button",
-        "title-tool"
-      ]
-    },
-    {
-      "id": "workspace-list",
-      "title": "Workspace list",
-      "intro": "Every registered checkout on one screen, with the clone action. Mobile gives this its own route; Desktop keeps the same rows on the rail.",
-      "desktopId": "",
-      "mobileId": "mobile-workspace-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "workspace",
-        "workspace-add",
-        "button",
-        "title-tool",
-        "workspace-name",
-        "workspace-branch",
-        "workspace-delete",
-        "lifecycle"
       ]
     }
   ],
@@ -1959,829 +1821,6 @@
         "Try and save"
       ],
       "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      \n      <div class=\"au-screen-mobile-body\"><form class=\"au-sign-in au-stack\">\n        <p class=\"au-eyebrow\">Agent-Up Server</p>\n        <h2 class=\"au-page-title\">Connect to server</h2>\n        <p class=\"au-muted\">Choose a saved server or enter a URL. Switching replaces this client's local workspace and browser state.</p>\n        <span class=\"au-field-label\">Server URL</span>\n        <input class=\"au-input au-quiet\" value=\"http://127.0.0.1:9\" readonly />\n        <button class=\"au-button\" type=\"button\">Try and save</button>\n        <span class=\"au-field-label\">Saved servers</span>\n        <div class=\"au-sign-in-list\">\n          <button class=\"au-choice au-choice--compact au-quiet\" type=\"button\" title=\"http://127.0.0.1:9\"><span class=\"au-choice-label\">Demo</span></button>\n          <button class=\"au-button au-button--secondary au-button--compact au-quiet\" type=\"button\">Remove</button>\n          <button class=\"au-button au-button--secondary au-quiet\" type=\"button\">Add server</button>\n        </div>\n      </form></div>\n      \n      \n    </div>"
-    },
-    {
-      "id": "mobile-workspaces",
-      "surface": "mobile",
-      "view": "workspaces",
-      "title": "Mobile workspaces",
-      "mediaFile": "mobile-workspaces.png",
-      "htmlFile": "mobile-workspaces.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "app-list",
-        "mobile-tab-bar",
-        "screen-overlay",
-        "drawer"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-app-list",
-        "au-mobile-tab-bar",
-        "au-screen-overlay",
-        "au-drawer"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {},
-      "sequence": [],
-      "copy": [
-        "Agents",
-        "Applications",
-        "Apps",
-        "Demo",
-        "Files",
-        "Git",
-        "Harbor Shop",
-        "Healthy",
-        "Inventory",
-        "Logout",
-        "Orders API",
-        "Reload",
-        "Running",
-        "Server",
-        "Settings",
-        "Storefront",
-        "Workspaces",
-        "main"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Harbor Shop</strong>\n        <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Reload</button>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-app-list\">\n        <div class=\"au-workspace\">\n          <button class=\"au-lifecycle-button\" type=\"button\">■</button>\n          <button class=\"au-lifecycle-button\" type=\"button\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"M7 10l5 5 5-5\"></path><path d=\"M5 21h14\"></path></svg></button>\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Harbor Shop</strong>\n            <small class=\"au-workspace-branch\">Healthy</small>\n          </span>\n        </div>\n        <span class=\"au-field-label\">Applications</span>\n        <div class=\"au-workspace\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Storefront</strong>\n            <small class=\"au-workspace-branch\">Running</small>\n          </span>\n        </div>\n        <div class=\"au-workspace\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Orders API</strong>\n            <small class=\"au-workspace-branch\">Running</small>\n          </span>\n        </div>\n        <div class=\"au-workspace\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Inventory</strong>\n            <small class=\"au-workspace-branch\">Running</small>\n          </span>\n        </div>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\" aria-selected=\"true\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      <div class=\"au-scrim au-screen-overlay\"><div class=\"au-drawer\">\n        <span class=\"au-field-label\">Workspaces</span>\n        <div class=\"au-workspace au-workspace--selected\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Harbor Shop</strong>\n            <small class=\"au-workspace-branch\">main</small>\n          </span>\n        </div>\n        <div class=\"au-drawer-server au-stack\">\n          <span class=\"au-field-label\">Server</span>\n          <strong class=\"au-workspace-name\">Demo</strong>\n          <button class=\"au-session-logout\" type=\"button\">Logout</button>\n        </div>\n      </div></div>\n    </div>"
-    },
-    {
-      "id": "mobile-apps",
-      "surface": "mobile",
-      "view": "apps",
-      "title": "Mobile apps",
-      "mediaFile": "mobile-apps.png",
-      "htmlFile": "mobile-apps.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "app-list",
-        "mobile-tab-bar"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-app-list",
-        "au-mobile-tab-bar"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {},
-      "sequence": [
-        {
-          "component": "mobile-tab-bar",
-          "state": "selected:0",
-          "hold": 1400,
-          "apply": {
-            "kind": "selection",
-            "member": "au-nav-tab",
-            "modifier": "au-subtab--selected",
-            "index": 0
-          }
-        },
-        {
-          "component": "mobile-tab-bar",
-          "state": "selected:1",
-          "hold": 1100,
-          "apply": {
-            "kind": "selection",
-            "member": "au-nav-tab",
-            "modifier": "au-subtab--selected",
-            "index": 1
-          }
-        },
-        {
-          "component": "mobile-tab-bar",
-          "state": "selected:2",
-          "hold": 1100,
-          "apply": {
-            "kind": "selection",
-            "member": "au-nav-tab",
-            "modifier": "au-subtab--selected",
-            "index": 2
-          }
-        },
-        {
-          "component": "mobile-tab-bar",
-          "state": "selected:3",
-          "hold": 1100,
-          "apply": {
-            "kind": "selection",
-            "member": "au-nav-tab",
-            "modifier": "au-subtab--selected",
-            "index": 3
-          }
-        },
-        {
-          "component": "mobile-tab-bar",
-          "state": "selected:4",
-          "hold": 1400,
-          "apply": {
-            "kind": "selection",
-            "member": "au-nav-tab",
-            "modifier": "au-subtab--selected",
-            "index": 4
-          }
-        }
-      ],
-      "copy": [
-        "Agents",
-        "Applications",
-        "Apps",
-        "Files",
-        "Git",
-        "Harbor Shop",
-        "Healthy",
-        "Inventory",
-        "Orders API",
-        "Reload",
-        "Running",
-        "Settings",
-        "Storefront"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Harbor Shop</strong>\n        <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Reload</button>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-app-list\">\n        <div class=\"au-workspace\">\n          <button class=\"au-lifecycle-button\" type=\"button\">■</button>\n          <button class=\"au-lifecycle-button\" type=\"button\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"M7 10l5 5 5-5\"></path><path d=\"M5 21h14\"></path></svg></button>\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Harbor Shop</strong>\n            <small class=\"au-workspace-branch\">Healthy</small>\n          </span>\n        </div>\n        <span class=\"au-field-label\">Applications</span>\n        <div class=\"au-workspace\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Storefront</strong>\n            <small class=\"au-workspace-branch\">Running</small>\n          </span>\n        </div>\n        <div class=\"au-workspace\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Orders API</strong>\n            <small class=\"au-workspace-branch\">Running</small>\n          </span>\n        </div>\n        <div class=\"au-workspace\">\n          <span class=\"au-status-dot au-status-dot--healthy\"></span>\n          <span>\n            <strong class=\"au-workspace-name\">Inventory</strong>\n            <small class=\"au-workspace-branch\">Running</small>\n          </span>\n        </div>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\" aria-selected=\"true\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      \n    </div>"
-    },
-    {
-      "id": "mobile-git",
-      "surface": "mobile",
-      "view": "git",
-      "title": "Mobile Git",
-      "mediaFile": "mobile-git.png",
-      "htmlFile": "mobile-git.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/git",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-toolbar-mobile",
-        "git-commit-mobile",
-        "git-change-sheet",
-        "mobile-tab-bar"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-git-toolbar",
-        "au-git-commit",
-        "au-git-change-sheet",
-        "au-mobile-tab-bar"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Git</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "2 of 5 selected",
-        "Agents",
-        "Apps",
-        "Changes",
-        "Commit",
-        "Commit message",
-        "Discard",
-        "Fetch",
-        "Files",
-        "Git",
-        "History",
-        "ProductGrid.tsx",
-        "PromoBanner.tsx",
-        "PromoBanner2.tsx",
-        "Pull",
-        "Push",
-        "Settings",
-        "apps",
-        "feat(storefront): add the weekly promo banner",
-        "main",
-        "storefront"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Git</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-git-toolbar\">\n        <div class=\"au-git-branch-row\">\n          <button class=\"au-button au-button--secondary au-git-branch au-quiet\" type=\"button\">main <span class=\"au-muted\">▾</span></button>\n          <button class=\"au-lifecycle-button au-quiet\" type=\"button\">+</button>\n        </div>\n        <div class=\"au-git-actions\">\n          <button class=\"au-browser-button au-quiet\" type=\"button\">↻</button>\n          <button class=\"au-button au-button--secondary au-button--compact au-quiet\" type=\"button\">Fetch</button>\n          <button class=\"au-button au-button--secondary au-button--compact au-quiet\" type=\"button\">Pull</button>\n          <button class=\"au-button au-button--compact\" type=\"button\">Push</button>\n          <button class=\"au-button au-button--danger au-button--compact\" type=\"button\">Discard</button>\n          <button class=\"au-button au-button--secondary au-button--compact au-git-history au-quiet\" type=\"button\">History</button>\n        </div>\n      </div><div class=\"au-git-commit au-git-commit--mobile\">\n        <span class=\"au-field-label\">Commit message</span>\n        <textarea class=\"au-input au-quiet\" readonly>feat(storefront): add the weekly promo banner</textarea>\n        <button class=\"au-button\" type=\"button\">Commit <span class=\"au-git-insertions au-git-insertions--on-primary\">+2</span></button>\n      </div><div class=\"au-sheet au-git-change-sheet\">\n        <div class=\"au-sheet-grabber-row\"><span class=\"au-sheet-grabber\"></span></div>\n        <div class=\"au-git-change-sheet-head\">\n          <span class=\"au-git-change-sheet-title\">Changes</span>\n          <span class=\"au-git-change-sheet-count\">2 of 5 selected</span>\n        </div>\n        <div class=\"au-git-change-sheet-list\">\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">Changes</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">apps</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">storefront</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">ProductGrid.tsx</span>\n            <span class=\"au-git-status au-git-status--modified\">M</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">PromoBanner.tsx</span>\n            <span class=\"au-git-status au-git-status--added\">+</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">PromoBanner2.tsx</span>\n            <span class=\"au-git-status au-git-status--added\">+</span>\n          </div>\n        </div>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab\" aria-selected=\"false\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      \n    </div>"
-    },
-    {
-      "id": "mobile-files",
-      "surface": "mobile",
-      "view": "files",
-      "title": "Mobile Files",
-      "mediaFile": "mobile-files.png",
-      "htmlFile": "mobile-files.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/files",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "files-toolbar",
-        "files-tree",
-        "mobile-tab-bar"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-files-toolbar",
-        "au-git-change-list",
-        "au-mobile-tab-bar"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Files</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Agents",
-        "Apps",
-        "Files",
-        "Git",
-        "ProductGrid.tsx",
-        "PromoBanner.tsx",
-        "README.md",
-        "Settings",
-        "agent-up.json",
-        "api",
-        "apps",
-        "docs",
-        "harbor-shop · main",
-        "package.json",
-        "storefront"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Files</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-files-toolbar\">\n        <span class=\"au-field-label\">Files</span>\n        <span class=\"au-files-root\">harbor-shop · main</span>\n        <button class=\"au-browser-button\" type=\"button\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 1 1-2.6-6.4\"></path><path d=\"M21 4v6h-6\"></path></svg></button>\n      </div><div class=\"au-git-change-list\">\n        <div class=\"au-git-row\">\n          <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n          <span class=\"au-git-change-name au-git-change-name--directory\">apps</span>\n          <span class=\"au-files-count\">3</span>\n        </div>\n        <div class=\"au-git-row\">\n          <span class=\"au-git-tree-guide\"></span>\n          <button class=\"au-git-tree-toggle au-git-tree-toggle--collapsed\" type=\"button\">▸</button>\n          <span class=\"au-git-change-name au-git-change-name--directory\">api</span>\n          <span class=\"au-files-count\">1</span>\n        </div>\n        <div class=\"au-git-row\">\n          <span class=\"au-git-tree-guide\"></span>\n          <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n          <span class=\"au-git-change-name au-git-change-name--directory\">storefront</span>\n          <span class=\"au-files-count\">2</span>\n        </div>\n        <div class=\"au-git-row\">\n          <span class=\"au-git-tree-guide\"></span>\n          <span class=\"au-git-tree-guide\"></span>\n          <span class=\"au-git-change-name\">package.json</span>\n          <span class=\"au-files-size\">612 B</span>\n          <span class=\"au-git-status\"></span>\n        </div>\n        <div class=\"au-git-row au-git-row--selected\">\n          <span class=\"au-git-tree-guide\"></span>\n          <span class=\"au-git-tree-guide\"></span>\n          <span class=\"au-git-change-name\">ProductGrid.tsx</span>\n          <span class=\"au-files-size\">1.8 KB</span>\n          <span class=\"au-git-status au-git-status--modified\">M</span>\n        </div>\n        <div class=\"au-git-row\">\n          <span class=\"au-git-tree-guide\"></span>\n          <span class=\"au-git-tree-guide\"></span>\n          <span class=\"au-git-change-name\">PromoBanner.tsx</span>\n          <span class=\"au-files-size\">214 B</span>\n          <span class=\"au-git-status au-git-status--added\">+</span>\n        </div>\n        <div class=\"au-git-row\">\n          <button class=\"au-git-tree-toggle au-git-tree-toggle--collapsed\" type=\"button\">▸</button>\n          <span class=\"au-git-change-name au-git-change-name--directory\">docs</span>\n        </div>\n        <div class=\"au-git-row\">\n          <span class=\"au-git-change-name\">agent-up.json</span>\n          <span class=\"au-files-size\">1.1 KB</span>\n          <span class=\"au-git-status\"></span>\n        </div>\n        <div class=\"au-git-row\">\n          <span class=\"au-git-change-name\">README.md</span>\n          <span class=\"au-files-size\">940 B</span>\n          <span class=\"au-git-status\"></span>\n        </div>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab\" aria-selected=\"false\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      \n    </div>"
-    },
-    {
-      "id": "mobile-file",
-      "surface": "mobile",
-      "view": "file",
-      "title": "Mobile file page",
-      "mediaFile": "mobile-file.png",
-      "htmlFile": "mobile-file.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/files/file?path=apps%2Fstorefront%2FPromoBanner.tsx",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "file-editor-mobile"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-file-editor"
-      ],
-      "stateModifiers": [],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>PromoBanner.tsx</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Added",
-        "Ln 1, Col 1",
-        "PromoBanner.tsx",
-        "Revert",
-        "Save",
-        "Saved",
-        "apps/storefront/PromoBanner.tsx",
-        "export function PromoBanner() { return ( <aside className=\"promo\"> Weekly harbor special"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>PromoBanner.tsx</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-file-editor\">\n        <div class=\"au-file-viewer-header\">\n          <span class=\"au-file-viewer-heading\">\n            <span class=\"au-file-viewer-path\">apps/storefront/PromoBanner.tsx</span>\n            <span class=\"au-file-viewer-status\">Added</span>\n          </span>\n          <span class=\"au-file-editor-actions\">\n            <button class=\"au-button au-button--secondary au-button--compact au-quiet\" type=\"button\">Revert</button>\n            <button class=\"au-button au-button--compact\" type=\"button\">Save</button>\n          </span>\n        </div>\n        <div class=\"au-file-editor-body\">\n          <span class=\"au-file-editor-gutter\">1\n2\n3\n4</span>\n          <textarea class=\"au-file-editor-input\" readonly spellcheck=\"false\">export function PromoBanner() {\n  return (\n    &lt;aside className=\"promo\"&gt;\n      Weekly harbor special</textarea>\n        </div>\n        <div class=\"au-file-editor-footer\">\n          <span class=\"au-file-editor-state\">Saved</span>\n          <span class=\"au-file-editor-caret\">Ln 1, Col 1</span>\n        </div>\n      </div></div>\n      \n      \n    </div>"
-    },
-    {
-      "id": "mobile-review",
-      "surface": "mobile",
-      "view": "review",
-      "title": "Mobile Git review",
-      "mediaFile": "mobile-review.png",
-      "htmlFile": "mobile-review.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/git/review",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-review"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-git-commit"
-      ],
-      "stateModifiers": [],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Changes</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "2 of 2 file(s) selected",
-        "Changes",
-        "Commit",
-        "Commit message",
-        "Discard",
-        "ProductGrid.tsx",
-        "api",
-        "apps",
-        "fix(storefront): correct the featured product grid",
-        "orders.ts",
-        "storefront"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Changes</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-stack au-git-review\">\n        <div class=\"au-git-review-head\">\n          <span class=\"au-muted\">2 of 2 file(s) selected</span>\n          <button class=\"au-button au-button--danger au-button--compact\" type=\"button\">Discard</button>\n        </div>\n        <div class=\"au-git-change-list\">\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">Changes</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">apps</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">storefront</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">ProductGrid.tsx</span>\n            <span class=\"au-git-status au-git-status--modified\">M</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">api</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">orders.ts</span>\n            <span class=\"au-git-status au-git-status--modified\">M</span>\n          </div>\n        </div>\n        <div class=\"au-git-commit\">\n          <span class=\"au-field-label\">Commit message</span>\n          <textarea class=\"au-input\" readonly>fix(storefront): correct the featured product grid</textarea>\n          <button class=\"au-button\" type=\"button\">Commit</button>\n        </div>\n      </div></div>\n      \n      \n    </div>"
-    },
-    {
-      "id": "mobile-history",
-      "surface": "mobile",
-      "view": "history",
-      "title": "Mobile Git history",
-      "mediaFile": "mobile-history.png",
-      "htmlFile": "mobile-history.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/git/history",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-log-mobile"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-git-log"
-      ],
-      "stateModifiers": [],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>History</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Demo",
-        "HEAD",
-        "History",
-        "feat(storefront): add the weekly promo banner"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>History</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-git-log\">\n        <div class=\"au-git-log-detail\">\n          <span class=\"au-git-log-subject\">feat(storefront): add the weekly promo banner</span>\n          <span class=\"au-git-log-author\">Demo</span>\n          <div class=\"au-cluster\">\n            <span class=\"au-git-log-ref au-git-log-ref--head\">HEAD</span>\n          </div>\n        </div>\n        <div class=\"au-git-log-track\">\n          <div>\n            <div class=\"au-git-log-row\">\n              <span class=\"au-git-log-time\">02.10.26 14:33</span>\n            </div>\n            <div class=\"au-git-log-row\">\n              <span class=\"au-git-log-time\">22.09.26 07:30</span>\n            </div>\n          </div>\n          <div class=\"au-git-log-graph-scroll\">\n            <div class=\"au-git-log-row\">\n              <svg class=\"au-git-log-graph\" width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" aria-hidden=\"true\">\n                <g class=\"au-git-log-lane-0\">\n                  <path class=\"au-git-log-graph-edge\" d=\"M 7 14 L 7 28\"></path>\n                  <circle class=\"au-git-log-graph-node au-git-log-graph-node--filled\" cx=\"7\" cy=\"14\" r=\"3.5\"></circle>\n                </g>\n              </svg>\n            </div>\n            <div class=\"au-git-log-row\">\n              <svg class=\"au-git-log-graph\" width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" aria-hidden=\"true\">\n                <g class=\"au-git-log-lane-0\">\n                  <path class=\"au-git-log-graph-edge\" d=\"M 7 0 L 7 14\"></path>\n                  <circle class=\"au-git-log-graph-node au-git-log-graph-node--filled\" cx=\"7\" cy=\"14\" r=\"3.5\"></circle>\n                </g>\n              </svg>\n            </div>\n          </div>\n        </div>\n      </div></div>\n      \n      \n    </div>"
-    },
-    {
-      "id": "mobile-agents",
-      "surface": "mobile",
-      "view": "agents",
-      "title": "Mobile Agents",
-      "mediaFile": "mobile-agents.png",
-      "htmlFile": "mobile-agents.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/agents",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "agent-picker",
-        "mobile-tab-bar"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-choice",
-        "au-mobile-tab-bar"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Agents",
-        "Apps",
-        "Claude",
-        "Codex",
-        "Create a new session",
-        "Cursor",
-        "Files",
-        "Git",
-        "No saved sessions yet.",
-        "Open existing session",
-        "Settings",
-        "Start another session",
-        "Workspace sessions"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-stack au-agent-picker\">\n        <span class=\"au-field-label\">Workspace sessions</span>\n        <p class=\"au-muted\">No saved sessions yet.</p>\n        <span class=\"au-field-label\">Start another session</span>\n        <button class=\"au-choice\" type=\"button\"><span><strong class=\"au-workspace-name\">Codex</strong><small class=\"au-workspace-branch\">Open existing session</small></span></button>\n        <button class=\"au-choice\" type=\"button\"><span><strong class=\"au-workspace-name\">Cursor</strong><small class=\"au-workspace-branch\">Create a new session</small></span></button>\n        <button class=\"au-choice\" type=\"button\"><span><strong class=\"au-workspace-name\">Claude</strong><small class=\"au-workspace-branch\">Create a new session</small></span></button>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab\" aria-selected=\"false\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      \n    </div>"
-    },
-    {
-      "id": "mobile-settings",
-      "surface": "mobile",
-      "view": "settings",
-      "title": "Mobile settings",
-      "mediaFile": "mobile-settings.png",
-      "htmlFile": "mobile-settings.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/settings",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "capability-settings",
-        "mobile-tab-bar"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-app-list",
-        "au-mobile-tab-bar"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Settings</strong>\n        <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Reload</button>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        ".NET",
-        "Agents",
-        "Apps",
-        "Capabilities",
-        "Claude",
-        "Codex",
-        "Cursor",
-        "Disable",
-        "Docker",
-        "Enable",
-        "Enable packages on this Server. Mobile never talks to the remote registry.",
-        "Files",
-        "Git",
-        "Ready",
-        "Reload",
-        "Settings",
-        "disabled"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Settings</strong>\n        <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Reload</button>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-app-list\">\n        <span class=\"au-field-label\">Capabilities</span>\n        <p class=\"au-muted\">Enable packages on this Server. Mobile never talks to the remote registry.</p>\n        <div>\n          <div class=\"au-cluster\" style=\"justify-content: space-between;\"><strong>.NET</strong><span class=\"au-muted\">disabled</span></div>\n          <button class=\"au-button au-button--secondary\" type=\"button\">Enable</button>\n        </div>\n        <div>\n          <div class=\"au-cluster\" style=\"justify-content: space-between;\"><strong>Docker</strong><span class=\"au-muted\">Ready</span></div>\n          <button class=\"au-button au-button--secondary\" type=\"button\">Disable</button>\n        </div>\n        <div>\n          <div class=\"au-cluster\" style=\"justify-content: space-between;\"><strong>Codex</strong><span class=\"au-muted\">Ready</span></div>\n          <button class=\"au-button au-button--secondary\" type=\"button\">Disable</button>\n        </div>\n        <div>\n          <div class=\"au-cluster\" style=\"justify-content: space-between;\"><strong>Cursor</strong><span class=\"au-muted\">Ready</span></div>\n          <button class=\"au-button au-button--secondary\" type=\"button\">Disable</button>\n        </div>\n        <div>\n          <div class=\"au-cluster\" style=\"justify-content: space-between;\"><strong>Claude</strong><span class=\"au-muted\">Ready</span></div>\n          <button class=\"au-button au-button--secondary\" type=\"button\">Disable</button>\n        </div>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab\" aria-selected=\"false\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      \n    </div>"
-    },
-    {
-      "id": "mobile-file-viewer",
-      "surface": "mobile",
-      "view": "file-viewer",
-      "title": "Mobile file viewer",
-      "mediaFile": "mobile-file-viewer.png",
-      "htmlFile": "mobile-file-viewer.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/git",
-      "layout": "mobile-shell",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "git-toolbar-mobile",
-        "git-commit-mobile",
-        "git-change-sheet",
-        "mobile-tab-bar",
-        "screen-overlay",
-        "file-viewer-mobile"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-git-toolbar",
-        "au-git-commit",
-        "au-git-change-sheet",
-        "au-mobile-tab-bar",
-        "au-screen-overlay",
-        "au-file-viewer"
-      ],
-      "stateModifiers": [
-        "au-subtab--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Git</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "+++ b/apps/storefront/PromoBanner.tsx",
-        "--- /dev/null",
-        "2 of 5 selected",
-        ">Weekly harbor special</",
-        "Added",
-        "Agents",
-        "Apps",
-        "Changes",
-        "Close",
-        "Commit",
-        "Commit message",
-        "Discard",
-        "Fetch",
-        "Files",
-        "Git",
-        "History",
-        "ProductGrid.tsx",
-        "PromoBanner",
-        "PromoBanner.tsx",
-        "PromoBanner2.tsx",
-        "Pull",
-        "Push",
-        "Settings",
-        "apps",
-        "apps/storefront/PromoBanner.tsx",
-        "aside",
-        "export function",
-        "feat(storefront): add the weekly promo banner",
-        "main",
-        "return",
-        "storefront"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Git</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-git-toolbar\">\n        <div class=\"au-git-branch-row\">\n          <button class=\"au-button au-button--secondary au-git-branch au-quiet\" type=\"button\">main <span class=\"au-muted\">▾</span></button>\n          <button class=\"au-lifecycle-button au-quiet\" type=\"button\">+</button>\n        </div>\n        <div class=\"au-git-actions\">\n          <button class=\"au-browser-button au-quiet\" type=\"button\">↻</button>\n          <button class=\"au-button au-button--secondary au-button--compact au-quiet\" type=\"button\">Fetch</button>\n          <button class=\"au-button au-button--secondary au-button--compact au-quiet\" type=\"button\">Pull</button>\n          <button class=\"au-button au-button--compact\" type=\"button\">Push</button>\n          <button class=\"au-button au-button--danger au-button--compact\" type=\"button\">Discard</button>\n          <button class=\"au-button au-button--secondary au-button--compact au-git-history au-quiet\" type=\"button\">History</button>\n        </div>\n      </div><div class=\"au-git-commit au-git-commit--mobile\">\n        <span class=\"au-field-label\">Commit message</span>\n        <textarea class=\"au-input au-quiet\" readonly>feat(storefront): add the weekly promo banner</textarea>\n        <button class=\"au-button\" type=\"button\">Commit <span class=\"au-git-insertions au-git-insertions--on-primary\">+2</span></button>\n      </div><div class=\"au-sheet au-git-change-sheet\">\n        <div class=\"au-sheet-grabber-row\"><span class=\"au-sheet-grabber\"></span></div>\n        <div class=\"au-git-change-sheet-head\">\n          <span class=\"au-git-change-sheet-title\">Changes</span>\n          <span class=\"au-git-change-sheet-count\">2 of 5 selected</span>\n        </div>\n        <div class=\"au-git-change-sheet-list\">\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">Changes</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">apps</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <button class=\"au-git-tree-toggle au-git-tree-toggle--expanded\" type=\"button\">▾</button>\n            <span class=\"au-git-change-name au-git-change-name--directory\">storefront</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">ProductGrid.tsx</span>\n            <span class=\"au-git-status au-git-status--modified\">M</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">PromoBanner.tsx</span>\n            <span class=\"au-git-status au-git-status--added\">+</span>\n          </div>\n          <div class=\"au-git-row\">\n            <span class=\"au-checkbox au-checkbox--checked\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-tree-guide\"></span>\n            <span class=\"au-git-change-name\">PromoBanner2.tsx</span>\n            <span class=\"au-git-status au-git-status--added\">+</span>\n          </div>\n        </div>\n      </div></div>\n      <div class=\"au-mobile-tab-bar au-cluster\" role=\"tablist\">\n        <button class=\"au-subtab au-nav-tab\" aria-selected=\"false\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>\n          Apps\n        </button>\n        <button class=\"au-subtab au-nav-tab au-subtab--selected\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"6\" r=\"2.5\"></circle><circle cx=\"18\" cy=\"18\" r=\"2.5\"></circle><path d=\"M8.2 16.2 16 8\"></path><path d=\"M18 8.6v6.8\"></path></svg>\n          Git\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"></path><path d=\"M8 12h8M8 16h5\"></path></svg>\n          Files\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9\"></path><path d=\"M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z\"></path></svg>\n          Agents\n        </button>\n        <button class=\"au-subtab au-nav-tab\">\n          <svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path></svg>\n          Settings\n        </button>\n      </div>\n      <div class=\"au-scrim au-screen-overlay\"><div class=\"au-overlay-panel au-file-viewer au-file-viewer--mobile\">\n        <div class=\"au-file-viewer-header\">\n          <span class=\"au-file-viewer-heading\">\n            <span class=\"au-file-viewer-path\">apps/storefront/PromoBanner.tsx</span>\n            <span class=\"au-file-viewer-status\">Added</span>\n          </span>\n          <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Close</button>\n        </div>\n        <div class=\"au-file-viewer-nav\">\n          <button class=\"au-file-viewer-jump\" type=\"button\">@@ -0,0 +1,5 @@</button>\n          <input class=\"au-file-viewer-goto\" placeholder=\"Line\" readonly aria-label=\"Go to line\" />\n        </div>\n        <div class=\"au-file-viewer-body\">\n          <div class=\"au-file-viewer-line au-file-viewer-line--meta\">\n            <span class=\"au-file-viewer-gutter\"></span>\n            <span class=\"au-file-viewer-prefix\"> </span>\n            <span class=\"au-file-viewer-code\">--- /dev/null</span>\n          </div>\n          <div class=\"au-file-viewer-line au-file-viewer-line--meta\">\n            <span class=\"au-file-viewer-gutter\"></span>\n            <span class=\"au-file-viewer-prefix\"> </span>\n            <span class=\"au-file-viewer-code\">+++ b/apps/storefront/PromoBanner.tsx</span>\n          </div>\n          <div class=\"au-file-viewer-line au-file-viewer-line--hunk\">\n            <span class=\"au-file-viewer-gutter\"></span>\n            <span class=\"au-file-viewer-prefix\"> </span>\n            <span class=\"au-file-viewer-code\">@@ -0,0 +1,5 @@</span>\n          </div>\n          <div class=\"au-file-viewer-line au-file-viewer-line--added\">\n            <span class=\"au-file-viewer-gutter\">1</span>\n            <span class=\"au-file-viewer-prefix au-file-viewer-prefix--added\">+</span>\n            <span class=\"au-file-viewer-code\"><span class=\"au-syntax-keyword\">export function</span> <span class=\"au-syntax-function\">PromoBanner</span>() {</span>\n          </div>\n          <div class=\"au-file-viewer-line au-file-viewer-line--added\">\n            <span class=\"au-file-viewer-gutter\">2</span>\n            <span class=\"au-file-viewer-prefix au-file-viewer-prefix--added\">+</span>\n            <span class=\"au-file-viewer-code\"><span class=\"au-syntax-plain\">    </span><span class=\"au-syntax-keyword\">return</span> &lt;<span class=\"au-syntax-type\">aside</span>&gt;Weekly harbor special&lt;/<span class=\"au-syntax-type\">aside</span>&gt;;</span>\n          </div>\n          <div class=\"au-file-viewer-line au-file-viewer-line--added au-file-viewer-line--current\">\n            <span class=\"au-file-viewer-gutter\">3</span>\n            <span class=\"au-file-viewer-prefix au-file-viewer-prefix--added\">+</span>\n            <span class=\"au-file-viewer-code\">}</span>\n          </div>\n        </div>\n      </div></div>\n    </div>"
-    },
-    {
-      "id": "mobile-agent",
-      "surface": "mobile",
-      "view": "agent",
-      "title": "Mobile agent chat",
-      "mediaFile": "mobile-agent.png",
-      "htmlFile": "mobile-agent.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/agent",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "agent-header",
-        "chat-transcript",
-        "agent-prompt"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-agent-header",
-        "au-chat-transcript",
-        "au-agent-prompt"
-      ],
-      "stateModifiers": [],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Workspace agent</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Add a promo banner to the storefront.",
-        "Codex",
-        "Codex · Idle",
-        "I added apps/storefront/PromoBanner.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.",
-        "I added apps/storefront/PromoBanner2.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.",
-        "Send",
-        "Stop agent",
-        "What is running in this workspace?",
-        "Workspace agent",
-        "Workspace sessions"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Workspace agent</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-agent-header\">\n        <div>\n          <h1 class=\"au-page-title\">Workspace agent</h1>\n          <p class=\"au-muted\">Codex · Idle</p>\n          <p class=\"au-muted\">Workspace sessions</p>\n        </div>\n        <button class=\"au-button au-button--danger au-button--compact\" type=\"button\">Stop agent</button>\n      </div><div class=\"au-chat-transcript\">\n        <div class=\"au-chat-user\">What is running in this workspace?</div>\n        <div class=\"au-chat-reply\"><span class=\"au-chat-reply-agent\">Codex</span><p class=\"au-md-paragraph\">I added apps/storefront/PromoBanner.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.</p></div>\n        <div class=\"au-chat-user\">Add a promo banner to the storefront.</div>\n        <div class=\"au-chat-reply\"><span class=\"au-chat-reply-agent\">Codex</span><p class=\"au-md-paragraph\">I added apps/storefront/PromoBanner2.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.</p></div>\n      </div><div class=\"au-agent-prompt\">\n        <input class=\"au-input\" placeholder=\"Ask the agent...\" />\n        <button class=\"au-button\" type=\"button\">Send</button>\n      </div></div>\n      \n      \n    </div>"
-    },
-    {
-      "id": "mobile-agent-sheet",
-      "surface": "mobile",
-      "view": "agent-sheet",
-      "title": "Mobile agent item sheet",
-      "mediaFile": "mobile-agent-sheet.png",
-      "htmlFile": "mobile-agent-sheet.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/agent",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "agent-header",
-        "chat-transcript",
-        "agent-prompt",
-        "screen-overlay",
-        "sheet"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-agent-header",
-        "au-chat-transcript",
-        "au-agent-prompt",
-        "au-screen-overlay",
-        "au-sheet"
-      ],
-      "stateModifiers": [],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Workspace agent</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Add a promo banner to the storefront.",
-        "Codex",
-        "Codex · Idle",
-        "Copy",
-        "Description",
-        "FAIL src/storefront/Featured.test.tsx ✕ shows the weekly special first Tests: 1 failed, 11 passed",
-        "I added apps/storefront/PromoBanner.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.",
-        "I added apps/storefront/PromoBanner2.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.",
-        "Output",
-        "Run npm test",
-        "Run the storefront tests",
-        "Send",
-        "Stop agent",
-        "Timeout",
-        "What is running in this workspace?",
-        "Workspace agent",
-        "Workspace sessions",
-        "✕ Failed · 4s"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Workspace agent</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-agent-header\">\n        <div>\n          <h1 class=\"au-page-title\">Workspace agent</h1>\n          <p class=\"au-muted\">Codex · Idle</p>\n          <p class=\"au-muted\">Workspace sessions</p>\n        </div>\n        <button class=\"au-button au-button--danger au-button--compact\" type=\"button\">Stop agent</button>\n      </div><div class=\"au-chat-transcript\">\n        <div class=\"au-chat-user\">What is running in this workspace?</div>\n        <div class=\"au-chat-reply\"><span class=\"au-chat-reply-agent\">Codex</span><p class=\"au-md-paragraph\">I added apps/storefront/PromoBanner.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.</p></div>\n        <div class=\"au-chat-user\">Add a promo banner to the storefront.</div>\n        <div class=\"au-chat-reply\"><span class=\"au-chat-reply-agent\">Codex</span><p class=\"au-md-paragraph\">I added apps/storefront/PromoBanner2.tsx so the storefront can show the weekly harbor special. It is uncommitted in the working tree.</p></div>\n      </div><div class=\"au-agent-prompt\">\n        <input class=\"au-input\" placeholder=\"Ask the agent...\" />\n        <button class=\"au-button\" type=\"button\">Send</button>\n      </div></div>\n      \n      <div class=\"au-scrim au-screen-overlay\"><div class=\"au-sheet\">\n        <div class=\"au-sheet-grabber-row\"><span class=\"au-sheet-grabber\"></span></div>\n        <div class=\"au-sheet-header\">\n          <button class=\"au-sheet-close\" type=\"button\" aria-label=\"Close\"><span class=\"au-sheet-close-glyph\">✕</span></button>\n          <div class=\"au-sheet-heading\">\n            <span class=\"au-sheet-title\">Run npm test</span>\n            <span class=\"au-sheet-status au-sheet-status--failed\">✕ Failed · 4s</span>\n          </div>\n        </div>\n        <div class=\"au-sheet-content\">\n          <div class=\"au-sheet-facts\">\n            <div class=\"au-sheet-fact\"><span class=\"au-sheet-fact-label\">Description</span><span class=\"au-sheet-fact-value\">Run the storefront tests</span></div>\n            <div class=\"au-sheet-fact\"><span class=\"au-sheet-fact-label\">Timeout</span><span class=\"au-sheet-fact-value\">120</span></div>\n          </div>\n          <div class=\"au-sheet-section\">\n            <div class=\"au-sheet-section-header\">\n              <span class=\"au-sheet-section-title\">Output</span>\n              <span class=\"au-sheet-section-action\">Copy</span>\n            </div>\n            <div class=\"au-sheet-block\"><div class=\"au-sheet-code\"><pre class=\"au-sheet-code-text\">FAIL  src/storefront/Featured.test.tsx\n  ✕ shows the weekly special first\n\nTests: 1 failed, 11 passed</pre></div></div>\n          </div>\n        </div>\n      </div></div>\n    </div>"
-    },
-    {
-      "id": "mobile-application",
-      "surface": "mobile",
-      "view": "application",
-      "title": "Mobile application space",
-      "mediaFile": "mobile-application.png",
-      "htmlFile": "mobile-application.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/application/Storefront",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "storefront",
-        "validation-dock"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-storefront",
-        "au-validation-dock"
-      ],
-      "stateModifiers": [],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Storefront</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Add to cart",
-        "Brass shade, linen cord",
-        "Canvas Tote",
-        "Canvas Tote × 1",
-        "Cart",
-        "Chart Lamp",
-        "Checkout featured goods",
-        "Featured goods from the harbor catalog.",
-        "Harbor Mug",
-        "Harbor Mug × 1",
-        "Harbor Shop",
-        "Place order",
-        "Recent orders",
-        "Starting page",
-        "Stoneware, fog glaze",
-        "Storefront",
-        "Total",
-        "Waxed canvas, brass snap"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Storefront</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-storefront\">\n        <p class=\"au-field-label\">Storefront</p>\n        <h1 class=\"au-page-title\">Harbor Shop</h1>\n        <p class=\"au-muted\">Featured goods from the harbor catalog.</p>\n        <div class=\"au-storefront-grid\">\n          <div class=\"au-card\">\n            <strong>Harbor Mug</strong>\n            <p class=\"au-muted\">Stoneware, fog glaze</p>\n            <p class=\"au-accent\">$18</p>\n            <button class=\"au-button au-button--compact\" type=\"button\">Add to cart</button>\n          </div>\n          <div class=\"au-card\">\n            <strong>Canvas Tote</strong>\n            <p class=\"au-muted\">Waxed canvas, brass snap</p>\n            <p class=\"au-accent\">$32</p>\n            <button class=\"au-button au-button--compact\" type=\"button\">Add to cart</button>\n          </div>\n          <div class=\"au-card\">\n            <strong>Chart Lamp</strong>\n            <p class=\"au-muted\">Brass shade, linen cord</p>\n            <p class=\"au-accent\">$54</p>\n            <button class=\"au-button au-button--compact\" type=\"button\">Add to cart</button>\n          </div>\n        </div>\n        <div class=\"au-card\">\n          <strong>Cart</strong>\n          <div class=\"au-cart-row\"><span>Harbor Mug × 1</span><span>$18</span></div>\n          <div class=\"au-cart-row\"><span>Canvas Tote × 1</span><span>$32</span></div>\n          <div class=\"au-cart-row\"><strong>Total</strong><strong class=\"au-accent\">$50</strong></div>\n          <button class=\"au-button au-button--compact\" type=\"button\">Place order</button>\n        </div>\n        <h2 class=\"au-heading\">Recent orders</h2>\n        <div class=\"au-card\">\n          <div class=\"au-cart-row\"><span>Harbor Mug × 1</span><span class=\"au-accent\">$18</span></div>\n        </div>\n      </div></div>\n      <div class=\"au-validation-dock\">\n        <button class=\"au-title-tool au-chrome-icon\" type=\"button\">▶</button>\n        <div class=\"au-validation-dock-copy\">\n          <strong>Checkout featured goods</strong>\n          <p class=\"au-muted\">Starting page</p>\n        </div>\n        <button class=\"au-title-tool au-chrome-icon\" type=\"button\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></button>\n      </div>\n      \n    </div>"
-    },
-    {
-      "id": "mobile-database",
-      "surface": "mobile",
-      "view": "database",
-      "title": "Mobile database",
-      "mediaFile": "mobile-database.png",
-      "htmlFile": "mobile-database.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace/harbor-shop/application/Inventory",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "db-list",
-        "sql-editor",
-        "db-run"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-list-item",
-        "au-code-editor",
-        "au-db-run"
-      ],
-      "stateModifiers": [
-        "au-list-item--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Inventory</strong>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Inventory",
-        "Run",
-        "customers",
-        "orders",
-        "select * from orders limit 20;"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\">‹</span>\n        <strong>Inventory</strong>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-stack\">\n        <div class=\"au-list-item au-list-item--selected\">orders</div>\n        <div class=\"au-list-item\">customers</div>\n      </div><textarea class=\"au-code-editor\">select * from orders limit 20;</textarea><button class=\"au-db-run\">Run</button></div>\n      \n      \n    </div>"
-    },
-    {
-      "id": "mobile-workspace-list",
-      "surface": "mobile",
-      "view": "workspace-list",
-      "title": "Mobile workspace list",
-      "mediaFile": "mobile-workspace-list.png",
-      "htmlFile": "mobile-workspace-list.html",
-      "width": 390,
-      "height": 844,
-      "hero": false,
-      "livePath": "/workspace",
-      "layout": "mobile-list",
-      "components": [
-        "screen",
-        "mobile-bar",
-        "screen-mobile-body",
-        "workspace",
-        "workspace-add"
-      ],
-      "requiredClasses": [
-        "au-screen",
-        "au-mobile-bar",
-        "au-screen-mobile-body",
-        "au-workspace",
-        "au-workspace-add"
-      ],
-      "stateModifiers": [
-        "au-workspace--selected"
-      ],
-      "componentFragments": {
-        "mobile-bar": "<div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Workspaces</strong>\n        <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Reload</button>\n      </div>"
-      },
-      "sequence": [],
-      "copy": [
-        "Harbor Shop",
-        "Reload",
-        "Workspaces",
-        "main"
-      ],
-      "html": "<div class=\"au-theme au-screen\" style=\"width:390px;height:844px\">\n      <div class=\"au-mobile-bar\">\n        <span class=\"au-title-tool au-chrome-icon\"><svg class=\"au-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"></path></svg></span>\n        <strong>Workspaces</strong>\n        <button class=\"au-button au-button--secondary au-button--compact\" type=\"button\">Reload</button>\n      </div>\n      <div class=\"au-screen-mobile-body\"><div class=\"au-workspace au-workspace--selected\">\n        <button class=\"au-lifecycle-button\" type=\"button\">■</button>\n        <span class=\"au-status-dot au-status-dot--healthy\"></span>\n        <span>\n          <strong class=\"au-workspace-name\">Harbor Shop</strong>\n          <small class=\"au-workspace-branch\">main</small>\n        </span>\n        <button class=\"au-workspace-delete\" type=\"button\">×</button>\n      </div><button class=\"au-workspace-add\">+</button></div>\n      \n      \n    </div>"
     }
   ]
 }

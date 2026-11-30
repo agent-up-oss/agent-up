@@ -33,15 +33,6 @@
     </div>
   </section>
 
-  <section data-au-layout="mobile-shell">
-    <div data-au-use="screen">
-      <div data-au-slot="bar"></div>
-      <div data-au-use="screen-mobile-body" data-au-slot="pane"></div>
-      <div data-au-slot="nav"></div>
-      <div data-au-use="screen-overlay" data-au-slot="overlay"></div>
-    </div>
-  </section>
-
   <section data-au-layout="mobile-list">
     <div data-au-use="screen">
       <div data-au-slot="bar"></div>
@@ -52,26 +43,21 @@
   </section>
 
   <section data-au-screen="sign-in" data-au-title="Sign-in" data-au-intro="Connect to a Server from a compact pane on the canvas. Saved URLs ellipsize; selecting one applies the stored sign-in." data-au-desktop="desktop-sign-in" data-au-mobile="mobile-sign-in"></section>
-  <section data-au-screen="workspaces" data-au-title="Workspaces" data-au-intro="Each checkout stays identifiable on the rail. Desktop shows the selected workspace overview; Mobile lists the same rows on their own screen." data-au-desktop="desktop-workspaces" data-au-mobile="mobile-workspaces"></section>
-  <section data-au-screen="applications" data-au-title="Applications" data-au-intro="Each tab is a running application surface. Desktop opens the allocated HTTP port; Mobile lists Apps in the workspace bottom bar." data-au-desktop="desktop-applications" data-au-mobile="mobile-apps"></section>
+  <section data-au-screen="workspaces" data-au-title="Workspaces" data-au-intro="Each checkout stays identifiable on the rail. Desktop shows the selected workspace overview; Mobile lists the same rows on their own screen." data-au-desktop="desktop-workspaces"></section>
+  <section data-au-screen="applications" data-au-title="Applications" data-au-intro="Each tab is a running application surface. Desktop opens the allocated HTTP port; Mobile lists Apps in the workspace bottom bar." data-au-desktop="desktop-applications"></section>
   <section data-au-screen="console" data-au-title="Console" data-au-intro="Application stdout lives next to the running app, including [install] output. This surface is Desktop chrome; Mobile does not host a console." data-au-desktop="desktop-console"></section>
-  <section data-au-screen="git" data-au-title="Git" data-au-intro="Working-tree review. Desktop Git changes and Mobile Git show the same change tree. Neither surface mutates the agent commit queue." data-au-desktop="desktop-git" data-au-mobile="mobile-git"></section>
-  <section data-au-screen="files" data-au-title="Files" data-au-intro="Every file in the clone, folders folded until opened. Each folder is read from the Server as it unfolds. Changed files keep their Git glyph, and a folded folder counts the changed files under it. Desktop puts Files after Git; Mobile puts it in the bottom bar after Git." data-au-desktop="desktop-files" data-au-mobile="mobile-files"></section>
-  <section data-au-screen="file-page" data-au-title="File page" data-au-intro="One file, whole, as a page rather than an overlay: read it and edit it with plain editor controls, then Save. Desktop keeps the workspace tabs and puts Back in the page header; Mobile is an inner page whose top bar goes back to Files." data-au-desktop="desktop-file" data-au-mobile="mobile-file"></section>
-  <section data-au-screen="review" data-au-title="Review" data-au-intro="Mobile Review reads the Server-owned proposal queue. It does not reconstruct ancestry or infer verification state locally." data-au-mobile="mobile-review"></section>
-  <section data-au-screen="history" data-au-title="History" data-au-intro="A bounded commit log with graph lanes, a pinned timestamp column, and a sticky selected-commit detail." data-au-desktop="desktop-history" data-au-mobile="mobile-history"></section>
-  <section data-au-screen="file-viewer" data-au-title="File viewer" data-au-intro="Readonly inspection of a changed file: hunk jumps, line kinds, and syntax tokens. It is not a second editor." data-au-desktop="desktop-file-viewer" data-au-mobile="mobile-file-viewer"></section>
-  <section data-au-screen="agents" data-au-title="Agents" data-au-intro="Desktop Agent is the live ACP session. Mobile Agents is the picker that opens that session." data-au-desktop="desktop-agents" data-au-mobile="mobile-agents"></section>
+  <section data-au-screen="git" data-au-title="Git" data-au-intro="Working-tree review. Desktop Git changes and Mobile Git show the same change tree. Neither surface mutates the agent commit queue." data-au-desktop="desktop-git"></section>
+  <section data-au-screen="files" data-au-title="Files" data-au-intro="Every file in the clone, folders folded until opened. Each folder is read from the Server as it unfolds. Changed files keep their Git glyph, and a folded folder counts the changed files under it. Desktop puts Files after Git; Mobile puts it in the bottom bar after Git." data-au-desktop="desktop-files"></section>
+  <section data-au-screen="file-page" data-au-title="File page" data-au-intro="One file, whole, as a page rather than an overlay: read it and edit it with plain editor controls, then Save. Desktop keeps the workspace tabs and puts Back in the page header; Mobile is an inner page whose top bar goes back to Files." data-au-desktop="desktop-file"></section>
+  <section data-au-screen="history" data-au-title="History" data-au-intro="A bounded commit log with graph lanes, a pinned timestamp column, and a sticky selected-commit detail." data-au-desktop="desktop-history"></section>
+  <section data-au-screen="file-viewer" data-au-title="File viewer" data-au-intro="Readonly inspection of a changed file: hunk jumps, line kinds, and syntax tokens. It is not a second editor." data-au-desktop="desktop-file-viewer"></section>
+  <section data-au-screen="agents" data-au-title="Agents" data-au-intro="Desktop Agent is the live ACP session. Mobile Agents is the picker that opens that session." data-au-desktop="desktop-agents"></section>
   <section data-au-screen="diagnostics" data-au-title="Diagnostics" data-au-intro="Paginated audit rows for the selected application: process, browser, and health evidence. Desktop hosts this next to Console and Metrics." data-au-desktop="desktop-diagnostics"></section>
   <section data-au-screen="metrics" data-au-title="Metrics" data-au-intro="CPU, memory, and request duration for the selected application, on quieter metrics cards rather than a dashboard theme." data-au-desktop="desktop-metrics"></section>
   <section data-au-screen="validation" data-au-title="Validation" data-au-intro="Recorded GUI flows live in a right sidebar on Desktop. Greater steps nest micro-checks; pass and fail roll up. Desktop starts the rail collapsed. Mobile keeps a 50px dock under the HTTP application webview." data-au-desktop="desktop-validation"></section>
-  <section data-au-screen="database" data-au-title="Database" data-au-intro="Query the application database from the same application chrome, with a selected table and a run control. Mobile replaces the webview when the application declares database true." data-au-desktop="desktop-database" data-au-mobile="mobile-database"></section>
-  <section data-au-screen="capabilities" data-au-title="Capabilities" data-au-intro="Enable Server-owned modules. Desktop uses an overlay; Mobile Settings is the same list on the workspace tab. Clients never talk to the remote registry." data-au-desktop="desktop-capabilities" data-au-mobile="mobile-settings"></section>
+  <section data-au-screen="database" data-au-title="Database" data-au-intro="Query the application database from the same application chrome, with a selected table and a run control. Mobile replaces the webview when the application declares database true." data-au-desktop="desktop-database"></section>
+  <section data-au-screen="capabilities" data-au-title="Capabilities" data-au-intro="Enable Server-owned modules. Desktop uses an overlay; Mobile Settings is the same list on the workspace tab. Clients never talk to the remote registry." data-au-desktop="desktop-capabilities"></section>
 
-  <section data-au-screen="agent-chat" data-au-title="Agent chat" data-au-intro="The live transcript. Desktop hosts it in the Agent tab; Mobile opens it as an inner page from the Agents picker, mounting the same AgentUp.Chat module the sign-in harness drives." data-au-mobile="mobile-agent"></section>
-  <section data-au-screen="agent-sheet" data-au-title="Agent item sheet" data-au-intro="One tool call, edit, or thought opened from the Mobile transcript. It rises over the chat at half height, drags up to full and down to close; sections that group items still unfold in place. Desktop opens the same entry in place." data-au-mobile="mobile-agent-sheet"></section>
-  <section data-au-screen="application-space" data-au-title="Application space" data-au-intro="One application's own interface. Desktop connects a WebView to the allocated port; Mobile reaches the same surface through the Server's authenticated proxy. HTTP pages keep a 50px Validation dock under the webview." data-au-mobile="mobile-application"></section>
-  <section data-au-screen="workspace-list" data-au-title="Workspace list" data-au-intro="Every registered checkout on one screen, with the clone action. Mobile gives this its own route; Desktop keeps the same rows on the rail." data-au-mobile="mobile-workspace-list"></section>
 
   <section data-au-scene="desktop-sign-in" data-au-platform="desktop" data-au-view="sign-in" data-au-title="Desktop sign-in" data-au-layout="desktop-center">
     <div data-au-region="chrome" data-au-use="chrome-connect"></div>
@@ -178,89 +164,6 @@
   <section data-au-scene="mobile-sign-in" data-au-platform="mobile" data-au-view="sign-in" data-au-title="Mobile sign-in" data-au-layout="mobile-list" data-au-live="/connect">
     <div data-au-region="pane" data-au-use="sign-in-mobile"></div>
   </section>
-  <section data-au-scene="mobile-workspaces" data-au-platform="mobile" data-au-view="workspaces" data-au-title="Mobile workspaces" data-au-layout="mobile-shell" data-au-live="/">
-    <div data-au-region="bar" data-au-use="mobile-bar"></div>
-    <div data-au-region="pane" data-au-use="app-list"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar"></div>
-    <div data-au-region="overlay" data-au-use="drawer"></div>
-  </section>
-  <section data-au-scene="mobile-apps" data-au-platform="mobile" data-au-view="apps" data-au-title="Mobile apps" data-au-layout="mobile-shell" data-au-live="/workspace/harbor-shop" data-au-sequence="mobile-tab-bar=selected:0@1400; mobile-tab-bar=selected:1@1100; mobile-tab-bar=selected:2@1100; mobile-tab-bar=selected:3@1100; mobile-tab-bar=selected:4@1400">
-    <div data-au-region="bar" data-au-use="mobile-bar"></div>
-    <div data-au-region="pane" data-au-use="app-list"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar"></div>
-  </section>
-  <section data-au-scene="mobile-git" data-au-platform="mobile" data-au-view="git" data-au-title="Mobile Git" data-au-layout="mobile-shell" data-au-live="/workspace/harbor-shop/git">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Git; parts=menu title"></div>
-    <div data-au-region="pane" data-au-use="git-toolbar-mobile"></div>
-    <div data-au-region="pane" data-au-use="git-commit-mobile"></div>
-    <div data-au-region="pane" data-au-use="git-change-sheet"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar" data-au-state="selected:1"></div>
-  </section>
-  <section data-au-scene="mobile-files" data-au-platform="mobile" data-au-view="files" data-au-title="Mobile Files" data-au-layout="mobile-shell" data-au-live="/workspace/harbor-shop/files">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Files; parts=menu title"></div>
-    <div data-au-region="pane" data-au-use="files-toolbar"></div>
-    <div data-au-region="pane" data-au-use="files-tree"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar" data-au-state="selected:2"></div>
-  </section>
-  <section data-au-scene="mobile-file" data-au-platform="mobile" data-au-view="file" data-au-title="Mobile file page" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/files/file?path=apps%2Fstorefront%2FPromoBanner.tsx">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=PromoBanner.tsx; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="file-editor-mobile"></div>
-  </section>
-  <section data-au-scene="mobile-review" data-au-platform="mobile" data-au-view="review" data-au-title="Mobile Git review" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/git/review">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Changes; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="git-review"></div>
-  </section>
-  <section data-au-scene="mobile-history" data-au-platform="mobile" data-au-view="history" data-au-title="Mobile Git history" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/git/history">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=History; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="git-log-mobile"></div>
-  </section>
-  <section data-au-scene="mobile-agents" data-au-platform="mobile" data-au-view="agents" data-au-title="Mobile Agents" data-au-layout="mobile-shell" data-au-live="/workspace/harbor-shop/agents">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="parts=menu"></div>
-    <div data-au-region="pane" data-au-use="agent-picker"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar" data-au-state="selected:3"></div>
-  </section>
-  <section data-au-scene="mobile-settings" data-au-platform="mobile" data-au-view="settings" data-au-title="Mobile settings" data-au-layout="mobile-shell" data-au-live="/workspace/harbor-shop/settings">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Settings; parts=menu title reload"></div>
-    <div data-au-region="pane" data-au-use="capability-settings"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar" data-au-state="selected:4"></div>
-  </section>
-  <section data-au-scene="mobile-file-viewer" data-au-platform="mobile" data-au-view="file-viewer" data-au-title="Mobile file viewer" data-au-layout="mobile-shell" data-au-live="/workspace/harbor-shop/git">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Git; parts=menu title"></div>
-    <div data-au-region="pane" data-au-use="git-toolbar-mobile"></div>
-    <div data-au-region="pane" data-au-use="git-commit-mobile"></div>
-    <div data-au-region="pane" data-au-use="git-change-sheet"></div>
-    <div data-au-region="nav" data-au-use="mobile-tab-bar" data-au-state="selected:1"></div>
-    <div data-au-region="overlay" data-au-use="file-viewer-mobile"></div>
-  </section>
 
-  <section data-au-scene="mobile-agent" data-au-platform="mobile" data-au-view="agent" data-au-title="Mobile agent chat" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/agent">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Workspace agent; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="agent-header"></div>
-    <div data-au-region="pane" data-au-use="chat-transcript"></div>
-    <div data-au-region="pane" data-au-use="agent-prompt"></div>
-  </section>
-  <section data-au-scene="mobile-agent-sheet" data-au-platform="mobile" data-au-view="agent-sheet" data-au-title="Mobile agent item sheet" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/agent">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Workspace agent; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="agent-header"></div>
-    <div data-au-region="pane" data-au-use="chat-transcript"></div>
-    <div data-au-region="pane" data-au-use="agent-prompt"></div>
-    <div data-au-region="overlay" data-au-use="sheet"></div>
-  </section>
-  <section data-au-scene="mobile-application" data-au-platform="mobile" data-au-view="application" data-au-title="Mobile application space" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/application/Storefront">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Storefront; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="storefront"></div>
-    <div data-au-region="dock" data-au-use="validation-dock"></div>
-  </section>
-  <section data-au-scene="mobile-database" data-au-platform="mobile" data-au-view="database" data-au-title="Mobile database" data-au-layout="mobile-list" data-au-live="/workspace/harbor-shop/application/Inventory">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Inventory; parts=back title"></div>
-    <div data-au-region="pane" data-au-use="db-list" data-au-state="selected:0"></div>
-    <div data-au-region="pane" data-au-use="sql-editor"></div>
-    <div data-au-region="pane" data-au-use="db-run"></div>
-  </section>
-  <section data-au-scene="mobile-workspace-list" data-au-platform="mobile" data-au-view="workspace-list" data-au-title="Mobile workspace list" data-au-layout="mobile-list" data-au-live="/workspace">
-    <div data-au-region="bar" data-au-use="mobile-bar" data-au-props="title=Workspaces; parts=menu title reload"></div>
-    <div data-au-region="pane" data-au-use="workspace" data-au-state="selected:0"></div>
-    <div data-au-region="pane" data-au-use="workspace-add"></div>
-  </section>
 </body>
 </html>

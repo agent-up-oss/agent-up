@@ -107,6 +107,9 @@ export function applyDemo(catalog, demo) {
   // The showcase draws the board as it opens, on Issues; the review tabs are the clients' to switch to.
   const board = byId.get('task-board');
   board.html = withoutWhen(withoutWhen(withoutWhen(board.html, 'devTab'), 'pmTab'), 'repoList');
+  // The switch back to Desktop's classic shell is Desktop's to show; the showcase is the phone.
+  const settingsPanel = byId.get('settings-panel');
+  settingsPanel.html = withoutWhen(settingsPanel.html, 'classicSwitch');
   const memberSettings = byId.get('member-settings');
   memberSettings.html = withoutWhen(
     withoutWhen(
