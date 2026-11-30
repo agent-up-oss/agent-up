@@ -65,7 +65,8 @@ function slot(field: Field): SceneSlotItem {
     id: field.id,
     action: field.enabled && field.action ? field.action : undefined,
     parts,
-    text: { title: field.title, detail: field.detail, action: field.actionLabel },
+    // The control is announced with its row - Enable Autonomous, Use Claude - so rows stay apart.
+    text: { title: field.title, detail: field.detail, action: field.actionLabel, label: `${field.actionLabel} ${field.title}` },
     items: field.children?.length ? { fields: field.children.map(slot) } : undefined,
   };
 }

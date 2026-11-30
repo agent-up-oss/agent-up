@@ -15,7 +15,7 @@ The OSS Agent-Up Server authenticates with a local administrator password and al
 node server.mjs
 ```
 
-The process listens on `http://127.0.0.1:8787` (`PORT` overrides that). In Agent-Up Mobile, add that URL as a Server. Mobile reads the connection document, shows browser sign-in instead of a password, and hides Add workspace because this example sets `workspace.create` to unavailable.
+The process listens on `http://127.0.0.1:8787` (`PORT` overrides that). In Agent-Up Mobile, add that URL as a Server. Mobile reads the connection document, shows browser sign-in instead of a password, and lands on the command center. Desktop hides Add workspace because this example sets `workspace.create` to unavailable.
 
 ## Tests
 

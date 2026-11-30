@@ -17,6 +17,7 @@ test('the autonomous toggle and agents are the only member settings fields', () 
   assert.equal(rows[0]?.action, 'toggle-autonomy');
   assert.equal(rows[0]?.text?.detail, 'Off');
   assert.equal(rows.find(row => row.id === 'claude')?.text?.action, 'Bound');
+  assert.equal(rows.find(row => row.id === 'claude')?.text?.label, 'Bound Claude');
   assert.equal(rows.find(row => row.id === 'codex')?.action, 'select-agent');
   assert.equal(rows.some(row => row.id === 'permissionPolicy'), false);
 });
@@ -32,6 +33,7 @@ test('an active loop turns the autonomous toggle off with Disable', () => {
   assert.equal(autonomy.action, 'cancel-loop');
   assert.equal(autonomy.text?.detail, 'On');
   assert.equal(autonomy.text?.action, 'Disable');
+  assert.equal(autonomy.text?.label, 'Disable Autonomous');
 });
 
 test('the selected workspace tab is marked', () => {

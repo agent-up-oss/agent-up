@@ -291,6 +291,10 @@ function nodeFrom(tag) {
   if (hue) node.hue = hue;
   const label = attr(tag.attrs, 'aria-label');
   if (label) node.label = decode(label);
+  // data-au-label names the text a repeated control is announced by, so rows of the same template
+  // - Enable on every setting - each carry their own name.
+  const labelFrom = data(tag.attrs, 'label');
+  if (labelFrom) node.labelFrom = labelFrom;
   const id = data(tag.attrs, 'id');
   if (id) node.id = id;
   const actions = data(tag.attrs, 'actions');
@@ -724,7 +728,8 @@ export function createNewUiScene(React, native) {
       const inner = body.length > 1
         ? h(View, { style: { flexDirection: column ? 'column' : 'row', alignItems: 'center', gap: node.flow?.g ?? (column ? 2 : 6) } }, body)
         : body;
-      const spoken = node.label || textValue || (node.k ?? []).filter(child => child.t === '#text').map(child => child.x).join(' ').trim();
+      const named = node.labelFrom ? (item?.text?.[node.labelFrom] ?? model.text[node.labelFrom]) : undefined;
+      const spoken = named || node.label || textValue || (node.k ?? []).filter(child => child.t === '#text').map(child => child.x).join(' ').trim();
       // A locked field keeps its control so the reader sees what it would do, and it does nothing.
       const locked = Boolean(node.part && item?.parts?.includes('locked'));
       return h(Pressable, {
@@ -1136,6 +1141,9 @@ public sealed class NewUiScene : UserControl
                 ClickMode = ClickMode.Press,
                 Padding = new Thickness(0),
             };
+            if (!string.IsNullOrEmpty(node.LabelFrom)
+                && (item is not null && item.Text.TryGetValue(node.LabelFrom, out var itemLabel) ? itemLabel : _text.TryGetValue(node.LabelFrom, out var modelLabel) ? modelLabel : null) is { Length: > 0 } announced)
+                AutomationProperties.SetName(button, announced);
             var inline = new List<Control>(children);
             if (!string.IsNullOrEmpty(text))
                 inline.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
@@ -1821,6 +1829,7 @@ internal sealed class SceneNode
     public string? Part { get; set; }
     public string? Action { get; set; }
     public string? Label { get; set; }
+    public string? LabelFrom { get; set; }
     public string? Id { get; set; }
     public List<string>? Actions { get; set; }
     public string? Repeat { get; set; }
