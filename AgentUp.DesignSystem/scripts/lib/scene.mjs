@@ -420,15 +420,14 @@ function applyFlow(nodes, facts) {
 function tune(nodes, mobile) {
   for (const node of nodes ?? []) {
     const classes = node.c ?? [];
-    const here = mobile || classes.includes('aun-state-map--mobile');
-    if (classes.includes('aun-state-map__lanes')) node.layout = here ? 'column' : 'lanes';
+    if (classes.includes('aun-state-map__lanes')) node.layout = mobile ? 'column' : 'lanes';
     if (node.text && node.k) {
       const defaults = node.k.filter(child => child.t === '#text').map(child => child.x).filter(Boolean);
       node.k = node.k.filter(child => child.t !== '#text');
       if (!node.k.length) delete node.k;
       if (!node.x && defaults.length) node.x = defaults.join(' ');
     }
-    if (node.k) tune(node.k, here);
+    if (node.k) tune(node.k, mobile);
   }
 }
 

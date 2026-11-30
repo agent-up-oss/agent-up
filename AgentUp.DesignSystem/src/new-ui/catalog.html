@@ -474,11 +474,24 @@
       </div>
     </article>
 
-    <article data-au-component="mobile-state-map" data-au-title="Mobile state map" data-au-note="The same fleet graph, stacked for the phone." data-au-avalonia="Border" data-au-class="aun-state-map">
-      <div class="aun-state-map aun-state-map--mobile">
-        <div class="aun-state-map__head"><div><p class="aun-state-map__kicker">AGENT STATE MAP</p><p class="aun-state-map__dek">Live fleet topology</p></div><span class="aun-live">LIVE</span></div>
-        <div class="aun-state-map__lanes" data-au-demo="fleet" data-au-repeat="fleet-lane"></div>
-        <p class="aun-state-map__empty" data-au-empty="fleet">No agents on this Server yet. Add a workspace to give the team its first member.</p>
+    <article data-au-component="mobile-team-list" data-au-title="Mobile team" data-au-note="The phone's Team page: every team member as a card, in the same canvas, hairline and radius as the Tasks page's repository cards. No prose under the cards: each one carries its own words. Choosing a card opens that member as a sheet." data-au-avalonia="Border" data-au-class="aun-repo-list">
+      <div class="aun-repo-list">
+        <div class="aun-group" data-au-demo="members" data-au-slot="members" data-au-repeat="team-member-card"></div>
+        <p class="aun-faint" data-au-empty="members">No team members</p>
+      </div>
+    </article>
+
+    <article data-au-component="team-member-card" data-au-title="Team member card" data-au-note="One team member on the phone's Team page. Their initials lead on the fill those initials pick, as on a task row, then their name and their kind - Author, Dev reviewer or PM reviewer - faint beside it. Under it, one quiet pill with where they stand in their kind's own words: an author's task stage, a reviewer's verdict or that they are reviewing (dev) or testing (PM), and Error or Waiting over either. When they hold a task, a second pill names its repository and number and opens that task; the rest of the card opens the member." data-au-avalonia="Border" data-au-class="aun-repo-card" data-au-parts="task" data-au-actions="open-member-task">
+      <div class="aun-repo-card" data-au-open="open-workspace">
+        <div class="aun-repo-card__head">
+          <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
+          <span class="aun-repo-card__name" data-au-text="name">Bob</span>
+          <span class="aun-repo-card__host" data-au-text="kind">Author</span>
+        </div>
+        <div class="aun-repo-card__counts">
+          <span class="aun-repo-count"><span class="au-status-dot"></span><span class="aun-member-status" data-au-text="status">Implementing</span></span>
+          <button class="aun-repo-count aun-member-task" type="button" data-au-part="task" data-au-action="open-member-task" data-au-for="open-member-task"><span class="aun-repo-count__label" data-au-text="repo">example/repository</span><span class="aun-repo-count__value" data-au-text="task">#44</span></button>
+        </div>
       </div>
     </article>
 

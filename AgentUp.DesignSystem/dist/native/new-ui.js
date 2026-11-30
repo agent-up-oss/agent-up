@@ -2934,6 +2934,14 @@ export const newUiTheme = Object.freeze({
       fontSize: 11,
       fontWeight: '600',
     }),
+    aunMemberStatus: Object.freeze({
+      color: "#c2d2ca",
+      fontSize: 11,
+      fontWeight: '600',
+    }),
+    aunMemberTask: Object.freeze({
+
+    }),
     aunRepoQueues: Object.freeze({
 
     }),
@@ -3445,28 +3453,6 @@ export const newUiTheme = Object.freeze({
     aunTabbarIcon: Object.freeze({
       fontSize: 20,
       lineHeight: 20,
-    }),
-    aunStateMapMobile: Object.freeze({
-      paddingTop: 0,
-      paddingRight: 0,
-      paddingBottom: 0,
-      paddingLeft: 0,
-      borderWidth: 0,
-      borderColor: "#00000000",
-      borderRadius: 0,
-      backgroundColor: "transparent",
-    }),
-    aunStateMapMobile__aunStateMapRoot: Object.freeze({
-
-    }),
-    aunStateMapMobile__aunStateMapCrossbar: Object.freeze({
-
-    }),
-    aunStateMapMobile__aunStateMapLanes: Object.freeze({
-
-    }),
-    aunStateMapMobile__aunStateMapLane: Object.freeze({
-
     }),
     aunTrainTiles: Object.freeze({
 

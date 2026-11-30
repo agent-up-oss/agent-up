@@ -18,41 +18,63 @@
         <div class="aun-phone__head-copy"><h1 class="au-page-title">Team</h1><span class="aun-phone__subtitle" data-au-demo="headline">5 agents · 1 working · 2 idle · 1 waiting for approval · 1 error</span></div>
       </div></header>
       
-      <div class="aun-phone__body"><div class="aun-state-map aun-state-map--mobile" style="--aun-lanes: 4">
-        <div class="aun-state-map__head"><div><p class="aun-state-map__kicker">AGENT STATE MAP</p><p class="aun-state-map__dek">Live fleet topology</p></div><span class="aun-live">LIVE</span></div>
-        <div class="aun-state-map__lanes" data-au-demo="fleet" data-au-repeat="fleet-lane">
-    <div class="aun-state-map__lane"><div class="aun-state-map__drop"></div><div class="aun-state-map__branch aun-state-map__branch--waiting">
-      <div class="aun-state-map__branch-head">
-        <span class="aun-state-map__mark" aria-hidden="true"></span>
-        <span class="aun-state-map__branch-copy"><span class="aun-state-map__branch-title">Wait for approval</span><span class="aun-state-map__branch-meta">Needs your decision</span></span>
-        <span class="aun-state-map__count">1</span>
+      <div class="aun-phone__body"><div class="aun-repo-list">
+        <div class="aun-group" data-au-demo="members" data-au-slot="members" data-au-repeat="team-member-card">
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--sm aun-hue-2">B</span>
+        <span class="aun-repo-card__name">Bob</span>
+        <span class="aun-repo-card__host">Author</span>
       </div>
-      <div class="aun-state-map__host"><div class="aun-state-map__agent"><span class="aun-state-map__agent-name">Lucy</span><span class="aun-state-map__agent-task">#44 · Restock featured products</span></div><div class="aun-state-map__messages"><p class="aun-state-map__message">Waiting for you to approve the review of #44 before it is posted.</p></div></div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Implementing</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#44</span></button>
+      </div>
+    </div>
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--sm aun-hue-6">F</span>
+        <span class="aun-repo-card__name">Frank</span>
+        <span class="aun-repo-card__host">Author</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--info"></span><span class="aun-member-status">In review</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#39</span></button>
+      </div>
+    </div>
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--sm aun-hue-0">H</span>
+        <span class="aun-repo-card__name">Hector</span>
+        <span class="aun-repo-card__host">Dev reviewer</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--danger"></span><span class="aun-member-status">Error</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#39</span></button>
+      </div>
+    </div>
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--sm aun-hue-4">L</span>
+        <span class="aun-repo-card__name">Lucy</span>
+        <span class="aun-repo-card__host">PM reviewer</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--warning"></span><span class="aun-member-status">Waiting</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#36</span></button>
+      </div>
+    </div>
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--sm aun-hue-5">M</span>
+        <span class="aun-repo-card__name">Mia</span>
+        <span class="aun-repo-card__host">PM reviewer</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Testing</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#36</span></button>
+      </div>
     </div></div>
-    <div class="aun-state-map__lane"><div class="aun-state-map__drop"></div><div class="aun-state-map__branch aun-state-map__branch--halted">
-      <div class="aun-state-map__branch-head">
-        <span class="aun-state-map__mark" aria-hidden="true"></span>
-        <span class="aun-state-map__branch-copy"><span class="aun-state-map__branch-title">Error</span><span class="aun-state-map__branch-meta">Needs recovery</span></span>
-        <span class="aun-state-map__count">1</span>
-      </div>
-      <div class="aun-state-map__host"><div class="aun-state-map__agent"><span class="aun-state-map__agent-name">Hector</span><span class="aun-state-map__agent-task">#44 · Restock featured products</span></div><div class="aun-state-map__messages"><p class="aun-state-map__message">The repository host returned 502 on read.</p></div></div>
-    </div></div>
-    <div class="aun-state-map__lane"><div class="aun-state-map__drop"></div><div class="aun-state-map__branch aun-state-map__branch--working">
-      <div class="aun-state-map__branch-head">
-        <span class="aun-state-map__mark" aria-hidden="true"></span>
-        <span class="aun-state-map__branch-copy"><span class="aun-state-map__branch-title">Working</span><span class="aun-state-map__branch-meta">Moving work forward</span></span>
-        <span class="aun-state-map__count">1</span>
-      </div>
-      <div class="aun-state-map__host"><div class="aun-state-map__agent"><span class="aun-state-map__agent-name">Bob</span><span class="aun-state-map__agent-task">#44 · Restock featured products</span></div></div>
-    </div></div>
-    <div class="aun-state-map__lane"><div class="aun-state-map__drop"></div><div class="aun-state-map__branch aun-state-map__branch--idle">
-      <div class="aun-state-map__branch-head">
-        <span class="aun-state-map__mark" aria-hidden="true"></span>
-        <span class="aun-state-map__branch-copy"><span class="aun-state-map__branch-title">Idle</span><span class="aun-state-map__branch-meta">Ready for work</span></span>
-        <span class="aun-state-map__count">2</span>
-      </div>
-      <div class="aun-state-map__host"><div class="aun-state-map__agent"><span class="aun-state-map__agent-name">Frank</span><span class="aun-state-map__agent-task">No task in hand</span></div></div><div class="aun-state-map__host"><div class="aun-state-map__agent"><span class="aun-state-map__agent-name">Mia</span><span class="aun-state-map__agent-task">No task in hand</span></div></div>
-    </div></div></div>
       </div></div>
       
       <div class="aun-session">

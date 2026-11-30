@@ -850,9 +850,16 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.doesNotMatch(teamScene.html, /In progress/);
   assert.doesNotMatch(teamScene.html, /Task source/);
   const phoneTeam = scenes.find(item => item.id === 'mobile-team');
-  assert.match(phoneTeam.html, /aun-state-map--mobile/);
-  assert.match(phoneTeam.html, /aun-state-map__branch--working/);
-  assert.match(phoneTeam.html, /aun-state-map__branch--idle/);
+  // The phone lists the team as cards: initials, name and kind, a status in that kind's words, and the task held.
+  assert.doesNotMatch(phoneTeam.html, /aun-state-map/);
+  assert.equal(phoneTeam.html.match(/class="aun-repo-card"/g).length, 5);
+  assert.match(phoneTeam.html, /aun-avatar aun-avatar--sm aun-hue-\d">B</);
+  assert.match(phoneTeam.html, />Dev reviewer</);
+  assert.match(phoneTeam.html, />PM reviewer</);
+  assert.match(phoneTeam.html, />Implementing</);
+  assert.match(phoneTeam.html, />Error</);
+  assert.match(phoneTeam.html, />Waiting</);
+  assert.match(phoneTeam.html, /aun-member-task[^>]*><span class="aun-repo-count__label">example\/repository<\/span><span class="aun-repo-count__value">#44</);
   assert.match(phoneTeam.html, /5 agents · 1 working · 2 idle · 1 waiting for approval · 1 error/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /Reading the team/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /Harbor Shop/);
