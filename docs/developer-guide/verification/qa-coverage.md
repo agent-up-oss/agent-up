@@ -32,7 +32,7 @@ CI replays every flow of both suites in Desktop · Journeys on a real Server and
 | Agent transcript sheet | Open a tool call, edit, or thought in a bottom sheet, drag it to full height, drag it down to close | n/a | gap |
 | Autonomous loop / checklist | Agent summary line opens Settings, where the precondition checklist is; on Mobile a team member's Member settings shows the Autonomous row | covered | covered |
 | Team list | Read each member's kind and where they stand, and open the task a member holds from its card | n/a | gap |
-| Team member sheet | Open a team member as a full-screen sheet over the team, switch tabs in its bottom bar, draw the Git change sheet up under its head, open a file and an application as sheets that cover the member sheet, drag the head down to return to the team | n/a | gap |
+| Team member sheet | Open a team member as a full-screen sheet over the team, switch tabs in its bottom bar, draw the Git change sheet up over the whole member sheet, open a file and an application as sheets that cover the member sheet, drag the head down to return to the team | n/a | gap |
 | Team member / prompts | Edit system and customization prompts on member Settings; warn before a type change overwrites a modified system prompt | gap | gap |
 | Autonomous loop / activate | Activate after a satisfied checklist, typed terminal | gap | gap |
 | Forge review / hosting | Hosting strip notInstalled with bootstrap remedy | covered | covered |
