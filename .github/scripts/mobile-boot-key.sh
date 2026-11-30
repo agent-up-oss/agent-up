@@ -15,7 +15,9 @@ hash_of() {
 }
 
 dependencies="$(hash_of AgentUp.Mobile/package-lock.json AgentUp.Mobile/package.json AgentUp.Mobile/app.json AgentUp.Mobile/app.config.js AgentUp.Mobile/plugins AgentUp.Mobile/scripts/mobile-expo-config.js)"
-contents="$(hash_of AgentUp.Mobile AgentUp.Chat AgentUp.AgentAuth AgentUp.ServerClient AgentUp.DesignSystem AgentUp.WebAudit)"
+# ios-boot-smoke.mjs is the launch waiter, not Metro input. Hashing it forced a 50-minute
+# compile-from-source on every waiter fix while the shipping .app bytes stayed the same.
+contents="$(hash_of AgentUp.Mobile ':!AgentUp.Mobile/scripts/ios-boot-smoke.mjs' ':!AgentUp.Mobile/scripts/ios-boot-smoke.test.mjs' AgentUp.Chat AgentUp.AgentAuth AgentUp.ServerClient AgentUp.DesignSystem AgentUp.WebAudit)"
 
 {
   echo "dependencies=$dependencies"

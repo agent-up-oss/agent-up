@@ -9,18 +9,21 @@ import test from 'node:test';
 const require = createRequire(import.meta.url);
 const { VOID_PATCHED_MARKER } = require('../plugins/withIosLaunchAbortGuards.js');
 const {
+  bootLogStreamCommand,
   createIos27Simulator,
   evaluateLaunchObservation,
   findBuiltApp,
   inspectIosApp,
   isNoSuchProcessLaunchError,
   launchIosAppProcess,
+  openSimulatorForDevice,
   parseSimctlLaunchPid,
   pidIsAlive,
   pickIos27LaunchTarget,
   pickIos27Runtime,
   pickIphoneDeviceType,
   resolveIosXcode,
+  simulatorAppPath,
   waitFor,
   NeverGoingToHappen,
 } = await import('./ios-boot-smoke.mjs');
@@ -115,6 +118,45 @@ test('prefers a generic iOS 27 runtime over a device-locked one at the same vers
   );
   assert.equal(target.runtime.identifier, 'com.apple.CoreSimulator.SimRuntime.iOS-27-2');
   assert.equal(target.deviceTypes[0].identifier, 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro');
+});
+
+test('opens Simulator.app for the booted UDID instead of launching against a headless runtime', async () => {
+  const opened = [];
+  let runningChecks = 0;
+  await openSimulatorForDevice('UDID-27', {
+    developerDir: '/Applications/Xcode_27.1.app/Contents/Developer',
+    execOpen: async args => {
+      opened.push(args);
+    },
+    isRunning: async () => {
+      runningChecks += 1;
+      return runningChecks > 1;
+    },
+    wait: async (_description, condition) => {
+      let last = false;
+      for (let i = 0; i < 3; i += 1) {
+        last = await condition();
+        if (last) return last;
+      }
+      throw new Error('Simulator.app did not start');
+    },
+  });
+  assert.equal(simulatorAppPath('/Applications/Xcode_27.1.app/Contents/Developer'), '/Applications/Xcode_27.1.app/Contents/Developer/Applications/Simulator.app');
+  assert.deepEqual(opened, [[
+    '-a',
+    '/Applications/Xcode_27.1.app/Contents/Developer/Applications/Simulator.app',
+    '--args',
+    '-CurrentDeviceUDID',
+    'UDID-27',
+  ]]);
+});
+
+test('streams unified logs through host log, not a simctl spawn that blocks launch', () => {
+  const stream = bootLogStreamCommand();
+  assert.equal(stream.command, 'log');
+  assert.equal(stream.args.includes('simctl'), false);
+  assert.equal(stream.args.includes('spawn'), false);
+  assert.ok(stream.args.includes('agent-up.ios.boot-ready') || stream.args.some(arg => arg.includes('agent-up.ios.boot-ready')));
 });
 
 test('retries simctl launch after No such process instead of attaching stdout pipes', async () => {

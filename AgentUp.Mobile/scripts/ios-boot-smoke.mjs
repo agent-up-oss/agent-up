@@ -120,26 +120,78 @@ export function isNoSuchProcessLaunchError(error) {
   return /No such process/i.test(text) || /did not return a process handle/i.test(text);
 }
 
-export async function launchIosAppProcess(udid, bundleId, {
-  exec = execXcrun,
-  timeoutMs = 60_000,
-  attemptTimeoutMs = 20_000,
+export const BOOT_LOG_PREDICATE = `eventMessage CONTAINS "${BOOT_READY}" OR eventMessage CONTAINS "RCTTurboModule" OR eventMessage CONTAINS "Exception thrown while invoking" OR eventMessage CONTAINS "SIGABRT"`;
+
+export function bootLogStreamCommand() {
+  // Host `log stream`, not `simctl spawn log`. A long-running simctl spawn holds the
+  // per-device lock, so the following `simctl launch` never returns a process handle.
+  return {
+    command: 'log',
+    args: ['stream', '--level', 'debug', '--style', 'compact', '--predicate', BOOT_LOG_PREDICATE],
+  };
+}
+
+export function simulatorAppPath(developerDir) {
+  return join(String(developerDir ?? '').trim(), 'Applications', 'Simulator.app');
+}
+
+export function formatLaunchAttempt(cause) {
+  return [
+    `code=${cause?.code ?? ''}`,
+    `killed=${Boolean(cause?.killed)}`,
+    `message=${cause?.message ?? ''}`,
+    `stderr=${cause?.stderr ?? ''}`,
+    `stdout=${cause?.stdout ?? ''}`,
+  ].join(' ');
+}
+
+export async function simulatorAppIsRunning({ exec = execFile } = {}) {
+  try {
+    await exec('pgrep', ['-x', 'Simulator'], { encoding: 'utf8' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openSimulatorForDevice(udid, {
+  developerDir,
+  execOpen = args => execFile('open', args, { encoding: 'utf8' }),
+  isRunning = simulatorAppIsRunning,
   wait = waitFor,
 } = {}) {
-  return wait('simctl launch to return a pid', async () => {
+  const dir = String(developerDir ?? (await execXcrun(['xcode-select', '-p'])).stdout).trim();
+  const app = simulatorAppPath(dir);
+  await execOpen(['-a', app, '--args', '-CurrentDeviceUDID', udid]);
+  await wait('Simulator.app to be running', isRunning, { timeoutMs: 60_000 });
+}
+
+export async function launchIosAppProcess(udid, bundleId, {
+  exec = execXcrun,
+  timeoutMs = 120_000,
+  attemptTimeoutMs = 45_000,
+  wait = waitFor,
+  attempts,
+} = {}) {
+  const recorded = attempts ?? [];
+  const launched = await wait('simctl launch to return a pid', async () => {
     try {
       const result = await exec(['simctl', 'launch', udid, bundleId], { timeout: attemptTimeoutMs });
       const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
       const pid = parseSimctlLaunchPid(output);
       if (pid) return { pid, output };
-      throw new Error(`simctl launch did not print a pid: ${output}`);
+      const missingPid = new Error(`simctl launch did not print a pid: ${output}`);
+      recorded.push(formatLaunchAttempt(missingPid));
+      return false;
     } catch (cause) {
+      recorded.push(formatLaunchAttempt(cause));
       if (isNoSuchProcessLaunchError(cause) || cause?.code === 'ETIMEDOUT' || cause?.killed) {
         return false;
       }
       throw cause;
     }
   }, { timeoutMs });
+  return { ...launched, attempts: recorded };
 }
 
 export async function createIos27Simulator(deviceName, runtime, deviceTypes, { exec = execXcrun } = {}) {
@@ -366,24 +418,18 @@ export async function launchIosApp(appDir, {
   );
   const logPath = join(artifactsDir, 'sim.log');
   writeFileSync(logPath, '');
+  const launchLog = join(artifactsDir, 'launch.txt');
+  const attempts = [];
   let logProcess;
   try {
     await execXcrun(['simctl', 'boot', udid]);
+    // simctl boot leaves SpringBoard on a framebuffer, but hosted Xcode 27 runners do not
+    // return a process handle from simctl launch until Simulator.app is attached.
+    await openSimulatorForDevice(udid);
     await execXcrun(['simctl', 'bootstatus', udid, '-b']);
     await execXcrun(['simctl', 'install', udid, appDir]);
-    logProcess = spawn('xcrun', [
-      'simctl',
-      'spawn',
-      udid,
-      'log',
-      'stream',
-      '--level',
-      'debug',
-      '--style',
-      'compact',
-      '--predicate',
-      `eventMessage CONTAINS "${BOOT_READY}" OR eventMessage CONTAINS "RCTTurboModule" OR eventMessage CONTAINS "Exception thrown while invoking" OR eventMessage CONTAINS "SIGABRT"`,
-    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const logStream = bootLogStreamCommand();
+    logProcess = spawn(logStream.command, logStream.args, { stdio: ['ignore', 'pipe', 'pipe'] });
     logProcess.stdout.on('data', chunk => {
       writeFileSync(logPath, chunk, { flag: 'a' });
     });
@@ -395,8 +441,8 @@ export async function launchIosApp(appDir, {
     // Do not pass --stdout/--stderr. On Xcode 27 that waits for a process handle that
     // never arrives (NSPOSIXErrorDomain 3 / No such process) while SpringBoard still
     // shows the home screen with the icon installed.
-    const launched = await launchIosAppProcess(udid, bundleId);
-    writeFileSync(join(artifactsDir, 'launch.txt'), `${launched.output}\npid=${launched.pid}\n`);
+    const launched = await launchIosAppProcess(udid, bundleId, { attempts });
+    writeFileSync(launchLog, `${launched.output}\npid=${launched.pid}\n`);
 
     const crashDirs = [
       join(homedir(), 'Library', 'Logs', 'CoreSimulator', udid, 'DiagnosticReports'),
@@ -416,6 +462,10 @@ export async function launchIosApp(appDir, {
     writeFileSync(join(artifactsDir, 'boot-ready.txt'), `${verdict.view}\n`);
     return { udid, pid: launched.pid, view: verdict.view };
   } catch (error) {
+    writeFileSync(
+      launchLog,
+      `${error instanceof Error ? error.message : String(error)}\n${attempts.join('\n---\n')}\n`,
+    );
     if (udid) {
       try {
         await execXcrun(['simctl', 'io', udid, 'screenshot', join(artifactsDir, 'boot.png')]);
