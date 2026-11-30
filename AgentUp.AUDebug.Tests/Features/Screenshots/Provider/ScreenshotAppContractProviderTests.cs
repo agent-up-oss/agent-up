@@ -201,7 +201,8 @@ public sealed class ScreenshotAppContractProviderTests
         var contract = new ScreenshotAppContractProvider(paths, media);
         var scenes = new ScreenshotManifestStore(paths).Read().Scenes;
 
-        Assert.That(scenes, Has.Count.GreaterThanOrEqualTo(20));
+        // Desktop's classic screens and Mobile's connect page; Mobile's other classic scenes went with its shell.
+        Assert.That(scenes, Has.Count.GreaterThanOrEqualTo(16));
         foreach (var scene in scenes)
             contract.Verify(scene);
     }

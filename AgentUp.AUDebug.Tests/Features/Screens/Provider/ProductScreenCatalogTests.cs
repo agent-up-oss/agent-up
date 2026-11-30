@@ -68,7 +68,7 @@ public sealed class ProductScreenCatalogTests
     {
         var taps = new ProductScreenCatalog()
             .Screens(ProductSurface.Mobile)
-            .Single(screen => screen.View == "git")
+            .Single(screen => screen.View == "agent-git")
             .Steps
             .Where(step => step.Kind == ScreenStepKind.Tap)
             .Select(step => step.Target ?? string.Empty)
@@ -87,57 +87,42 @@ public sealed class ProductScreenCatalogTests
     }
 
     [Test]
-    public void Catalog_leavesInnerMobilePagesByRoutingInsteadOfTheBackControl()
+    public void Catalog_closesEachMobileSheetByTheGrabberTheSceneCarries()
     {
         var taps = new ProductScreenCatalog()
             .Screens(ProductSurface.Mobile)
             .SelectMany(screen => screen.Steps)
             .Where(step => step.Kind == ScreenStepKind.Tap)
-            .Select(step => step.Target)
+            .Select(step => step.Target ?? string.Empty)
             .ToArray();
+        var catalog = File.ReadAllText(Path.Join(Root(), "AgentUp.DesignSystem", "src", "new-ui", "catalog.html"));
+        var grabbers = new[] { "Back to the repositories", "Back to the apps", "Back to files", "Member settings" };
 
         Assert.Multiple(() =>
         {
-            Assert.That(taps, Does.Contain("Open Codex"));
-            Assert.That(taps, Does.Not.Contain("Go back"));
-            Assert.That(taps, Does.Not.Contain("Codex"));
+            // The command center has no routes to navigate: a sheet closes by its grabber.
+            Assert.That(new ProductScreenCatalog().Screens(ProductSurface.Mobile).SelectMany(screen => screen.Steps)
+                .Where(step => step.Kind == ScreenStepKind.Navigate), Is.Empty);
+            foreach (var grabber in grabbers)
+            {
+                Assert.That(taps, Does.Contain(grabber));
+                Assert.That(catalog, Does.Contain($"aria-label=\"{grabber}\""));
+            }
         });
     }
 
     [Test]
-    public void Catalog_leavesTheMobileDiffByTheControlTheDiffPageCarries()
+    public void Catalog_promptsTheMemberChatThroughTheComposerTheChatCarries()
     {
-        var taps = new ProductScreenCatalog()
-            .Screens(ProductSurface.Mobile)
-            .Single(screen => screen.View == "history")
-            .Steps
-            .Where(step => step.Kind == ScreenStepKind.Tap)
-            .Select(step => step.Target)
-            .ToArray();
-        var root = RepositoryRootProvider.Find(TestContext.CurrentContext.TestDirectory)
-                   ?? throw new InvalidOperationException("Could not find the repository root.");
-        var view = File.ReadAllText(Path.Join(root, "AgentUp.Mobile", "src", "features", "git", "components", "GitDiffView.tsx"));
+        var chat = new ProductScreenCatalog().Screens(ProductSurface.Mobile).Single(screen => screen.Id == "mobile-chat");
+        var composer = File.ReadAllText(Path.Join(Root(), "AgentUp.Chat", "src", "components", "AgentChatScreen.tsx"));
+        var field = chat.Steps.Single(step => step.Kind == ScreenStepKind.Fill).Target!;
 
         Assert.Multiple(() =>
         {
-            Assert.That(taps[0], Is.EqualTo(ProductScreenCatalog.BackToChanges));
-            Assert.That(view, Does.Contain($"accessibilityLabel=\"{ProductScreenCatalog.BackToChanges}\""));
-            // The list comes back resting at its peek, so the commit follows at once.
-            Assert.That(taps[1], Is.EqualTo("Commit +2"));
+            Assert.That(composer, Does.Contain($"accessibilityLabel=\"{field}\""));
+            Assert.That(chat.Steps[^1].Target, Is.EqualTo("Send"));
         });
-    }
-
-    [Test]
-    public void Catalog_sendsTheFirstMobilePromptAndSteersWithTheSecond()
-    {
-        var agents = new ProductScreenCatalog().Screens(ProductSurface.Mobile).Single(screen => screen.Id == "mobile-agents");
-
-        // The chat composer reads Steer while a turn runs; the second prompt is sent mid-run.
-        var actions = agents.Steps
-            .Where(step => step.Kind == ScreenStepKind.Tap && step.Target is "Send" or "Steer")
-            .Select(step => step.Target);
-
-        Assert.That(actions, Is.EqualTo(new[] { "Send", "Steer" }));
     }
 
     [Test]
@@ -152,15 +137,22 @@ public sealed class ProductScreenCatalogTests
         });
     }
 
+    /// <summary>
+    /// The Old UI screens that still ship - Desktop's classic shell and the connect page - and
+    /// the New UI phone scenes the command center draws.
+    /// </summary>
     private static IReadOnlyCollection<string> DocumentedScreenIds()
     {
-        var root = RepositoryRootProvider.Find(TestContext.CurrentContext.TestDirectory)
-                   ?? throw new InvalidOperationException("Could not find the repository root.");
-        var manifest = Path.Join(root, "AgentUp.DesignSystem", "dist", "web", "screenshots.json");
-        using var document = JsonDocument.Parse(File.ReadAllText(manifest));
-        return document.RootElement.GetProperty("scenes")
-            .EnumerateArray()
+        using var screenshots = JsonDocument.Parse(File.ReadAllText(Path.Join(Root(), "AgentUp.DesignSystem", "dist", "web", "screenshots.json")));
+        using var newUi = JsonDocument.Parse(File.ReadAllText(Path.Join(Root(), "AgentUp.DesignSystem", "dist", "web", "new-ui.json")));
+        var oldUi = screenshots.RootElement.GetProperty("scenes").EnumerateArray().Select(scene => scene.GetProperty("id").GetString()!);
+        var phone = newUi.RootElement.GetProperty("scenes").EnumerateArray()
             .Select(scene => scene.GetProperty("id").GetString()!)
-            .ToArray();
+            .Where(id => id.StartsWith("mobile-", StringComparison.Ordinal));
+        return [.. oldUi, .. phone];
     }
+
+    private static string Root()
+        => RepositoryRootProvider.Find(TestContext.CurrentContext.TestDirectory)
+           ?? throw new InvalidOperationException("Could not find the repository root.");
 }

@@ -37,18 +37,18 @@ public sealed class ProductScreenCatalog : IProductScreenCatalog
     private const string FirstPrompt = "What is running in this workspace?";
     private const string SecondPrompt = "Add a promo banner to the storefront.";
     private const string CommitMessage = "feat(storefront): add the weekly promo banner";
-    private const string ReviewMessage = "fix(storefront): correct the featured product grid";
-    private const string PromoBannerPath = "apps/storefront/PromoBanner.tsx";
-    private const string SecondPromoBannerPath = "apps/storefront/PromoBanner2.tsx";
     private const string ProductGridPath = "apps/storefront/ProductGrid.tsx";
-    private const string OrdersPath = "apps/api/orders.ts";
-    /// <summary>The Mobile diff page's back control, named as `GitDiffView` names it.</summary>
-    public const string BackToChanges = "Back to changes";
 
     private const string ShowAllChanges = "Show all changes";
+    private const string DemoRepository = "example/repository";
+    private const string DemoMember = "Bob";
+    private const string BackToRepositories = "Back to the repositories";
+    private const string BackToApps = "Back to the apps";
+    private const string BackToFiles = "Back to files";
+    private const string MessageTheAgent = "Message the agent";
+    /// <summary>The member's own Settings tab, named apart from the team's Settings tab under it.</summary>
+    private const string MemberSettings = "Member settings";
     private const string ShowFewerChanges = "Show fewer changes";
-    private const string FailedWorkSection = "1 failed";
-    private const string FailedTestRun = "Run, npm test";
 
     public IReadOnlyList<string> Surfaces => [ProductSurface.Desktop, ProductSurface.Mobile];
 
@@ -134,6 +134,11 @@ public sealed class ProductScreenCatalog : IProductScreenCatalog
         Unavailable("database", "Desktop database")
     ];
 
+    /// <summary>
+    /// The command center on a phone, one New UI phone scene per screen, plus the connect page
+    /// it signs in from. Members, applications and files open as sheets, so each route closes
+    /// the sheet it opened by its grabber before the next one opens another.
+    /// </summary>
     private static IReadOnlyList<ProductScreenDto> Mobile() =>
     [
         MobileScreen("sign-in", "Mobile sign-in",
@@ -141,123 +146,66 @@ public sealed class ProductScreenCatalog : IProductScreenCatalog
             ScreenStepDto.Fill(MobileScreenSurface.ConnectFieldLabel, DebugLayout.DemoServerUrl),
             ScreenStepDto.Settle(800)
         ]),
-        MobileScreen("apps", "Mobile apps",
+        MobileScreen("team", "Mobile team",
         [
             ScreenStepDto.Tap(DebugLayout.DemoServerName, 3500)
         ]),
-        MobileScreen("workspaces", "Mobile workspaces",
+        MobileScreen("tasks", "Mobile tasks",
         [
-            ScreenStepDto.Tap("Open sidebar", 1500)
+            ScreenStepDto.Tap("Tasks", 2500)
         ]),
-        MobileScreen("agents", "Mobile Agents",
+        MobileScreen("repo", "Mobile repository",
         [
-            ScreenStepDto.Tap("Close sidebar", 1200),
-            ScreenStepDto.Tap("Agents", 1500),
-            ScreenStepDto.Tap("Open Codex", 2500),
-            .. MobilePrompt(FirstPrompt, "Send"),
-            // Lands while the Demo run from the first prompt still plays, so the composer offers
-            // Steer rather than Send and the screen is captured with steering queued.
-            .. MobilePrompt(SecondPrompt, "Steer"),
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}/agents")
+            ScreenStepDto.Tap(DemoRepository, 2500)
         ]),
-        // The change list rests in a sheet at a quarter of the page, under the commit box. The
-        // agent's files sit below that peek, so the route opens the sheet to select them and lets
-        // it back down, which is the page the screenshot shows.
-        MobileScreen("git", "Mobile Git",
+        MobileScreen("settings", "Mobile settings",
+        [
+            ScreenStepDto.Tap(BackToRepositories, 1200),
+            ScreenStepDto.Tap("Settings", 2000)
+        ]),
+        // A member opens over the team as a sheet; its overview is the Apps tab.
+        MobileScreen("agent-overview", "Mobile member overview",
+        [
+            ScreenStepDto.Tap("Team", 1500),
+            ScreenStepDto.Tap(DemoMember, 2500)
+        ]),
+        MobileScreen("application", "Mobile application",
+        [
+            ScreenStepDto.Tap("Open application Storefront", 4000)
+        ]),
+        MobileScreen("chat", "Mobile member chat",
+        [
+            ScreenStepDto.Tap(BackToApps, 1200),
+            ScreenStepDto.Tap("Chat", 2000),
+            ScreenStepDto.Fill(MessageTheAgent, FirstPrompt),
+            ScreenStepDto.Tap("Send", 3000)
+        ]),
+        // The change list rests at a quarter of the page under the commit box; the route opens it
+        // to select the agent's file, lets it back down, and writes the message.
+        MobileScreen("agent-git", "Mobile member Git",
         [
             ScreenStepDto.Tap("Git", 2500),
             ScreenStepDto.Tap(ShowAllChanges, 900),
-            .. SelectAgentFiles(),
+            ScreenStepDto.Tap($"Select {ProductGridPath}"),
             ScreenStepDto.Tap(ShowFewerChanges, 900),
             ScreenStepDto.Fill("Commit message", CommitMessage),
             ScreenStepDto.Settle(800)
         ]),
-        MobileScreen("file-viewer", "Mobile file viewer",
+        MobileScreen("agent-files", "Mobile member Files",
         [
-            ScreenStepDto.Tap(ShowAllChanges, 900),
-            ScreenStepDto.Tap($"Open {PromoBannerPath}", 2500)
-        ]),
-        // History comes before Review because opening Review assigns the agent's files into
-        // the proposal queue, which takes them out of the working tree the commit needs.
-        MobileScreen("history", "Mobile Git history",
-        [
-            // A file's changes are a page of their own here; its back control returns to the list,
-            // which comes back resting at its peek rather than open, so there is nothing to lower.
-            ScreenStepDto.Tap(BackToChanges, 1500),
-            // The panel repolls every 2.5s and clears the confirmation when it does, so the
-            // confirm step follows immediately rather than after a settle.
-            ScreenStepDto.Tap("Commit +2", 200),
-            ScreenStepDto.Tap("Commit", 3000),
-            ScreenStepDto.Tap("History", 2500)
-        ]),
-        MobileScreen("review", "Mobile Git review",
-        [
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}/git/review"),
-            ScreenStepDto.Tap($"Select {ProductGridPath}"),
-            ScreenStepDto.Tap($"Select {OrdersPath}"),
-            ScreenStepDto.Fill("Commit message", ReviewMessage),
-            ScreenStepDto.Settle(800)
-        ]),
-        MobileScreen("files", "Mobile Files",
-        [
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}/files", 2500),
+            ScreenStepDto.Tap("Files", 2500),
             ScreenStepDto.Tap("Expand apps", 1200),
             ScreenStepDto.Tap("Expand apps/storefront", 1200)
         ]),
-        MobileScreen("file", "Mobile file page",
+        MobileScreen("agent-file", "Mobile file",
         [
             ScreenStepDto.Tap($"Open {ProductGridPath}", 2500)
         ]),
-        MobileScreen("settings", "Mobile settings",
+        MobileScreen("agent-settings", "Mobile member settings",
         [
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}"),
-            ScreenStepDto.Tap("Settings", 2000),
-            ScreenStepDto.Tap("Disable", 1500)
-        ]),
-        // The agent chat, its item sheet, the application space and the workspace list come
-        // last because each navigates away from the workspace tabs the earlier routes depend on.
-        MobileScreen("agent", "Mobile agent chat",
-        [
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}/agents"),
-            ScreenStepDto.Tap("Open Codex", 2500),
-            ScreenStepDto.Settle(1200)
-        ]),
-        // Opens the work section holding the failed test run, then that run: only the lowest
-        // level opens a sheet, so the section unfolds in place first. Where the steering prompt
-        // lands moves the other sections' contents from run to run; the failed run never folds
-        // and its section is the only one that says "1 failed".
-        MobileScreen("agent-sheet", "Mobile agent item sheet",
-        [
-            ScreenStepDto.Tap(FailedWorkSection, 800),
-            ScreenStepDto.Tap(FailedTestRun, 1500)
-        ]),
-        MobileScreen("application", "Mobile application space",
-        [
-            // The sheet is a modal over the chat and outlives a client-side route change.
-            ScreenStepDto.Tap("Close", 800),
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}/application/Storefront", 4000)
-        ]),
-        MobileScreen("database", "Mobile database",
-        [
-            ScreenStepDto.Navigate($"/workspace/{DebugLayout.DemoWorkspaceId}/application/Inventory", 4000)
-        ]),
-        MobileScreen("workspace-list", "Mobile workspace list",
-        [
-            ScreenStepDto.Navigate("/workspace", 3000)
+            ScreenStepDto.Tap(BackToFiles, 1200),
+            ScreenStepDto.Tap(MemberSettings, 2000)
         ])
-    ];
-
-    private static ScreenStepDto[] MobilePrompt(string text, string action) =>
-    [
-        ScreenStepDto.Fill("Ask the agent", text),
-        ScreenStepDto.Tap(action, 2500)
-    ];
-
-    /// <summary>Ticks the two files the Agent route asked for, by the label the row carries.</summary>
-    private static ScreenStepDto[] SelectAgentFiles() =>
-    [
-        ScreenStepDto.Tap($"Select {PromoBannerPath}"),
-        ScreenStepDto.Tap($"Select {SecondPromoBannerPath}")
     ];
 
     private static ScreenStepDto[] Prompt(string text) =>
