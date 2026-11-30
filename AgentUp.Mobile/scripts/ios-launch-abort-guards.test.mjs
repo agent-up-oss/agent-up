@@ -10,8 +10,11 @@ const require = createRequire(import.meta.url);
 const {
   TURBO_MODULE_RELATIVE,
   SCREEN_RELATIVE,
+  PREBUILT_RNCORE_OFF,
+  RN_DEP_OFF,
   patchVoidTurboModule,
   patchScreenSnapshot,
+  patchPodfileCompileFromSource,
   applyIosLaunchAbortGuards,
 } = require('../plugins/withIosLaunchAbortGuards');
 
@@ -91,6 +94,7 @@ test('patches the lockfile-pinned React Native and screens sources', () => {
   const screen = patchScreenSnapshot(screenSource);
   assert.equal(turbo.changed, true);
   assert.match(turbo.contents, /RCTLogError/);
+  assert.match(turbo.contents, /#import <React\/RCTLog.h>/);
   assert.equal(screen.changed, true);
   assert.match(screen.contents, /addSnapshotToView skipped/);
 });
@@ -114,6 +118,36 @@ test('writes both patches under the Mobile project root', () => {
     const second = applyIosLaunchAbortGuards(root);
     assert.equal(second.turboModule.changed, false);
     assert.equal(second.screen.changed, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('forces the iOS Podfile off the prebuilt React.xcframework', () => {
+  const { contents, changed } = patchPodfileCompileFromSource("require 'json'\n");
+  assert.equal(changed, true);
+  assert.equal(contents.startsWith(`${PREBUILT_RNCORE_OFF}\n${RN_DEP_OFF}\n`), true);
+  assert.equal(patchPodfileCompileFromSource(contents).changed, false);
+});
+
+test('writes the Podfile compile-from-source switch next to the source patches', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-up-ios-podfile-'));
+  try {
+    const turboPath = path.join(root, TURBO_MODULE_RELATIVE);
+    const screenPath = path.join(root, SCREEN_RELATIVE);
+    const iosRoot = path.join(root, 'ios');
+    const podfilePath = path.join(iosRoot, 'Podfile');
+    fs.mkdirSync(path.dirname(turboPath), { recursive: true });
+    fs.mkdirSync(path.dirname(screenPath), { recursive: true });
+    fs.mkdirSync(iosRoot, { recursive: true });
+    fs.writeFileSync(turboPath, VOID_SOURCE);
+    fs.writeFileSync(screenPath, SCREEN_SOURCE);
+    fs.writeFileSync(podfilePath, "require 'json'\n");
+
+    const first = applyIosLaunchAbortGuards(root, iosRoot);
+    assert.equal(first.podfile.changed, true);
+    assert.match(fs.readFileSync(podfilePath, 'utf8'), /RCT_USE_PREBUILT_RNCORE.*0/);
+    assert.equal(applyIosLaunchAbortGuards(root, iosRoot).podfile.changed, false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
