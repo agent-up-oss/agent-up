@@ -1980,7 +1980,7 @@
     {
       "id": "mobile-application-head",
       "title": "Mobile application head",
-      "note": "An open application sits over its member. On a phone it is a sheet docked under the member's head: the grabber, then the application name, and a drag down or a tap on the grabber returns to Apps. Wider than a phone it is an inner page with a chevron back to Apps. No tab bar and no reload.",
+      "note": "An open application sits over its member. On a phone it is a sheet that covers the member's sheet: the grabber, then the application name, and a drag down or a tap on the grabber returns to Apps. Wider than a phone it is an inner page with a chevron back to Apps. No tab bar and no reload.",
       "avalonia": "Border",
       "desktopClass": "",
       "desktopHost": "",
@@ -2000,7 +2000,7 @@
     {
       "id": "mobile-file-head",
       "title": "Mobile file head",
-      "note": "An open file sits over Files. On a phone it is a sheet docked under the member's head: the grabber, then the file name, and a drag down or a tap on the grabber returns to Files once any edit is saved or let go. Wider than a phone it is an inner page with a chevron back to Files. No tabs; the page under it carries the path, status, and Save.",
+      "note": "An open file sits over Files. On a phone it is a sheet that covers the member's sheet: the grabber, then the file name, and a drag down or a tap on the grabber returns to Files once any edit is saved or let go. Wider than a phone it is an inner page with a chevron back to Files. No tabs; the page under it carries the path, status, and Save.",
       "avalonia": "Border",
       "desktopClass": "",
       "desktopHost": "",
@@ -2021,7 +2021,7 @@
     {
       "id": "sheet-dock",
       "title": "Sheet dock",
-      "note": "Mobile only. A mark with no height under a head. On a phone a sheet opened in the page below - the Git change list, an open application or file - docks right here, so the head above it stays in view. A client fills it with whatever measures where the head ends.",
+      "note": "Mobile only. A mark with no height under a head. On a phone the Git change list, drawn up from the page below, stops right here, so the head above it stays in view. A page sheet - an open application or file - covers the whole sheet instead. A client fills it with whatever measures where the head ends.",
       "avalonia": "Border",
       "desktopClass": "",
       "desktopHost": "",
