@@ -103,7 +103,7 @@ Switching servers drops that client's local workspace state.
 </DocSteps>
 
 <DocSurfaces>
-<DocSurface mobile>After connect, the command center lists the signed-in Server's workspaces as team members on the Team page, with the Server and Logout above the Team, Tasks, and Settings tabs. Settings lists capability modules. An open team member has Apps, Git, Files, Chat, and Settings tabs. The Apps tab start/stop control requests the Server-owned lifecycle and shows live health.</DocSurface>
+<DocSurface mobile>After connect, the command center lists the signed-in Server's workspaces as team members on the Team page. Each card shows the member's kind, where they stand, and the task they hold; tapping the task opens it. The Server and Logout sit above the Team, Tasks, and Settings tabs. Settings lists capability modules. An open team member has Apps, Git, Files, Chat, and Settings tabs. The Apps tab start/stop control requests the Server-owned lifecycle and shows live health.</DocSurface>
 </DocSurfaces>
 
 ## CLI workspace commands
