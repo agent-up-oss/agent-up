@@ -2,7 +2,7 @@
   "id": "git-review",
   "application": "Mobile",
   "name": "Review Git changes and repository hosting",
-  "description": "A person opens the Git tab and sees working-tree actions plus the hosting strip. Fixture: isolated Server with no forge module enabled; the registered workspace is this repository and may have a clean tree.",
+  "description": "A person opens a team member's Git tab and sees working-tree actions plus the hosting strip. Fixture: isolated Server with no forge module enabled; the registered workspace is this repository and may have a clean tree.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -21,20 +21,31 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
-        { "kind": "Visible", "value": "true", "target": { "role": "tab", "name": "Git" } }
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
+        { "kind": "Text", "value": "{workspaceName}" }
+      ]
+    },
+    {
+      "id": "open-member",
+      "description": "Open the workspace's team member",
+      "action": "Click",
+      "target": { "text": "{workspaceName}" },
+      "expectations": [
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Back to the team" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Apps" } }
       ]
     },
     {
       "id": "open-git",
-      "description": "Open the Git tab",
+      "description": "Open the member's Git tab",
       "action": "Click",
-      "target": { "role": "tab", "name": "Git" },
+      "target": { "role": "button", "name": "Git" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/git" },
         { "kind": "Text", "value": "Changes" },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Fetch" } },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "History" } },

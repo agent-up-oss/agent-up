@@ -830,6 +830,12 @@ jobs:
             AgentUp.Mobile.E2E/package-lock.json
             Examples/browser-sso/package-lock.json
 
+      # The agents journey picks an agent from the member's Chat tab, and the Server refuses an
+      # agent it cannot confine before it binds one.
+      - name: Install bubblewrap for agent sessions
+        if: ${{ matrix.leg == 'journeys' }}
+        run: ./.github/scripts/install-bubblewrap.sh
+
       - name: Replay every Mobile journey
         if: ${{ matrix.leg == 'journeys' }}
         run: ./.github/scripts/run-journeys.sh mobile

@@ -2,7 +2,7 @@
   "id": "validation-panel",
   "application": "Mobile",
   "name": "List validation flows for an application",
-  "description": "A person opens Docs and sees the Validation dock, then opens the scenario list. Fixture: isolated Server, repository-root agent-up.json workspace with the Docs application flows. Replay of an Application-surface flow is not this journey.",
+  "description": "A person opens a team member, opens Docs from its Apps overview, sees the Validation dock, then opens the scenario list. Fixture: isolated Server, repository-root agent-up.json workspace with the Docs application flows. Replay of an Application-surface flow is not this journey.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -21,10 +21,23 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
+        { "kind": "Text", "value": "{workspaceName}" }
+      ]
+    },
+    {
+      "id": "open-member",
+      "description": "Open the workspace's team member",
+      "action": "Click",
+      "target": { "text": "{workspaceName}" },
+      "expectations": [
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Back to the team" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Apps" } },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Open application Docs" } }
       ]
     },
