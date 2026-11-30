@@ -955,6 +955,19 @@ public sealed class FakeBackendServiceTests
     }
 
     [Test]
+    public void Handle_memberKindDefaultsToTheReviewItsRoleSupplies()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Json(backend, Get("/api/workspaces/hector/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("DevReviewer"));
+            Assert.That(Json(backend, Get("/api/workspaces/lucy/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("PmReviewer"));
+            Assert.That(Json(backend, Get("/api/workspaces/frank/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("Author"));
+        });
+    }
+
+    [Test]
     public void Handle_memberPromptsKeepCustomizationWhenTheKindChanges()
     {
         var backend = FakeServerTestComposition.Backend();

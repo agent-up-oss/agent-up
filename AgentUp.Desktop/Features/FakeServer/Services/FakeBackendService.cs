@@ -663,13 +663,25 @@ public sealed class FakeBackendService
         };
     }
 
+    /// <summary>Until a kind is chosen, a Demo member is the kind its role's review says it supplies.</summary>
+    private string DefinedMemberKind(string workspaceId)
+    {
+        var review = _state.Agents?[workspaceId]?["session"]?["role"]?["review"]?.GetValue<string>() ?? "";
+        return review.ToLowerInvariant() switch
+        {
+            "dev" => "DevReviewer",
+            "pm" => "PmReviewer",
+            _ => "Author"
+        };
+    }
+
     private FakeBackendResponseDto MemberKind(string workspaceId)
     {
         lock (_gate)
         {
             if (FindWorkspace(workspaceId) is null)
                 return NotFound();
-            return Json(MemberDocument(workspaceId, _memberKinds.GetValueOrDefault(workspaceId, "Author")));
+            return Json(MemberDocument(workspaceId, _memberKinds.GetValueOrDefault(workspaceId) ?? DefinedMemberKind(workspaceId)));
         }
     }
 
@@ -682,7 +694,7 @@ public sealed class FakeBackendService
             var kind = ReadJsonString(body, "kind")?.Trim();
             if (kind is not ("Author" or "DevReviewer" or "PmReviewer"))
                 return new FakeBackendResponseDto(409, "application/json", """{"detail":"Choose Author, Dev reviewer, or PM reviewer."}""");
-            var previous = _memberKinds.GetValueOrDefault(workspaceId, "Author");
+            var previous = _memberKinds.GetValueOrDefault(workspaceId) ?? DefinedMemberKind(workspaceId);
             _memberKinds[workspaceId] = kind;
             if (previous != kind)
                 _memberSystemPrompts.Remove(workspaceId);

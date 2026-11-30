@@ -797,6 +797,14 @@ test('member prompts default per kind and keep customization when the kind chang
   assert.equal(changed.defaultSystemPrompt, changed.systemPrompt);
 });
 
+test('a Demo member is the kind its role reviews as until a kind is chosen', () => {
+  const service = backend();
+
+  assert.equal(json(service, 'GET', '/api/workspaces/hector/agent/member').kind, 'DevReviewer');
+  assert.equal(json(service, 'GET', '/api/workspaces/lucy/agent/member').kind, 'PmReviewer');
+  assert.equal(json(service, 'GET', '/api/workspaces/frank/agent/member').kind, 'Author');
+});
+
 test('the Demo refuses a stale save with a conflict', () => {
   const service = backend();
 
