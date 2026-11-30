@@ -4,11 +4,9 @@ import { WorkspaceBranchPicker } from './WorkspaceBranchPicker';
 import { GitChangesPanel } from './GitChangesPanel';
 import { GitHostingRow } from './GitHostingRow';
 import { WorkspacePage } from '@/features/shell/components/WorkspacePage';
-import { useWorkspaceHost } from '@/features/workspaces/controllers/WorkspaceHostContext';
 import { useShellConfig } from '@/features/shell/hooks/useShellConfig';
 
 export function GitOverviewScreen({ workspaceId }: { workspaceId: string }) {
-  const host = useWorkspaceHost(workspaceId);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const reload = useCallback(() => setReloadNonce(current => current + 1), []);
@@ -21,7 +19,7 @@ export function GitOverviewScreen({ workspaceId }: { workspaceId: string }) {
   useShellConfig(shellConfig);
 
   return (
-    <WorkspacePage workspaceId={workspaceId} active="git">
+    <WorkspacePage>
       <View style={styles.page}>
         <GitChangesPanel
           workspaceId={workspaceId}
@@ -33,7 +31,6 @@ export function GitOverviewScreen({ workspaceId }: { workspaceId: string }) {
             <>
               <WorkspaceBranchPicker
                 workspaceId={workspaceId}
-                onHistory={() => host.open({ kind: 'gitHistory' })}
                 onReload={reload}
                 reloadNonce={reloadNonce}
                 selectedFiles={selectedFiles}

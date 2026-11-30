@@ -84,7 +84,7 @@ export function WorkspaceDashboardScreen({ workspace }: WorkspaceDashboardScreen
   }, [exporting, server, workspace.displayName, workspace.id]);
 
   return (
-    <WorkspacePage workspaceId={workspace.id} active="apps">
+    <WorkspacePage>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.lifecycleRow}>
           <Pressable

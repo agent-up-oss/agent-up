@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { usesSheet } from '@agent-up/chat/providers/SheetProvider';
@@ -15,7 +16,6 @@ import { AppShellProvider } from '@/features/shell/controllers/AppShellContext';
 import { WorkspaceDashboardScreen } from '@/features/workspaces/components/WorkspaceDashboardScreen';
 import { WorkspaceHostProvider, type WorkspaceHost, type WorkspacePlace } from '@/features/workspaces/controllers/WorkspaceHostContext';
 import { useWorkspaces } from '@/features/workspaces/controllers/WorkspacesContext';
-import { useInterfaceChoice } from '../controllers/InterfaceContext';
 import { useTaskQueue } from '../controllers/TaskQueueContext';
 import { useTeamStanding } from '../controllers/TeamStandingContext';
 import { useTaskSource } from '../controllers/TaskSourceContext';
@@ -93,7 +93,6 @@ function CommandCenterBinder() {
   const tasks = useTaskQueue();
   const reading = useReadingFrame();
   const { activeServer, logout } = useServers();
-  const { choose } = useInterfaceChoice();
   const { workspaces, refresh } = useWorkspaces();
   const [nav, setNav] = useState<0 | 1 | 2>(0);
   const [tasksTab, setTasksTab] = useState<TasksTab>('issues');
@@ -113,6 +112,10 @@ function CommandCenterBinder() {
   const [repoNonce, setRepoNonce] = useState(0);
   const [section, setSection] = useState<Section>('overview');
   const [openAgent, setOpenAgent] = useState<string | null>(null);
+  // A link that named a workspace opens that team member once the team knows it.
+  const linked = useLocalSearchParams<{ open?: string | string[] }>().open;
+  const linkedMember = Array.isArray(linked) ? linked[0] : linked;
+  const followedLink = useRef<string | null>(null);
   // Requests for the open member's sheet, and the application or file sheet over it, to slide down.
   const [closeMember, setCloseMember] = useState(0);
   const [closeInner, setCloseInner] = useState(0);
@@ -244,6 +247,13 @@ function CommandCenterBinder() {
   const repoIssues = openWork?.issues ?? [];
   const pulls = openWork?.pulls ?? [];
 
+  useEffect(() => {
+    if (!linkedMember || followedLink.current === linkedMember) return;
+    if (!standing.team.some(item => item.workspaceId === linkedMember)) return;
+    followedLink.current = linkedMember;
+    setNav(0);
+    setOpenAgent(linkedMember);
+  }, [linkedMember, standing.team]);
   const agent = openAgent === null ? null : standing.team.find(item => item.workspaceId === openAgent) ?? null;
   const workspace = agent ? workspaces.find(item => item.id === agent.workspaceId) ?? null : null;
   const applicationName = workspace?.applications?.find(item => item.name === openApplication)?.name
@@ -381,7 +391,6 @@ function CommandCenterBinder() {
       if (phoneRef.current && sectionRef.current === 'file') { setCloseInner(current => current + 1); return; }
       setSection(fallback.kind === 'files' ? 'files' : 'overview');
     },
-    showsTabBar: false,
   }), []);
   const provide = useMemo(() => () => host(), [host]);
 
@@ -444,7 +453,6 @@ function CommandCenterBinder() {
     if (name === 'tab-application') { setSection('application'); return; }
     if (name === 'open-workspace' && id) { setOpenAgent(id); setSection('overview'); return; }
     if (name === 'logout') { logout(); return; }
-    if (name === 'use-classic') { choose('classic'); return; }
     if (name === 'reload') { refresh(); return; }
     if (name === 'auth-member' && id) { setAuthTab(id); return; }
     if (name === 'forge-tab' && id) { setForgeTab(id); return; }

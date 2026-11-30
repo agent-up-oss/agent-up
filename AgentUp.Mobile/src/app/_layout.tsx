@@ -5,7 +5,6 @@ import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ServersProvider } from '@/features/servers/controllers/ServersContext';
 import { WorkspacesProvider } from '@/features/workspaces/controllers/WorkspacesContext';
-import { InterfaceProvider } from '@/features/interface/controllers/InterfaceContext';
 import { ReadingFrame } from '@/features/shell/components/ReadingFrame';
 import { initializeSentry } from '@/features/telemetry/providers/SentryTelemetryInit';
 import { agentUpTheme } from '@agent-up/design-system/native';
@@ -22,13 +21,11 @@ export default function RootLayout() {
       <ReadingFrame>
         <ServersProvider>
           <WorkspacesProvider>
-            <InterfaceProvider>
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: agentUpTheme.colors.canvas } }}>
-                <Stack.Screen name="index" options={{ animation: 'none' }} />
-                <Stack.Screen name="connect" options={{ animation: 'none' }} />
-                <Stack.Screen name="(main)" />
-              </Stack>
-            </InterfaceProvider>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: agentUpTheme.colors.canvas } }}>
+              <Stack.Screen name="index" options={{ animation: 'none' }} />
+              <Stack.Screen name="connect" options={{ animation: 'none' }} />
+              <Stack.Screen name="(main)" />
+            </Stack>
           </WorkspacesProvider>
         </ServersProvider>
       </ReadingFrame>

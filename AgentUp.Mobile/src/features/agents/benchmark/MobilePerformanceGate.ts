@@ -4,9 +4,9 @@ import { groupTranscript } from '../../../../../AgentUp.Chat/src/providers/Agent
 import type { TranscriptItem } from '../../../../../AgentUp.Chat/src/models/AgentSession';
 import { flattenChangeTree } from '../../git/providers/GitChangeTreeProvider';
 import type { GitChangeTree } from '../../git/models/GitChanges';
+import { allowedMicroseconds, gateFailure, trimmedMean, type PerformanceLimit } from '../providers/PerformanceGateProvider';
 
-type Limit = { meanMicroseconds: number; maxTimeRatio: number };
-const limits = JSON.parse(readFileSync('../benchmarks/baselines/mobile.json', 'utf8')).benchmarks as Record<string, Limit>;
+const limits = JSON.parse(readFileSync('../benchmarks/baselines/mobile.json', 'utf8')).benchmarks as Record<string, PerformanceLimit>;
 const transcript: TranscriptItem[] = Array.from({ length: 1_000 }, (_, index) => ({ id: `event-${index}`, role: index % 20 === 0 ? 'user' : index % 5 === 0 ? 'agent' : 'tool', text: `Event ${index}`, toolCallId: `tool-${index}` }));
 const tree: GitChangeTree = { workspaceId: 'workspace', branch: 'main', fileCount: 1_000, root: { name: '', path: '', directories: Array.from({ length: 20 }, (_, directory) => ({ name: `slice-${directory}`, path: `slice-${directory}`, directories: [], files: Array.from({ length: 50 }, (_, file) => ({ name: `file-${file}.ts`, path: `slice-${directory}/file-${file}.ts`, status: 'Modified' })) })), files: [] } };
 
@@ -18,11 +18,9 @@ function measure(name: string, action: () => unknown): string | null {
     for (let index = 0; index < 100; index++) action();
     samples.push((performance.now() - start) * 10);
   }
-  samples.sort((left, right) => left - right);
-  const mean = samples.slice(2, 18).reduce((sum, value) => sum + value, 0) / 16;
-  const limit = limits[name].meanMicroseconds * limits[name].maxTimeRatio;
-  console.log(`${name}: ${mean.toFixed(1)} us (limit ${limit.toFixed(1)})`);
-  return mean > limit ? `${name} mean ${mean.toFixed(1)} us exceeds ${limit.toFixed(1)} us` : null;
+  const mean = trimmedMean(samples, 2);
+  console.log(`${name}: ${mean.toFixed(1)} us (limit ${allowedMicroseconds(limits[name]).toFixed(1)})`);
+  return gateFailure(name, mean, limits[name]);
 }
 
 const failures = [
