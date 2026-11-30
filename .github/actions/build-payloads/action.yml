@@ -53,42 +53,42 @@ runs:
           cp -a "artifacts/dotnet-ci/payloads/$rid" "$target/payloads/"
         done
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: dotnet-ci-ubuntu-linux-x64
         path: artifacts/ci-transfer/ubuntu-linux-x64/dotnet-ci
         if-no-files-found: error
         retention-days: 1
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: dotnet-ci-nixos-linux-x64
         path: artifacts/ci-transfer/nixos-linux-x64/dotnet-ci
         if-no-files-found: error
         retention-days: 1
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: dotnet-ci-macos-osx-arm64
         path: artifacts/ci-transfer/macos-osx-arm64/dotnet-ci
         if-no-files-found: error
         retention-days: 1
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: dotnet-ci-macos-osx-x64
         path: artifacts/ci-transfer/macos-osx-x64/dotnet-ci
         if-no-files-found: error
         retention-days: 1
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: dotnet-ci-windows-win-x64
         path: artifacts/ci-transfer/windows-win-x64/dotnet-ci
         if-no-files-found: error
         retention-days: 1
 
-    - uses: actions/upload-artifact@v7
+    - uses: ./.github/actions/upload-artifact-retry
       with:
         name: sbom
         path: artifacts/sbom/agent-up-sbom.cdx.json

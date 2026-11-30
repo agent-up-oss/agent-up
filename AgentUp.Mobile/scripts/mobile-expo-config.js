@@ -14,6 +14,7 @@ function pluginName(plugin) {
 
 const sentryExpoPlugin = '@sentry/react-native/expo';
 const sentryExpoPluginEntry = [sentryExpoPlugin, { disableAutoUpload: true }];
+const iosLaunchAbortGuardsPlugin = './plugins/withIosLaunchAbortGuards';
 
 function splashScreenPlugin(backgroundColor) {
   return [
@@ -31,6 +32,14 @@ function withSplashScreenPlugin(plugins, backgroundColor) {
   return [
     ...existing.filter((plugin) => pluginName(plugin) !== 'expo-splash-screen'),
     splashScreenPlugin(backgroundColor),
+  ];
+}
+
+function withIosLaunchAbortGuardsPlugin(plugins) {
+  const existing = Array.isArray(plugins) ? plugins : [];
+  return [
+    ...existing.filter((plugin) => pluginName(plugin) !== iosLaunchAbortGuardsPlugin),
+    iosLaunchAbortGuardsPlugin,
   ];
 }
 
@@ -60,7 +69,9 @@ function createMobileExpoConfig(appJson, env = {}) {
       ...expo,
       version,
       icon: './assets/icon.png',
-      plugins: withSentryPlugin(withSplashScreenPlugin(expo.plugins, canvasColor)),
+      plugins: withSentryPlugin(
+        withIosLaunchAbortGuardsPlugin(withSplashScreenPlugin(expo.plugins, canvasColor)),
+      ),
       ios: {
         ...expo.ios,
         bundleIdentifier: iosBundleId,
@@ -92,4 +103,5 @@ module.exports = {
   pluginName,
   sentryExpoPlugin,
   sentryExpoPluginEntry,
+  iosLaunchAbortGuardsPlugin,
 };

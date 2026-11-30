@@ -1,0 +1,120 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const TURBO_MODULE_RELATIVE =
+  'node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm';
+const SCREEN_RELATIVE = 'node_modules/react-native-screens/ios/RNSScreen.mm';
+
+const VOID_THROW_PATTERN =
+  /\/\/ Void methods are always async, re-throw instead of converting to\s+\/\/ JSError, same as the async branch in performMethodInvocation\.\s+@throw addModuleIdentityToException\(exception, std::string\{moduleName\}, methodNameStr\);/;
+const VOID_THROW_REPLACEMENT = `// Void methods are always async. Rethrowing here is SIGABRT on iOS 26+
+    // because nothing can catch an ObjC exception across C++ dispatch frames.
+    RCTLogError(
+        @"Exception thrown while invoking async method %s.%s: %@",
+        moduleName,
+        methodNameStr.c_str(),
+        exception);`;
+const VOID_PATCHED_MARKER = 'Exception thrown while invoking async method %s.%s:';
+
+const SNAPSHOT_PATTERN =
+  /UIView \*snapshot = \[self\.view snapshotViewAfterScreenUpdates:self\.screenView\.snapshotAfterUpdates\];\s+snapshot\.frame = self\.view\.bounds;\s+\/\/ fill the whole screen view with the snapshot\s+snapshot\.autoresizingMask = UIViewAutoresizingFlexibleWidth \| UIViewAutoresizingFlexibleHeight;\s+\[self\.view addSubview:snapshot\];/;
+const SNAPSHOT_REPLACEMENT = `@try {
+    UIView *snapshot = [self.view snapshotViewAfterScreenUpdates:self.screenView.snapshotAfterUpdates];
+    if (snapshot == nil) {
+      return;
+    }
+    snapshot.frame = self.view.bounds;
+    // fill the whole screen view with the snapshot
+    snapshot.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.view addSubview:snapshot];
+  } @catch (NSException *exception) {
+    RCTLogError(@"[RNScreens] addSnapshotToView skipped: %@", exception);
+  }`;
+const SNAPSHOT_PATCHED_MARKER = 'addSnapshotToView skipped';
+
+const WINDOW_GUARD_PATTERN =
+  /\/\/ if we dismissed the view natively, it will already be detached from view hierarchy\s+if \(self\.view\.window == nil\) \{\s+return;\s+\}/;
+const WINDOW_GUARD_REPLACEMENT = `// if we dismissed the view natively, it will already be detached from view hierarchy
+  if (self.view.window == nil) {
+    return;
+  }
+
+  if (CGRectIsEmpty(self.view.bounds) || self.view.bounds.size.width < 1 || self.view.bounds.size.height < 1) {
+    return;
+  }`;
+const BOUNDS_GUARD_MARKER = 'CGRectIsEmpty(self.view.bounds)';
+
+function patchVoidTurboModule(contents) {
+  if (contents.includes(VOID_PATCHED_MARKER)) {
+    return { contents, changed: false };
+  }
+  if (!VOID_THROW_PATTERN.test(contents)) {
+    throw new Error(
+      'iOS launch abort guard: RCTTurboModule.mm performVoidMethodInvocation @throw marker is missing',
+    );
+  }
+  return { contents: contents.replace(VOID_THROW_PATTERN, VOID_THROW_REPLACEMENT), changed: true };
+}
+
+function patchScreenSnapshot(contents) {
+  let next = contents;
+  let changed = false;
+
+  if (!next.includes(BOUNDS_GUARD_MARKER)) {
+    if (!WINDOW_GUARD_PATTERN.test(next)) {
+      throw new Error('iOS launch abort guard: RNSScreen.mm addSnapshotToView window guard is missing');
+    }
+    next = next.replace(WINDOW_GUARD_PATTERN, WINDOW_GUARD_REPLACEMENT);
+    changed = true;
+  }
+
+  if (!next.includes(SNAPSHOT_PATCHED_MARKER)) {
+    if (!SNAPSHOT_PATTERN.test(next)) {
+      throw new Error('iOS launch abort guard: RNSScreen.mm snapshotViewAfterScreenUpdates call is missing');
+    }
+    next = next.replace(SNAPSHOT_PATTERN, SNAPSHOT_REPLACEMENT);
+    changed = true;
+  }
+
+  return { contents: next, changed };
+}
+
+function patchFile(projectRoot, relativePath, patcher) {
+  const absolute = path.join(projectRoot, relativePath);
+  if (!fs.existsSync(absolute)) {
+    throw new Error(`iOS launch abort guard: ${relativePath} is missing`);
+  }
+  const original = fs.readFileSync(absolute, 'utf8');
+  const { contents, changed } = patcher(original);
+  if (changed) {
+    fs.writeFileSync(absolute, contents);
+  }
+  return { path: absolute, changed };
+}
+
+function applyIosLaunchAbortGuards(projectRoot) {
+  return {
+    turboModule: patchFile(projectRoot, TURBO_MODULE_RELATIVE, patchVoidTurboModule),
+    screen: patchFile(projectRoot, SCREEN_RELATIVE, patchScreenSnapshot),
+  };
+}
+
+function withIosLaunchAbortGuards(config) {
+  const { withDangerousMod } = require('expo/config-plugins');
+  return withDangerousMod(config, [
+    'ios',
+    async iosConfig => {
+      applyIosLaunchAbortGuards(iosConfig.modRequest.projectRoot);
+      return iosConfig;
+    },
+  ]);
+}
+
+module.exports = withIosLaunchAbortGuards;
+module.exports.TURBO_MODULE_RELATIVE = TURBO_MODULE_RELATIVE;
+module.exports.SCREEN_RELATIVE = SCREEN_RELATIVE;
+module.exports.patchVoidTurboModule = patchVoidTurboModule;
+module.exports.patchScreenSnapshot = patchScreenSnapshot;
+module.exports.applyIosLaunchAbortGuards = applyIosLaunchAbortGuards;

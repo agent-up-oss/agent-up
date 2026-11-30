@@ -37,8 +37,9 @@ export function initializeSentry(options: InitializeSentryOptions = {}): boolean
       },
     });
   } catch {
-    // Native iOS void TurboModules abort the process on NSException; JS init
-    // failures must not take the app down with them.
+    // Native iOS void TurboModules abort the process on NSException unless
+    // prebuild applied plugins/withIosLaunchAbortGuards.js. JS init failures
+    // must not take the app down with them.
     return false;
   }
   return true;

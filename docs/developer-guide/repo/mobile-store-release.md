@@ -90,7 +90,10 @@ those identifiers plus `AGENTUP_MOBILE_VERSION` and
 Android package baked at prebuild; a different id is a hard Play API failure.
 CI runs `expo prebuild` and does not commit `android/` or `ios/`. Store
 `icon.png` and `adaptive-icon.png` under `AgentUp.Mobile/assets/` are 1024px
-scales of `AgentUp.Mobile/public/agent-up-icon-512.png`.
+scales of `AgentUp.Mobile/public/agent-up-icon-512.png`. iOS prebuild runs
+`./plugins/withIosLaunchAbortGuards`, which patches React Native's async void
+TurboModule catch to log instead of rethrow and skips empty `RNSScreen`
+snapshots. Those `NSException`s abort on iOS 27.
 
 GitHub-hosted store jobs invoke Expo and Fastlane directly. Fastlane, `Gemfile`,
 `Gemfile.lock`, and `.ruby-version` live at the repository root; `expo prebuild`
