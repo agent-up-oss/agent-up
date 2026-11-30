@@ -232,6 +232,8 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
     state,
     items: {
       members: teamMemberCards(input.team, [...input.working, ...input.queue]),
+      // The open member's head shows them the way their Team card does.
+      memberHead: teamMemberCards(input.team.filter(item => item.workspaceId === input.openWorkspaceId), [...input.working, ...input.queue]),
       queue: tasks(input),
       authMembers: input.team.map(standing => ({
         id: standing.workspaceId,

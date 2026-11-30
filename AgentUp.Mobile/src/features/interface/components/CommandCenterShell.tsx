@@ -458,6 +458,9 @@ function CommandCenterBinder() {
       const member = standing.team.find(item => item.workspaceId === id);
       const target = member ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories) : null;
       if (!target) { setOpenAgent(id); setSection('overview'); return; }
+      // From an open member's head the task replaces the member: Tasks takes the screen.
+      setOpenAgent(null);
+      setSection('overview');
       setNav(1);
       setTasksTab('issues');
       setOpenRepo(target.repository);

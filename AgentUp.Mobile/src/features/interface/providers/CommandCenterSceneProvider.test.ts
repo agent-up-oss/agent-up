@@ -59,7 +59,7 @@ test('the fleet headline counts the team and the Team page lists one card per me
     standing({ workspaceId: 'bob', displayName: 'Bob', kind: 'working', branch: 'feat/45-deliver', taskNumber: 45, taskTitle: 'Deliver' }),
     standing({ workspaceId: 'lucy', displayName: 'Lucy', kind: 'waiting', reason: 'Wait for approval' }),
   ];
-  const scene = commandCenterScene({
+  const input: Parameters<typeof commandCenterScene>[0] = {
     surface: 'mobile',
     nav: 0,
     section: 'overview',
@@ -76,12 +76,16 @@ test('the fleet headline counts the team and the Team page lists one card per me
     validationRunning: false,
     validationPassed: false,
     validationSummary: 'No check selected',
-  });
+  };
+  const scene = commandCenterScene(input);
 
   assert.equal(fleetHeadline(team), '2 agents · 1 working · 1 waiting for approval');
   assert.equal(scene.text.headline, '2 agents · 1 working · 1 waiting for approval');
   assert.deepEqual(scene.items.members.map(card => card.text?.name), ['Bob', 'Lucy']);
   assert.deepEqual(scene.items.members.map(card => card.text?.status), ['Working', 'Waiting']);
+  assert.deepEqual(scene.items.memberHead, []);
+  const open = commandCenterScene({ ...input, agentOpen: true, openWorkspaceId: 'lucy' });
+  assert.deepEqual(open.items.memberHead.map(card => [card.text?.initials, card.text?.name, card.text?.kind, card.text?.status]), [['L', 'Lucy', 'Author', 'Waiting']]);
 });
 
 test('a task row names dequeue and the dock reports a run without a timer', () => {
