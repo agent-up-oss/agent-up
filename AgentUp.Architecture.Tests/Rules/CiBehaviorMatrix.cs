@@ -165,6 +165,31 @@ public sealed class CiBehaviorMatrix
     }
 
     [Test]
+    public void IosClientBootLaunchesTheShippingAppOnIos27()
+    {
+        var jobs = Jobs();
+        var bootIos = MatrixEntries((YamlMappingNode)jobs.Children[new YamlScalarNode("mobile")])
+            .Single(entry => Scalar(entry, "leg") == "boot-ios");
+        var root = ArchitectureFixture.FindRepositoryRoot(TestContext.CurrentContext.TestDirectory);
+        var actionPath = Path.Join(root, ".github", "actions", "mobile-ios-boot", "action.yml");
+        var actionYaml = LoadYaml(actionPath);
+        var actionText = File.ReadAllText(actionPath);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Scalar(bootIos, "os"), Is.EqualTo("xcode-27"));
+            Assert.That(SetupXcodeVersion(actionYaml), Does.StartWith("27."));
+            Assert.That(actionText, Does.Contain("AgentUp.Mobile"));
+            Assert.That(actionText, Does.Contain("ios-boot-smoke.mjs"));
+            Assert.That(actionText, Does.Contain("inspect"));
+            Assert.That(actionText, Does.Contain("launch"));
+            Assert.That(actionText, Does.Contain("RCT_USE_PREBUILT_RNCORE"));
+            Assert.That(actionText, Does.Not.Contain("AgentUp.Mobile.E2E.App"));
+            Assert.That(actionText, Does.Not.Contain("detox"));
+        });
+    }
+
+    [Test]
     public void SourceGatesReleaseOnly()
     {
         var jobs = Jobs();
