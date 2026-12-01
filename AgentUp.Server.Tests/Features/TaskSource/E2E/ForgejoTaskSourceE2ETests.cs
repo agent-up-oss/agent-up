@@ -72,6 +72,8 @@ public sealed class ForgejoTaskSourceE2ETests
             Assert.That(epics.Select(item => item.Title), Does.Not.Contain("Cart badge"));
             Assert.That(tickets!.Select(ticket => ticket.GetProperty("title").GetString()), Is.EquivalentTo(new[] { "Cart badge", "Remember the cart" }));
             Assert.That(tickets.Select(ticket => ticket.GetProperty("url").GetString()), Has.All.Contain($"{live.Origin}/{repo.Owner}/{repo.Name}/issues/"));
+            Assert.That(tickets.Single(ticket => ticket.GetProperty("title").GetString() == "Cart badge").GetProperty("state").GetString(), Is.EqualTo("open"));
+            Assert.That(tickets.Single(ticket => ticket.GetProperty("title").GetString() == "Remember the cart").GetProperty("state").GetString(), Is.EqualTo("closed"));
         });
     }
 

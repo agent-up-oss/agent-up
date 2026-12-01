@@ -128,8 +128,9 @@ public interface IForgeCapability : ICapability
         => Task.FromResult<IReadOnlyList<ForgeEpic>>([]);
 
     /// <summary>
-    /// Issues hanging off epic or milestone <paramref name="epicNumber"/>, open and closed. Pull
-    /// requests are left out. A host that cannot list them answers with none.
+    /// Issues hanging off epic or milestone <paramref name="epicNumber"/>, open and closed, each
+    /// carrying the host's <c>state</c>. Pull requests are left out. A host that cannot list them
+    /// answers with none.
     /// </summary>
     Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
         ForgeRequest request,

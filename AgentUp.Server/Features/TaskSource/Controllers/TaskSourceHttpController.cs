@@ -98,5 +98,6 @@ public sealed class TaskSourceHttpController(TaskSourceController source) : Cont
         issue.AssigneeLogin,
         issue.Labels?.Select(label => new ForgeLabelDto(label.Name, label.Color)).ToArray() ?? [],
         issue.Author,
-        issue.Comments);
+        issue.Comments,
+        issue.State);
 }

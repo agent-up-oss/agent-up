@@ -191,6 +191,7 @@ public sealed class TaskSourceHttpTests
             Assert.That(tickets!.Single().GetProperty("number").GetInt32(), Is.EqualTo(7));
             Assert.That(tickets.Single().GetProperty("title").GetString(), Is.EqualTo("Cart badge"));
             Assert.That(tickets.Single().GetProperty("url").GetString(), Is.EqualTo("https://example.test/7"));
+            Assert.That(tickets.Single().GetProperty("state").GetString(), Is.EqualTo("open"));
         });
     }
 
@@ -206,7 +207,7 @@ public sealed class TaskSourceHttpTests
         {
             TokenAccess = access ?? new ForgeTokenAccess(true, true, null),
             Repositories = [new ForgeRepository("acme", "widgets")],
-            Issues = [new ForgeIssue("I-7", 7, "Cart badge", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", "bob", [new ForgeLabel("bug", "d73a4a")], "mia", 1, 3)],
+            Issues = [new ForgeIssue("I-7", 7, "Cart badge", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", "bob", [new ForgeLabel("bug", "d73a4a")], "mia", 1, 3, "open")],
             Comments = [new ForgeComment("c1", "mia", "Seen it.", DateTimeOffset.UnixEpoch, "https://example.test/7#c1")],
             PullRequests = [new ForgePullRequest("42", 42, "Product cards", "https://example.test/42", ["hector"], [])],
             Epics = [new ForgeEpic("M-3", 3, "Checkout", "Never forget.", "https://example.test/3", "open", 2, 1)],

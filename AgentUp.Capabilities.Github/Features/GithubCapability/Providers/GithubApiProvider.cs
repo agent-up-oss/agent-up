@@ -167,7 +167,8 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
                 Labels(issue),
                 UserLogin(issue),
                 CommentCount(issue),
-                MilestoneNumber(issue)))
+                MilestoneNumber(issue),
+                IssueState(issue)))
             .ToArray();
     }
 
@@ -234,6 +235,9 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
             ? number.GetInt32()
             : null;
     }
+
+    private static string? IssueState(JsonElement item)
+        => item.TryGetProperty("state", out var state) ? state.GetString() : null;
 
     /// <summary>The one assignee the Tasks page draws. GitHub can name several; we take the first.</summary>
     private static string? FirstAssigneeLogin(JsonElement issue)

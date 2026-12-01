@@ -72,6 +72,7 @@ public sealed class FakeBackendTaskSourceTests
         Assert.Multiple(() =>
         {
             Assert.That(tickets.Select(ticket => ticket!["number"]!.GetValue<int>()), Is.EqualTo(new[] { 57, 61, 12 }));
+            Assert.That(tickets.Select(ticket => ticket!["state"]!.GetValue<string>()), Is.EqualTo(new[] { "open", "open", "closed" }));
             Assert.That(tickets[0]!["url"]!.GetValue<string>(), Does.Contain("/issues/57"));
             Assert.That(elsewhere, Is.Empty);
         });

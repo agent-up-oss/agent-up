@@ -118,6 +118,8 @@ public sealed class ForgejoForgeCapabilityE2ETests
             Assert.That(tickets.Select(ticket => ticket.Title), Is.EquivalentTo(new[] { "Cart badge", "Remember the cart" }));
             Assert.That(tickets.Single(ticket => ticket.Title == "Cart badge").AssigneeLogin, Is.EqualTo(ForgejoLiveHost.Owner));
             Assert.That(tickets.Select(ticket => ticket.Url), Has.All.Contain($"/{repo.Owner}/{repo.Name}/issues/"));
+            Assert.That(tickets.Single(ticket => ticket.Title == "Cart badge").State, Is.EqualTo("open"));
+            Assert.That(tickets.Single(ticket => ticket.Title == "Remember the cart").State, Is.EqualTo("closed"));
         });
     }
 

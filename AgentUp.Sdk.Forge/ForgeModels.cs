@@ -63,7 +63,8 @@ public sealed record ForgeIssue(
     IReadOnlyList<ForgeLabel>? Labels = null,
     string? Author = null,
     int Comments = 0,
-    int? MilestoneNumber = null);
+    int? MilestoneNumber = null,
+    string? State = null);
 
 /// <summary>
 /// A label on an issue or pull request. <paramref name="Color"/> is the host's six-digit hex

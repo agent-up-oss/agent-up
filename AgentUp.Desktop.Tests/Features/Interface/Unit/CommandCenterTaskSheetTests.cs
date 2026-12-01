@@ -38,9 +38,27 @@ public sealed class CommandCenterTaskSheetTests
         {
             Assert.That(detail!.Kind, Is.EqualTo("epic"));
             Assert.That(detail.Tickets.Select(ticket => ticket.Number), Is.EqualTo(new[] { 57, 12 }));
+            Assert.That(detail.Tickets.Select(ticket => ticket.State), Is.EqualTo(new[] { "open", "closed" }));
             Assert.That(detail.Tickets[0].Url, Is.EqualTo("https://example.test/57"));
             Assert.That(detail.Managers.Single().WorkspaceId, Is.EqualTo("mia"));
         });
+    }
+
+    [Test]
+    public void Resolve_readsTicketStateFromTheHostWhenTheQueueDoesNotHoldIt()
+    {
+        var epic = new TaskSourceEpic(
+            "M-1",
+            1,
+            "Checkout that never forgets",
+            "u",
+            1,
+            0,
+            Tickets: [new TaskSourceTicket("I-57", 57, "Cart badge", "https://example.test/57", State: "open")]);
+
+        var detail = CommandCenterTaskSheet.Resolve("M-1", "example/repository", [epic], [], null, [], null);
+
+        Assert.That(detail!.Tickets.Single().State, Is.EqualTo("open"));
     }
 
     [Test]

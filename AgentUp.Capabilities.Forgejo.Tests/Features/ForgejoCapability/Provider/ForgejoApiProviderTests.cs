@@ -1097,7 +1097,11 @@ public sealed class ForgejoApiProviderTests
             ("GET /repos/acme/widgets/issues?state=all&type=issues&milestones=3&limit=100", Assigned)))
             .ListEpicTicketsAsync(Request(), 3);
 
-        Assert.That(tickets.Single().Number, Is.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(tickets.Single().Number, Is.EqualTo(3));
+            Assert.That(tickets.Single().State, Is.EqualTo("open"));
+        });
     }
 
     [Test]
@@ -1203,7 +1207,7 @@ public sealed class ForgejoApiProviderTests
         """;
 
     private const string Assigned = """
-        [{"id":7,"number":3,"title":"Assigned","body":"do it","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","html_url":"https://forgejo.example.test/acme/widgets/issues/3","assignees":[{"login":"agentup"}]}]
+        [{"id":7,"number":3,"title":"Assigned","body":"do it","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","html_url":"https://forgejo.example.test/acme/widgets/issues/3","state":"open","assignees":[{"login":"agentup"}]}]
         """;
 
     private const string User = """{"login":"agentup","full_name":"Agent Up","html_url":"https://forgejo.example.test/agentup"}""";

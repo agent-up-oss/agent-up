@@ -94,7 +94,8 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
                 Labels(issue),
                 UserLogin(issue),
                 CommentCount(issue),
-                MilestoneNumber(issue)))
+                MilestoneNumber(issue),
+                IssueState(issue)))
             .ToArray();
     }
 
@@ -161,6 +162,9 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
                 ? number.GetInt32()
                 : null;
     }
+
+    private static string? IssueState(JsonElement item)
+        => item.TryGetProperty("state", out var state) ? state.GetString() : null;
 
     /// <summary>The one assignee the Tasks page draws. Forgejo can name several; we take the first.</summary>
     private static string? FirstAssigneeLogin(JsonElement issue)
