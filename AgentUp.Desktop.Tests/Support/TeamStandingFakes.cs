@@ -165,6 +165,9 @@ internal static class TeamStandingComposition
     public static AgentRoleDto Reviewer(params string[] tools)
         => Role("ProposalAwaitingReview", "ReviewSubmitted", tools.Length == 0 ? ["play_validation_flow"] : tools);
 
+    public static AgentRoleDto EpicManager(params string[] tools)
+        => Role("EpicTicketMerged", "EpicAssessed", tools.Length == 0 ? ["get_epic"] : tools);
+
     public static ForgeAccountDto Account(string login, bool isBot = true)
         => new(login, login.Replace("-aup[bot]", string.Empty), isBot, $"https://github.com/apps/{login}");
 

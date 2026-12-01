@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { OfferedIssue, QueuedTask } from '../models/TaskQueue';
 import type { TaskSourcePull } from '../models/TaskSource';
-import { avatarHue, commentAge, conversationView, labelPaint, repositoryCounts, taskDetail, UNKNOWN_COUNT } from './TaskRepositoryProvider';
+import { avatarHue, commentAge, conversationView, epicManagers, labelPaint, repositoryCounts, taskDetail, UNKNOWN_COUNT } from './TaskRepositoryProvider';
 
 const repository = 'shop/store';
 
@@ -94,6 +94,52 @@ test('an open epic opens with how many tickets it still holds', () => {
   assert.equal(detail?.title, '#1 · Checkout');
   assert.equal(detail?.meta, 'Epic · 1 closed / 2 open');
   assert.equal(detail?.markdown, 'Keep the cart.');
+  assert.equal(detail?.kind, 'epic');
+});
+
+test('an epic lists its tickets, open first, and a ticket opens back to that epic', () => {
+  const withEpic = {
+    ...work,
+    epics: [{
+      id: 'M-1', number: 1, title: 'Checkout', url: 'https://host/milestones/1', body: 'Keep the cart.',
+      openTickets: 2, closedTickets: 1, kind: 'milestone',
+      tickets: [
+        { id: 'I-12', number: 12, title: 'Remember the cart', url: 'https://host/issues/12', state: 'closed' },
+        { id: 'I-57', number: 57, title: 'Issue 57', url: 'https://host/issues/57', state: 'open', assigneeLogin: 'bob' },
+      ],
+    }],
+  };
+  const epic = taskDetail('M-1', { repository, queue, working, work: withEpic, names: new Map() });
+  const ticket = taskDetail('I-57', { repository, queue, working, work: withEpic, names: new Map() });
+  assert.deepEqual(epic?.tickets.map(item => [item.number, item.state]), [[57, 'open'], [12, 'closed']]);
+  assert.deepEqual(ticket?.epic, { id: 'M-1', number: 1, title: 'Checkout' });
+  assert.equal(ticket?.kind, 'issue');
+});
+
+test('a closed ticket that is no longer an open issue still opens from the epic', () => {
+  const withEpic = {
+    issues: [],
+    pulls: [],
+    epics: [{
+      id: 'M-1', number: 1, title: 'Checkout', url: 'u', openTickets: 0, closedTickets: 1,
+      tickets: [{ id: 'I-12', number: 12, title: 'Remember the cart', url: 'https://host/issues/12', state: 'closed', body: 'Saved.' }],
+    }],
+  };
+  const detail = taskDetail('I-12', { repository, queue: [], working: [], work: withEpic, names: new Map() });
+  assert.equal(detail?.meta, 'Closed ticket');
+  assert.equal(detail?.markdown, 'Saved.');
+  assert.deepEqual(detail?.epic, { id: 'M-1', number: 1, title: 'Checkout' });
+});
+
+test('epic managers on the repository are the ones the epic names', () => {
+  const team = [
+    { workspaceId: 'bob', displayName: 'Bob', memberKind: 'Author' as const },
+    { workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager' as const },
+    { workspaceId: 'ola', displayName: 'Ola', memberKind: 'EpicManager' as const },
+  ];
+  const members = [{ workspaceId: 'mia', displayName: 'Mia', initials: 'M' }];
+  assert.deepEqual(epicManagers(team, members), [{ workspaceId: 'mia', displayName: 'Mia', initials: 'M' }]);
+  assert.deepEqual(epicManagers(team, []).map(item => item.workspaceId), ['mia', 'ola']);
 });
 
 test('a task a member holds names who holds it and where it stands', () => {

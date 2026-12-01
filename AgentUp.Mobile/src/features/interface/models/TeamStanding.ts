@@ -11,7 +11,7 @@ export type TeamStandingKind = 'idle' | 'working' | 'waiting' | 'halted';
  * What an agent is for, as the Server's role trigger and termination say. A role that pairs them
  * any other way is named from its two halves rather than forced into one of these.
  */
-export type TeamRoleKind = 'none' | 'developer' | 'reviewer' | 'other';
+export type TeamRoleKind = 'none' | 'developer' | 'reviewer' | 'epicManager' | 'other';
 
 /**
  * Which review a reviewing role supplies. A proposal needs one of each before it is settled, so
@@ -224,6 +224,7 @@ export function classifyRole(role: AgentRole | null | undefined): TeamRoleKind {
   if (!role) return 'none';
   if (role.trigger === 'IssueAssigned' && role.termination === 'ProposalOpened') return 'developer';
   if (role.trigger === 'ProposalAwaitingReview' && role.termination === 'ReviewSubmitted') return 'reviewer';
+  if (role.trigger === 'EpicTicketMerged' && role.termination === 'EpicAssessed') return 'epicManager';
   return 'other';
 }
 

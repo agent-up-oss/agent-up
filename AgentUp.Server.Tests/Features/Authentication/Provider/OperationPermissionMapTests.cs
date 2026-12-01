@@ -35,6 +35,10 @@ public sealed class OperationPermissionMapTests
         => Assert.That(OperationPermissionMap.For("TaskSourceHttp", "Epics"), Is.EqualTo(OperationPermissions.ServerRead));
 
     [Test]
+    public void TaskSourceTickets_areServerRead()
+        => Assert.That(OperationPermissionMap.For("TaskSourceHttp", "Tickets"), Is.EqualTo(OperationPermissions.ServerRead));
+
+    [Test]
     public void For_RequiresServerReadToReadATaskConversation()
         => Assert.That(OperationPermissionMap.For("TaskSourceHttp", "Comments"), Is.EqualTo(OperationPermissions.ServerRead));
 

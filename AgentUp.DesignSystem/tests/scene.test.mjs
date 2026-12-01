@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emitSceneNative, parseNodes } from '../scripts/lib/scene.mjs';
+import { emitSceneAvalonia, emitSceneNative, parseNodes } from '../scripts/lib/scene.mjs';
 
 test('a catalog button keeps data-au-id as the action id', () => {
   const [button] = parseNodes('<button data-au-action="forge-tab" data-au-id="forgejo">Forgejo</button>');
   assert.equal(button.action, 'forge-tab');
   assert.equal(button.id, 'forgejo');
+});
+
+test('a catalog row keeps data-au-open so tapping it opens the task', () => {
+  const [row] = parseNodes('<div class="aun-task-row" data-au-open="open-task" data-au-action="dequeue">x</div>');
+  assert.equal(row.open, 'open-task');
+  assert.equal(row.action, 'dequeue');
+});
+
+test('Desktop scene rows keep data-au-open so tapping a task opens it', () => {
+  const source = emitSceneAvalonia({ scenes: [], templates: {}, contracts: [] });
+  assert.match(source, /public string\? Open \{ get; set; \}/);
+  assert.match(source, /node\.Open/);
 });
 
 test('a catalog textarea is a multiline field', () => {

@@ -62,6 +62,22 @@ public sealed class FakeBackendTaskSourceTests
     }
 
     [Test]
+    public void TheDemoListsTheTicketsHangingOffTheExampleEpic()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        var tickets = Json(backend, Get("/api/task-source/epics/1/tickets")).AsArray();
+        var elsewhere = Json(backend, Get("/api/task-source/epics/9/tickets")).AsArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tickets.Select(ticket => ticket!["number"]!.GetValue<int>()), Is.EqualTo(new[] { 57, 61, 12 }));
+            Assert.That(tickets[0]!["url"]!.GetValue<string>(), Does.Contain("/issues/57"));
+            Assert.That(elsewhere, Is.Empty);
+        });
+    }
+
+    [Test]
     public void ATokenThatCannotReadPullRequestsIsRefused()
     {
         var backend = FakeServerTestComposition.Backend();

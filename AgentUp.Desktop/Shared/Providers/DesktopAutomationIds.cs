@@ -206,4 +206,12 @@ public static class DesktopAutomationIds
     public static string TrainRepository(string key) => $"train.repository.{key}";
 
     public static string TrainCategory(string category) => $"train.category.{category}";
+
+    public const string TaskSheet = "task.sheet";
+    public const string TaskSheetBack = "task.sheet.back";
+    public const string TaskSheetHost = "task.sheet.host";
+    public const string TaskSheetEpic = "task.sheet.epic";
+    public static string TaskSheetTicket(string id) => $"task.sheet.ticket.{id}";
+    public static string TaskSheetTicketHost(string id) => $"task.sheet.ticket-host.{id}";
+    public static string TaskSheetManager(string workspaceId) => $"task.sheet.manager.{workspaceId}";
 }

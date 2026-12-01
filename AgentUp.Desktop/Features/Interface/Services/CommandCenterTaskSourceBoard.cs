@@ -34,6 +34,12 @@ public sealed class CommandCenterTaskSourceBoard
 
     public IReadOnlyList<CommandCenterTaskSlot> Epics { get; private set; } = [];
 
+    public IReadOnlyList<TaskSourceEpic> LoadedEpics { get; private set; } = [];
+
+    public IReadOnlyList<TaskSourcePull> LoadedPulls { get; private set; } = [];
+
+    public IReadOnlyList<string> TaskStack { get; private set; } = [];
+
     public bool SourceRequested { get; private set; }
 
     public string? OpenRepositoryLabel => OpenOwner is null ? null : $"{OpenOwner}/{OpenName}";
@@ -76,6 +82,9 @@ public sealed class CommandCenterTaskSourceBoard
         DevPulls = [];
         PmPulls = [];
         Epics = [];
+        LoadedEpics = [];
+        LoadedPulls = [];
+        TaskStack = [];
         tasks?.SelectRepository(null, null, null);
     }
 
@@ -112,10 +121,24 @@ public sealed class CommandCenterTaskSourceBoard
                 row.Id, row.TaskLabel, row.RepositoryLabel, Holder(row.HeldByWorkspaceId), "stop", Face(row.HeldByWorkspaceId))),
             .. tasks.Queue.Where(row => Mine(row.RepositoryLabel)).Select(row => new CommandCenterTaskSlot(
                 row.Id, row.TaskLabel, row.RepositoryLabel, "", "dequeue", Face(row.TargetWorkspaceId))),
-            .. tasks.Offered.Select((row, index) => new CommandCenterTaskSlot(
-                index.ToString(), row.IssueLabel, repo, "", "queue", Face(null, row.AssigneeLogin))),
+            .. tasks.Offered.Select(row => new CommandCenterTaskSlot(
+                row.Id, row.IssueLabel, repo, "", "queue", Face(null, row.AssigneeLogin))),
         ];
     }
+
+    public void PushTask(string? id)
+    {
+        if (string.IsNullOrEmpty(id))
+            return;
+        var stack = TaskStack.ToList();
+        var at = stack.LastIndexOf(id);
+        TaskStack = at >= 0 ? stack.Take(at + 1).ToArray() : [.. stack, id];
+    }
+
+    public void PopTask()
+        => TaskStack = TaskStack.Count == 0 ? [] : TaskStack.Take(TaskStack.Count - 1).ToArray();
+
+    public void CloseTask() => TaskStack = [];
 
     public async Task EnsureSourceAsync(TaskSourceViewModel? source)
     {
@@ -164,6 +187,8 @@ public sealed class CommandCenterTaskSourceBoard
             DevPulls = [];
             PmPulls = [];
             Epics = [];
+            LoadedEpics = [];
+            LoadedPulls = [];
             return;
         }
 
@@ -174,24 +199,63 @@ public sealed class CommandCenterTaskSourceBoard
         {
             var pulls = await source.PullsAsync(module, owner, name);
             var epics = await source.EpicsAsync(module, owner, name);
+            var withTickets = new List<TaskSourceEpic>(epics.Count);
+            foreach (var epic in epics)
+            {
+                IReadOnlyList<TaskSourceTicket> tickets = [];
+                try
+                {
+                    tickets = await source.TicketsAsync(module, owner, name, epic.Number);
+                }
+                catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+                {
+                    tickets = [];
+                }
+
+                withTickets.Add(epic with { Tickets = tickets });
+            }
+
             if (OpenModule != module || OpenOwner != owner || OpenName != name)
                 return;
             var repo = $"{owner}/{name}";
+            LoadedPulls = pulls;
+            LoadedEpics = withTickets;
             DevPulls = CommandCenterScene.ReviewRows(pulls, "devReviewer", repo);
             PmPulls = CommandCenterScene.ReviewRows(pulls, "pmReviewer", repo);
-            Epics = CommandCenterScene.EpicRows(epics, repo);
+            Epics = CommandCenterScene.EpicRows(withTickets, repo);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
         {
             DevPulls = [];
             PmPulls = [];
             Epics = [];
+            LoadedEpics = [];
+            LoadedPulls = [];
         }
+    }
+
+    public CommandCenterTaskDetail? OpenedDetail(TaskQueueViewModel? tasks, IReadOnlyList<TeamStanding> team)
+    {
+        var id = TaskStack.Count == 0 ? null : TaskStack[^1];
+        if (id is null || OpenOwner is null)
+            return null;
+        var members = Repositories.FirstOrDefault(repository =>
+            repository.ModuleId == OpenModule
+            && repository.Owner == OpenOwner
+            && repository.Name == OpenName)?.Members;
+        return CommandCenterTaskSheet.Resolve(
+            id,
+            $"{OpenOwner}/{OpenName}",
+            LoadedEpics,
+            LoadedPulls,
+            tasks,
+            team,
+            members);
     }
 
     public void PickOffered(TaskQueueViewModel? tasks, string? id)
     {
-        if (int.TryParse(id, out var index) && tasks is not null && index >= 0 && index < tasks.Offered.Count)
-            tasks.Offered[index].PickCommand.Execute().Subscribe();
+        var row = tasks?.Offered.FirstOrDefault(item => item.Id == id);
+        row?.PickCommand.Execute().Subscribe();
     }
 }

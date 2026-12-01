@@ -130,6 +130,30 @@ public sealed class TaskSourceApiClientTests
     }
 
     [Test]
+    public async Task ListEpicTicketsAsync_asksForTheTicketsHangingOffThatEpic()
+    {
+        var handler = Returning("""[{"id":"I-57","number":57,"title":"Cart badge","url":"u","state":"open"}]""");
+
+        var tickets = await new TaskSourceApiClient(Client(handler))
+            .ListEpicTicketsAsync("github", "example", "repository", 1, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tickets.Single().Number, Is.EqualTo(57));
+            Assert.That(handler.Requests.Single(), Does.Contain("api/task-source/epics/1/tickets").And.Contain("moduleId=github"));
+        });
+    }
+
+    [Test]
+    public async Task ListEpicTicketsAsync_readsAMissingListAsEmpty()
+    {
+        var tickets = await new TaskSourceApiClient(Client(Returning("null")))
+            .ListEpicTicketsAsync("github", "example", "repository", 1, CancellationToken.None);
+
+        Assert.That(tickets, Is.Empty);
+    }
+
+    [Test]
     public async Task SaveAsync_surfacesAHostThatCannotBeReached()
     {
         var client = new TaskSourceApiClient(Client(Returning(

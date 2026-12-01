@@ -1,5 +1,5 @@
 import { repositoryLabel, type OfferedIssue, type QueuedTask, type TaskComment, type TaskLabel, type TaskStage } from '../models/TaskQueue';
-import type { TaskSourceEpic, TaskSourcePull } from '../models/TaskSource';
+import { memberInitials, type TaskSourceEpic, type TaskSourceMember, type TaskSourcePull, type TaskSourceTicket } from '../models/TaskSource';
 
 /** What one repository holds for the phone's Tasks page, once its issues and pull requests are read. */
 export type RepositoryWork = { issues: OfferedIssue[]; pulls: TaskSourcePull[]; epics?: TaskSourceEpic[] };
@@ -52,7 +52,30 @@ export type TaskDetail = {
   author: string | null;
   /** How many conversation comments the host counted. */
   commentCount: number;
+  kind: 'issue' | 'epic' | 'pull';
+  /** The issues hanging off this epic, open first. Empty on a ticket or pull. */
+  tickets: EpicTicketLink[];
+  /** The epic this ticket belongs to, when the board already holds that epic. */
+  epic: EpicLink | null;
+  /** The epic manager team members who can see this repository. */
+  managers: EpicManagerLink[];
 };
+
+/** One ticket listed on an epic, ready to open as a task. */
+export type EpicTicketLink = {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  state: 'open' | 'closed';
+  assigneeLogin: string | null;
+};
+
+/** The epic a ticket hangs off, so the ticket sheet can open it. */
+export type EpicLink = { id: string; number: number; title: string };
+
+/** One epic manager the epic sheet names, so tapping it opens that team member. */
+export type EpicManagerLink = { workspaceId: string; displayName: string; initials: string };
 
 const stageLabel: Record<TaskStage, string> = {
   queued: 'Queued',
@@ -73,9 +96,18 @@ export function taskDetail(rowId: string, input: {
   working: QueuedTask[];
   work: RepositoryWork | undefined;
   names: Map<string, string>;
+  managers?: EpicManagerLink[];
 }): TaskDetail | null {
   const issues = input.work?.issues ?? [];
   const pulls = input.work?.pulls ?? [];
+  const epics = input.work?.epics ?? [];
+  const managers = input.managers ?? [];
+  const listed = (item: { number: number; url?: string | null; body?: string | null; labels?: TaskLabel[] | null; author?: string | null; comments?: number; assigneeLogin?: string | null }) => ({
+    ...conversation(item.number, item),
+    tickets: [] as EpicTicketLink[],
+    epic: epicOf(item.number, epics),
+    managers: [] as EpicManagerLink[],
+  });
   // Tasks from every repository share the board, and ids are only unique within one.
   const task = [...input.working, ...input.queue].find(item => item.id === rowId && repositoryLabel(item) === input.repository);
   if (task) {
@@ -87,7 +119,8 @@ export function taskDetail(rowId: string, input: {
       meta: [stage, holder].filter(Boolean).join(' · '),
       markdown: descriptionOf(issue?.body || task.body),
       url: task.url || null,
-      ...conversation(task.number, issue),
+      kind: 'issue',
+      ...listed(issue ?? { number: task.number }),
     };
   }
   const issue = issues.find(item => item.id === rowId);
@@ -97,10 +130,23 @@ export function taskDetail(rowId: string, input: {
       meta: ['Open issue', issue.assigneeLogin].filter(Boolean).join(' · '),
       markdown: descriptionOf(issue.body),
       url: issue.url || null,
-      ...conversation(issue.number, issue),
+      kind: 'issue',
+      ...listed(issue),
     };
   }
-  const epic = (input.work?.epics ?? []).find(item => item.id === rowId);
+  const ticket = ticketsOf(epics).find(item => item.id === rowId);
+  if (ticket) {
+    const open = issues.some(item => item.number === ticket.number);
+    return {
+      title: `#${ticket.number} · ${ticket.title}`,
+      meta: ticketState(ticket, open) === 'closed' ? 'Closed ticket' : ['Open issue', ticket.assigneeLogin].filter(Boolean).join(' · '),
+      markdown: descriptionOf(ticket.body),
+      url: ticket.url || null,
+      kind: 'issue',
+      ...listed({ number: ticket.number, url: ticket.url, body: ticket.body, assigneeLogin: ticket.assigneeLogin }),
+    };
+  }
+  const epic = epics.find(item => item.id === rowId);
   if (epic) {
     return {
       title: `#${epic.number} · ${epic.title}`,
@@ -111,6 +157,10 @@ export function taskDetail(rowId: string, input: {
       labels: [],
       author: null,
       commentCount: 0,
+      kind: 'epic',
+      tickets: ticketLinks(epic.tickets ?? [], issues),
+      epic: null,
+      managers,
     };
   }
   const separator = rowId.lastIndexOf(':');
@@ -124,10 +174,66 @@ export function taskDetail(rowId: string, input: {
       meta: [kind === 'pmReviewer' ? 'PM review' : 'Dev review', standing, review?.login].filter(Boolean).join(' · '),
       markdown: descriptionOf(pull.body),
       url: pull.url || null,
-      ...conversation(pull.number, pull),
+      kind: 'pull',
+      ...listed(pull),
     };
   }
   return null;
+}
+
+/**
+ * The epic managers who can see this repository. Members on the repository who are epic managers
+ * come first; if none of them are, every epic manager on the team is listed so the epic still
+ * names who portions its work.
+ */
+export function epicManagers(
+  team: { workspaceId: string; displayName: string; memberKind: string | null }[],
+  members?: TaskSourceMember[],
+): EpicManagerLink[] {
+  const managers = team.filter(item => item.memberKind === 'EpicManager');
+  const onRepo = (members ?? []).filter(member => managers.some(item => item.workspaceId === member.workspaceId));
+  const listed = onRepo.length > 0
+    ? onRepo
+    : managers.map(item => ({
+      workspaceId: item.workspaceId,
+      displayName: item.displayName,
+      initials: memberInitials(item.displayName),
+    }));
+  return listed.map(item => ({
+    workspaceId: item.workspaceId,
+    displayName: item.displayName,
+    initials: item.initials || memberInitials(item.displayName),
+  }));
+}
+
+function ticketsOf(epics: TaskSourceEpic[]): TaskSourceTicket[] {
+  return epics.flatMap(epic => epic.tickets ?? []);
+}
+
+function ticketLinks(tickets: TaskSourceTicket[], issues: OfferedIssue[]): EpicTicketLink[] {
+  const open = new Set(issues.map(issue => issue.number));
+  return [...tickets]
+    .map(ticket => ({
+      id: ticket.id,
+      number: ticket.number,
+      title: ticket.title,
+      url: ticket.url,
+      state: ticketState(ticket, open.has(ticket.number)),
+      assigneeLogin: ticket.assigneeLogin ?? null,
+    }))
+    .sort((left, right) => Number(left.state === 'closed') - Number(right.state === 'closed') || left.number - right.number);
+}
+
+function ticketState(ticket: TaskSourceTicket, open: boolean): 'open' | 'closed' {
+  const named = (ticket.state ?? '').toLowerCase();
+  if (named === 'closed') return 'closed';
+  if (named === 'open') return 'open';
+  return open ? 'open' : 'closed';
+}
+
+function epicOf(number: number, epics: TaskSourceEpic[]): EpicLink | null {
+  const epic = epics.find(item => (item.tickets ?? []).some(ticket => ticket.number === number));
+  return epic ? { id: epic.id, number: epic.number, title: epic.title } : null;
 }
 
 function conversation(number: number, item: { labels?: TaskLabel[] | null; author?: string | null; comments?: number } | undefined) {

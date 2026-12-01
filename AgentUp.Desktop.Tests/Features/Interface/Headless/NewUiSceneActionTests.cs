@@ -84,6 +84,42 @@ public sealed class NewUiSceneActionTests
     }
 
     [AvaloniaTest]
+    public async Task TappingAnEpicRow_opensTheTask()
+    {
+        var scene = new NewUiScene();
+        scene.Apply(
+            "tasks",
+            new Dictionary<string, string> { ["server"] = "Demo" },
+            new Dictionary<string, IReadOnlyList<NewUiSlotItem>>
+            {
+                ["epics"] =
+                [
+                    new NewUiSlotItem
+                    {
+                        Id = "M-1",
+                        Action = "epic",
+                        Text = { ["title"] = "#1 · Checkout that never forgets", ["agent"] = "1 closed / 2 open", ["repo"] = "example/repository" },
+                    },
+                ],
+            },
+            new Dictionary<string, string> { ["nav"] = "1", ["tasksTab"] = "epics", ["epicsTab"] = "1", ["repoOpen"] = "1" });
+        var window = new Window { Width = 1440, Height = 900, Content = scene };
+        NewUiActionEventArgs? clicked = null;
+        scene.ActionInvoked += (_, args) => clicked = args;
+        window.Show();
+
+        await window.ClickControlAsync(scene.GetVisualDescendants().OfType<Button>()
+            .First(button => Words(button).Contains("Checkout that never forgets")));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clicked!.Name, Is.EqualTo("open-task"));
+            Assert.That(clicked.Id, Is.EqualTo("M-1"));
+        });
+        window.Close();
+    }
+
+    [AvaloniaTest]
     public async Task SettingsForgejoTab_namesTheCatalogId()
     {
         var scene = new NewUiScene();

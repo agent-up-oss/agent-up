@@ -183,19 +183,26 @@ public sealed class CommandCenterTaskSourceBoardTests
         var api = new FakeTaskSourceApi
         {
             Epics = [new TaskSourceEpic("M-1", 1, "Checkout that never forgets", "u", 2, 1)],
+            Tickets =
+            [
+                new TaskSourceTicket("I-57", 57, "Cart badge lags behind the cart", "u", State: "open"),
+                new TaskSourceTicket("I-12", 12, "Remember the cart after leave", "u", State: "closed"),
+            ],
         };
         var board = new CommandCenterTaskSourceBoard();
         board.OpenRepository("github/example/repository", null);
 
         await board.LoadOpenRepositoryAsync(null, Source(api));
         board.ShowTasksTab("epics");
+        board.PushTask("M-1");
 
         Assert.Multiple(() =>
         {
             Assert.That(board.TasksTab, Is.EqualTo("epics"));
             Assert.That(board.VisibleEpics.Single().Title, Is.EqualTo("#1 · Checkout that never forgets"));
             Assert.That(board.VisibleEpics.Single().Agent, Is.EqualTo("1 closed / 2 open"));
-            Assert.That(board.VisibleEpics.Single().Action, Is.EqualTo("epic"));
+            Assert.That(board.LoadedEpics.Single().Tickets!.Select(ticket => ticket.Number), Is.EqualTo(new[] { 57, 12 }));
+            Assert.That(board.OpenedDetail(null, []).Tickets.Select(ticket => ticket.Number), Is.EqualTo(new[] { 57, 12 }));
         });
     }
 
@@ -253,7 +260,7 @@ public sealed class CommandCenterTaskSourceBoardTests
         await queue.ReadAsync();
         var board = new CommandCenterTaskSourceBoard();
 
-        board.PickOffered(queue, "0");
+        board.PickOffered(queue, "57");
         board.PickOffered(queue, "nope");
         await queue.Offered.Single().PickCommand.Execute();
 
@@ -291,6 +298,8 @@ public sealed class CommandCenterTaskSourceBoardTests
         public IReadOnlyList<TaskSourcePull> Pulls { get; init; } = [];
 
         public IReadOnlyList<TaskSourceEpic> Epics { get; init; } = [];
+
+        public IReadOnlyList<TaskSourceTicket> Tickets { get; init; } = [];
 
         public Exception? PullsFailure { get; set; }
 
@@ -336,6 +345,14 @@ public sealed class CommandCenterTaskSourceBoardTests
             string repository,
             CancellationToken cancellationToken)
             => Task.FromResult(Epics);
+
+        public Task<IReadOnlyList<TaskSourceTicket>> ListEpicTicketsAsync(
+            string moduleId,
+            string owner,
+            string repository,
+            int epicNumber,
+            CancellationToken cancellationToken)
+            => Task.FromResult(Tickets);
 
         public async Task<IReadOnlyList<TaskSourcePull>> ListPullsAsync(
             string moduleId,

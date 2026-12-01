@@ -36,4 +36,12 @@ public sealed class TaskSourceController(TaskSourceService source)
         string repository,
         CancellationToken cancellationToken = default)
         => source.ListEpicsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<IReadOnlyList<TaskSourceTicket>> ListEpicTicketsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+        => source.ListEpicTicketsAsync(moduleId, owner, repository, epicNumber, cancellationToken);
 }

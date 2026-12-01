@@ -1,6 +1,6 @@
 import { jsonBody, requestServerJson, type ServerSession } from '@/features/servers/providers/ServerRequestProvider';
 import type { OfferedIssue, TaskComment } from '../models/TaskQueue';
-import type { TaskSource, TaskSourceEpic, TaskSourcePull, TaskSourceRepository } from '../models/TaskSource';
+import type { TaskSource, TaskSourceEpic, TaskSourcePull, TaskSourceRepository, TaskSourceTicket } from '../models/TaskSource';
 
 /** The forge connections, without their tokens. */
 export async function readTaskSource(
@@ -124,6 +124,25 @@ export async function readRepositoryEpics(
   return (await requestServerJson<TaskSourceEpic[]>(
     server,
     `/api/task-source/epics?${query}`,
+    undefined,
+    undefined,
+    request,
+  )) ?? [];
+}
+
+/** The issues hanging off one epic of a named repository, open and closed. */
+export async function readEpicTickets(
+  server: ServerSession,
+  moduleId: string,
+  owner: string,
+  repository: string,
+  epicNumber: number,
+  request: typeof fetch = fetch,
+): Promise<TaskSourceTicket[]> {
+  const query = new URLSearchParams({ moduleId, owner, repository });
+  return (await requestServerJson<TaskSourceTicket[]>(
+    server,
+    `/api/task-source/epics/${epicNumber}/tickets?${query}`,
     undefined,
     undefined,
     request,

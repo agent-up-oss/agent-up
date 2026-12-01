@@ -867,6 +867,14 @@ test('the Demo task source lists the example epic', () => {
   assert.equal(epics[0].kind, 'milestone');
 });
 
+test('the Demo task source lists the tickets hanging off the example epic', () => {
+  const service = backend();
+  const tickets = json(service, 'GET', '/api/task-source/epics/1/tickets');
+  assert.deepEqual(tickets.map((ticket: { number: number }) => ticket.number), [57, 61, 12]);
+  assert.match(tickets[0].url, /\/issues\/57$/);
+  assert.deepEqual(json(service, 'GET', '/api/task-source/epics/9/tickets'), []);
+});
+
 test('the Demo task source labels its issues and pulls and serves each conversation by number', () => {
   const service = backend();
   const read = (query: string) => JSON.parse(service.handle({ method: 'GET', path: '/api/task-source/comments', query, body: null }).body!);

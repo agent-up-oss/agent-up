@@ -1361,6 +1361,9 @@ public sealed class FakeBackendService
             if (method == "GET" && rest.StartsWith("/pulls", StringComparison.Ordinal))
                 return Json(Pulls());
 
+            if (method == "GET" && rest.StartsWith("/epics/", StringComparison.Ordinal) && rest.Contains("/tickets", StringComparison.Ordinal))
+                return Json(EpicNumber(rest) == 1 && AnyForgeConnected ? DemoTickets() : new JsonArray());
+
             if (method == "GET" && rest.StartsWith("/epics", StringComparison.Ordinal))
                 return Json(Epics());
 
@@ -1500,6 +1503,38 @@ public sealed class FakeBackendService
             ["closedTickets"] = 1,
             ["kind"] = "milestone",
         });
+    }
+
+    /// <summary>
+    /// The three tickets on the Demo epic: two still open on the board, one already closed.
+    /// </summary>
+    private static JsonArray DemoTickets() =>
+    [
+        Ticket("I-57", 57, "Cart badge lags behind the cart", "open", "bob"),
+        Ticket("I-61", 61, "Order confirmation email omits tax", "open", null),
+        Ticket("I-12", 12, "Remember the cart after leave", "closed", null),
+    ];
+
+    private static JsonObject Ticket(string id, int number, string title, string state, string? assignee) => new()
+    {
+        ["id"] = id,
+        ["number"] = number,
+        ["title"] = title,
+        ["body"] = title + ".",
+        ["createdAt"] = "2026-03-01T08:00:00Z",
+        ["updatedAt"] = "2026-03-02T08:00:00Z",
+        ["url"] = $"https://github.com/example/repository/issues/{number}",
+        ["assigneeLogin"] = assignee,
+        ["author"] = "mia",
+        ["comments"] = number == 57 ? 3 : 0,
+        ["state"] = state,
+    };
+
+    private static int EpicNumber(string rest)
+    {
+        var path = rest.Split('?', 2)[0];
+        var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 && int.TryParse(parts[1], out var number) ? number : 0;
     }
 
     private readonly Dictionary<string, (string Module, string Endpoint, string Token)> _tokens = new(StringComparer.Ordinal)

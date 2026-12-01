@@ -7,6 +7,12 @@ using AgentUp.Desktop.Features.Authentication.Services;
 using AgentUp.Desktop.Features.Authentication.ViewModels;
 using AgentUp.Desktop.Features.FakeServer.Models;
 using AgentUp.Desktop.Features.FakeServer.Providers;
+using AgentUp.Desktop.Features.Agents.Controllers;
+using AgentUp.Desktop.Features.Agents.Providers;
+using AgentUp.Desktop.Features.Agents.Services;
+using AgentUp.Desktop.Features.Git.Controllers;
+using AgentUp.Desktop.Features.Git.Providers;
+using AgentUp.Desktop.Features.Git.Services;
 using AgentUp.Desktop.Features.Interface.Controllers;
 using AgentUp.Desktop.Features.Interface.Providers;
 using AgentUp.Desktop.Features.Interface.Services;
@@ -511,6 +517,49 @@ public sealed class AgentWorkspacePaneTests
     }
 
     [AvaloniaTest]
+    public async Task Tasks_opensAnEpicAndListsItsTicketsAndManager()
+    {
+        var window = await LaunchDemoCommandCenterAsync();
+        var center = ((MainViewModel)window.DataContext!).CommandCenter!;
+        var source = center.TaskSource!;
+        await WaitAsync(() => source.IsConnected("bob", "github"));
+        center.ShowNav(1);
+        await HeadlessExtensions.FlushAsync();
+        await WaitAsync(() => ButtonTexts(window).Any(text => text.Contains("example/repository")));
+        await window.ClickControlAsync(ButtonContaining(window, "example/repository"));
+        await WaitAsync(() => ButtonTexts(window).Contains("Back"));
+        var page = window.FindControl<CommandCenterView>("CommandCenterPage")!;
+        await page.RefreshTasksAsync(center);
+        await window.ClickControlAsync(VisibleButtonNamed(window, "Epics"));
+        await WaitAsync(() => ButtonTexts(window).Any(text => text.Contains("Checkout that never forgets")));
+        await window.ClickControlAsync(ButtonContaining(window, "Checkout that never forgets"));
+        await WaitAsync(() =>
+        {
+            var host = page.FindControl<Border>("TaskSheetHost");
+            return host is { IsVisible: true }
+                && SheetWords(window).Contains("Tickets · 2 open / 1 closed");
+        });
+        await WaitAsync(() => SheetWords(window).Contains("Mia"));
+
+        var sheet = window.GetVisualDescendants().OfType<TaskSheetView>().Single();
+        var words = SheetWords(window);
+        await window.ClickControlAsync(sheet.GetVisualDescendants().OfType<Button>()
+            .First(button => AutomationProperties.GetAutomationId(button) == DesktopAutomationIds.TaskSheetTicket("I-57")));
+        await WaitAsync(() => sheet.GetVisualDescendants().OfType<Button>().Any(button =>
+            AutomationProperties.GetAutomationId(button) == DesktopAutomationIds.TaskSheetEpic));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(words, Does.Contain("Tickets · 2 open / 1 closed"));
+            Assert.That(words, Does.Contain("#57 · Cart badge lags behind the cart"));
+            Assert.That(words, Does.Contain("Mia"));
+            Assert.That(sheet.GetVisualDescendants().OfType<Button>().Any(button =>
+                AutomationProperties.GetAutomationId(button) == DesktopAutomationIds.TaskSheetEpic), Is.True);
+        });
+        window.Close();
+    }
+
+    [AvaloniaTest]
     public async Task Settings_switchesToForgejoAndStoresThatToken()
     {
         var window = await LaunchDemoCommandCenterAsync();
@@ -598,6 +647,9 @@ public sealed class AgentWorkspacePaneTests
         await login.ConnectCommand.Execute().FirstAsync();
         var commandCenter = new CommandCenterViewModel(
             new InterfaceController(new MemoryInterfacePreferenceStore()),
+            new BridgeViewModel(new TeamStandingController(new TeamStandingService(
+                new AgentsController(new AgentChatService(new AgentApiClient(http))),
+                new GitController(new GitChangeListService(new GitApiClient(http)))))),
             tasks: new TaskQueueViewModel(new TaskQueueController(new TaskQueueService(new TaskQueueApiClient(http)))),
             taskSource: new TaskSourceViewModel(new TaskSourceController(new TaskSourceService(new TaskSourceApiClient(http)))));
         var viewModel = MainViewModelFactory.Create(http, login, commandCenter: commandCenter);
@@ -692,6 +744,11 @@ public sealed class AgentWorkspacePaneTests
 
     private static IReadOnlyList<string> ButtonTexts(Window window)
         => window.GetVisualDescendants().OfType<Button>().Select(ButtonText).ToArray();
+
+    private static IReadOnlyList<string> SheetWords(Window window)
+        => window.GetVisualDescendants().OfType<TaskSheetView>().FirstOrDefault()
+            ?.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text ?? "").ToArray()
+            ?? [];
 
     private static TextBox UrlBox(Window window)
         => window.GetVisualDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "https://git.example.com");

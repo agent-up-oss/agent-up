@@ -37,18 +37,7 @@ public sealed class TaskSourceHttpController(TaskSourceController source) : Cont
         CancellationToken cancellationToken)
     {
         var issues = await source.ListIssuesAsync(moduleId, owner, repository, cancellationToken);
-        return Ok(issues.Select(issue => new ForgeIssueDto(
-            issue.Id,
-            issue.Number,
-            issue.Title,
-            issue.Body,
-            issue.CreatedAt,
-            issue.UpdatedAt,
-            issue.Url,
-            issue.AssigneeLogin,
-            issue.Labels?.Select(label => new ForgeLabelDto(label.Name, label.Color)).ToArray() ?? [],
-            issue.Author,
-            issue.Comments)));
+        return Ok(issues.Select(Issue));
     }
 
     [HttpGet("pulls")]
@@ -84,4 +73,30 @@ public sealed class TaskSourceHttpController(TaskSourceController source) : Cont
         string repository,
         CancellationToken cancellationToken)
         => Ok(await source.ListEpicsAsync(moduleId, owner, repository, cancellationToken));
+
+    /// <summary>The issues hanging off one epic of a named repository, open and closed.</summary>
+    [HttpGet("epics/{epicNumber}/tickets")]
+    public async Task<ActionResult<IReadOnlyList<ForgeIssueDto>>> Tickets(
+        int epicNumber,
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+    {
+        var tickets = await source.ListEpicTicketsAsync(moduleId, owner, repository, epicNumber, cancellationToken);
+        return Ok(tickets.Select(Issue));
+    }
+
+    private static ForgeIssueDto Issue(ForgeIssue issue) => new(
+        issue.Id,
+        issue.Number,
+        issue.Title,
+        issue.Body,
+        issue.CreatedAt,
+        issue.UpdatedAt,
+        issue.Url,
+        issue.AssigneeLogin,
+        issue.Labels?.Select(label => new ForgeLabelDto(label.Name, label.Color)).ToArray() ?? [],
+        issue.Author,
+        issue.Comments);
 }

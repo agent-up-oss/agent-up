@@ -447,6 +447,37 @@ export class FakeBackendService {
   private static readonly demoOwner = 'example';
   private static readonly demoRepository = 'repository';
 
+  /** The three tickets on the Demo epic: two still open on the board, one already closed. */
+  private static demoTickets() {
+    return [
+      FakeBackendService.ticket('I-57', 57, 'Cart badge lags behind the cart', 'open', 'bob'),
+      FakeBackendService.ticket('I-61', 61, 'Order confirmation email omits tax', 'open', null),
+      FakeBackendService.ticket('I-12', 12, 'Remember the cart after leave', 'closed', null),
+    ];
+  }
+
+  private static ticket(
+    id: string,
+    number: number,
+    title: string,
+    state: 'open' | 'closed',
+    assigneeLogin: string | null,
+  ) {
+    return {
+      id,
+      number,
+      title,
+      body: `${title}.`,
+      createdAt: '2026-03-01T08:00:00Z',
+      updatedAt: '2026-03-02T08:00:00Z',
+      url: `https://github.com/example/repository/issues/${number}`,
+      assigneeLogin,
+      author: 'mia',
+      comments: number === 57 ? 3 : 0,
+      state,
+    };
+  }
+
   /**
    * The picked queue, shared by every workspace. The Demo answers the shape the Server serves, so
    * the Tasks tab arranges it here exactly as it would against a real Server.
@@ -557,6 +588,11 @@ export class FakeBackendService {
         comments: this.state.issueComments?.['42']?.length ?? 0,
         reviews: [{ kind: 'devReviewer', standing: 'reviewing', login: 'hector', verdict: null }],
       }] : []);
+    }
+
+    const ticketsPath = rest.match(/^\/epics\/(\d+)\/tickets/);
+    if (method === 'GET' && ticketsPath) {
+      return json(Number(ticketsPath[1]) === 1 && this.anyForgeConnected ? FakeBackendService.demoTickets() : []);
     }
 
     if (method === 'GET' && rest.startsWith('/epics')) {

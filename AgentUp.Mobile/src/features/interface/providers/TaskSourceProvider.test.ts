@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readRepositoryEpics, readTaskComments, saveTaskSourceToken } from './TaskSourceProvider';
+import { readEpicTickets, readRepositoryEpics, readTaskComments, saveTaskSourceToken } from './TaskSourceProvider';
 
 type Recorded = { url: string; init: RequestInit };
 
@@ -71,4 +71,19 @@ test('readRepositoryEpics asks for the named repository', async () => {
 
   assert.equal(recorded[0].url, 'http://localhost:5000/api/task-source/epics?moduleId=github&owner=shop&repository=store');
   assert.equal(epics[0].title, 'Checkout');
+});
+
+test('readEpicTickets asks for the tickets hanging off that epic', async () => {
+  const recorded: Recorded[] = [];
+  const tickets = await readEpicTickets(
+    { url: 'http://localhost:5000' },
+    'github',
+    'shop',
+    'store',
+    1,
+    fakeFetch(200, JSON.stringify([{ id: 'I-57', number: 57, title: 'Cart badge', url: 'u', state: 'open' }]), recorded),
+  );
+
+  assert.equal(recorded[0].url, 'http://localhost:5000/api/task-source/epics/1/tickets?moduleId=github&owner=shop&repository=store');
+  assert.equal(tickets[0].number, 57);
 });
