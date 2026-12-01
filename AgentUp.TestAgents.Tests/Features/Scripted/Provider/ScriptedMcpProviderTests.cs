@@ -53,7 +53,8 @@ public sealed class ScriptedMcpProviderTests
     public async Task CallAsync_initializesOnceSendsTheSessionHeadersAndReadsAnSseReply()
     {
         var handler = new McpHandler();
-        var client = new HttpScriptedMcpClient(new HttpClient(handler));
+        using var http = new HttpClient(handler);
+        var client = new HttpScriptedMcpClient(http);
 
         var first = await client.CallAsync(Server, "list_workspaces", new JsonObject(), CancellationToken.None);
         var second = await client.CallAsync(Server, "get_workspace_status", new JsonObject(), CancellationToken.None);
@@ -71,7 +72,8 @@ public sealed class ScriptedMcpProviderTests
     [Test]
     public async Task CallAsync_reportsARefusedRequestAsAFailedCall()
     {
-        var client = new HttpScriptedMcpClient(new HttpClient(new McpHandler(HttpStatusCode.NotFound)));
+        using var http = new HttpClient(new McpHandler(HttpStatusCode.NotFound));
+        var client = new HttpScriptedMcpClient(http);
 
         var result = await client.CallAsync(Server, "start_workspace", new JsonObject(), CancellationToken.None);
 
@@ -85,7 +87,8 @@ public sealed class ScriptedMcpProviderTests
     [Test]
     public async Task CallAsync_reportsATimedOutRequestAsAFailedCall()
     {
-        var client = new HttpScriptedMcpClient(new HttpClient(new HangHandler()) { Timeout = TimeSpan.FromMilliseconds(50) });
+        using var http = new HttpClient(new HangHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        var client = new HttpScriptedMcpClient(http);
 
         var result = await client.CallAsync(Server, "start_workspace", new JsonObject(), CancellationToken.None);
 
@@ -101,7 +104,8 @@ public sealed class ScriptedMcpProviderTests
     {
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        var client = new HttpScriptedMcpClient(new HttpClient(new HangHandler()) { Timeout = TimeSpan.FromSeconds(30) });
+        using var http = new HttpClient(new HangHandler()) { Timeout = TimeSpan.FromSeconds(30) };
+        var client = new HttpScriptedMcpClient(http);
 
         Assert.That(
             async () => await client.CallAsync(Server, "start_workspace", new JsonObject(), cancelled.Token),
