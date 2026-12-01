@@ -411,6 +411,42 @@ public sealed class AgentSchedulingServiceTests
     }
 
     [Test]
+    public async Task GetAsync_sendsTheKindDefaultRoleWhenNoneIsStored()
+    {
+        var settings = new InMemoryAgentWorkspaceSettingsRepository();
+        settings.Save(settings.Get(_workspace.Id) with { Member = TeamMemberKind.EpicManager });
+        var service = new AgentSchedulingService(
+            new WorkspaceQueryController(_registry),
+            new FakeAgentProcessFactory(_process),
+            _commands,
+            _login,
+            new FakeProcessEnvironmentProvider(),
+            _credentials,
+            new AgentSubscriptionAuth(),
+            _payloads,
+            _events,
+            NullLogger<AgentSchedulingService>.Instance,
+            null,
+            _sessions,
+            settings);
+        try
+        {
+            var session = await service.GetAsync(_workspace.Id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(session!.Role, Is.Not.Null);
+                Assert.That(session.Role!.Trigger, Is.EqualTo(RoleTriggerKind.EpicTicketMerged));
+                Assert.That(session.Role.Termination, Is.EqualTo(RoleTerminationKind.EpicAssessed));
+            });
+        }
+        finally
+        {
+            await service.DisposeAsync();
+        }
+    }
+
+    [Test]
     public async Task ScheduleAsync_reportsWhenTheExecutableIsMissing()
     {
         var service = new AgentSchedulingService(

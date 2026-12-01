@@ -89,9 +89,7 @@ public sealed class TaskSheetView : UserControl
         var button = QuietButton(
             DesktopAutomationIds.TaskSheetEpic,
             $"Open epic #{epic.Number}",
-            Row(
-                Text("Epic", ["au-field-label"]),
-                Text($"#{epic.Number} · {epic.Title}", ["au-title"])));
+            Column($"#{epic.Number} · {epic.Title}", "Epic"));
         button.Click += (_, _) => OpenTask?.Invoke(epic.Id);
         return button;
     }
@@ -100,7 +98,7 @@ public sealed class TaskSheetView : UserControl
     {
         var block = new StackPanel { Spacing = 8 };
         block.Children.Add(Text(
-            managers.Count == 1 ? "Epic manager" : $"Epic managers · {managers.Count}",
+            managers.Count <= 1 ? "Epic manager" : $"Epic managers · {managers.Count}",
             ["au-field-label"]));
         if (managers.Count == 0)
         {
@@ -242,7 +240,7 @@ public sealed class TaskSheetView : UserControl
             Spacing = 2,
             Children =
             {
-                Text(title, ["au-title"]),
+                Text(title, ["au-heading"]),
                 Text(meta, ["au-muted"]),
             },
         };

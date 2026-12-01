@@ -123,17 +123,20 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             loop?.PermissionRuleIds ?? []);
     }
 
-    private static AgentRoleRequest? RoleDto(AgentWorkspaceSettings? current) =>
-        current?.Role is null
-            ? null
-            : new AgentRoleRequest
-            {
-                Prompt = current.Role.Prompt,
-                Tools = current.Role.Tools,
-                Trigger = current.Role.Trigger,
-                Termination = current.Role.Termination,
-                Review = current.Role.Review
-            };
+    private static AgentRoleRequest? RoleDto(AgentWorkspaceSettings? current)
+    {
+        if (current is null)
+            return null;
+        var role = TeamRoles.For(current.Member, current.Role);
+        return new AgentRoleRequest
+        {
+            Prompt = role.Prompt,
+            Tools = role.Tools,
+            Trigger = role.Trigger,
+            Termination = role.Termination,
+            Review = role.Review
+        };
+    }
 
     public async Task<AgentScheduleResult> ScheduleAsync(string workspaceId, string agent, CancellationToken cancellationToken)
     {
