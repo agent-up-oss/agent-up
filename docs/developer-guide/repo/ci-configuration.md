@@ -162,10 +162,11 @@ Server does **not** use a GitHub secret: it reads `SENTRY_DSN` from that
 generated Secret.
 
 Packaged Desktop and Mobile store/web builds send to sentry.io org
-`agent-up-oss`. Mobile production web builds read `SENTRY_DSN_MOBILE_WEB`
-from Cloudflare Pages (`SENTRY_DSN_MOBILE` remains a fallback). Native store
-builds read GitHub `SENTRY_DSN_MOBILE_IOS` or `SENTRY_DSN_MOBILE_ANDROID`.
-A set DSN is always on.
+`agent-up-oss`. Mobile production web builds read Cloudflare Pages
+`SENTRY_DSN_MOBILE_WEB` (`SENTRY_DSN_MOBILE` remains a fallback). If
+`EXPO_PUBLIC_SENTRY_DSN` is already set in that environment, it wins.
+Native store builds read GitHub `SENTRY_DSN_MOBILE_IOS` or
+`SENTRY_DSN_MOBILE_ANDROID`. A set DSN is always on.
 
 CI passes `SENTRY_DSN_DESKTOP` and `SENTRY_DSN_CLI` into .NET publish, and
 `SENTRY_DSN_SERVER` into native packaging. Unset secrets leave those

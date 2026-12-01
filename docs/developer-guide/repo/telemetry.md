@@ -23,7 +23,7 @@ a no-op.
 | `agent-up-desktop` | Packaged Desktop |
 | `agent-up-mobile-ios` | Mobile iOS store archive (CI) |
 | `agent-up-mobile-android` | Mobile Android store bundle (CI) |
-| `agent-up-mobile-web` | Mobile Cloudflare Pages web export |
+| `agent-up-mobile-web` | Mobile Cloudflare Pages web export, only when that project's DSN is configured |
 
 Server and CLI stay on the GitOps self-hosted Sentry. Those four projects
 (`agent-up-server`, `agent-up-desktop`, `agent-up-cli`, `agent-up-mobile`)
@@ -51,13 +51,13 @@ Do not mint Sentry auth tokens at runtime.
 | Helm Server | Generated Secret `agent-up-sentry-dsn` key `SENTRY_DSN` (`optional: true`) via `server.existingSentrySecret` |
 | Packaged Server | GitHub `SENTRY_DSN_SERVER` copied to service env at package time |
 | Desktop / CLI | GitHub `SENTRY_DSN_DESKTOP` / `SENTRY_DSN_CLI` compiled with `/p:SentryDsn=...`; runtime `SENTRY_DSN` wins. Desktop is always on when that DSN is present. CLI is not on sentry.io. |
-| Mobile web | Cloudflare Pages `SENTRY_DSN_MOBILE_WEB` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export (`SENTRY_DSN_MOBILE` remains a fallback) |
+| Mobile web | Cloudflare Pages `SENTRY_DSN_MOBILE_WEB` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export. `EXPO_PUBLIC_SENTRY_DSN` already in the environment wins, then `SENTRY_DSN_MOBILE_WEB`, then legacy `SENTRY_DSN_MOBILE`. A leftover self-hosted `SENTRY_DSN_MOBILE` still sends there, not to sentry.io. |
 | Mobile iOS | GitHub `SENTRY_DSN_MOBILE_IOS` exported as `EXPO_PUBLIC_SENTRY_DSN` on the iOS store job so Metro inlines it while Fastlane bundles the Release binary |
 | Mobile Android | GitHub `SENTRY_DSN_MOBILE_ANDROID` exported as `EXPO_PUBLIC_SENTRY_DSN` on the Android store job |
 
 The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op. The web export only inlines `process.env.EXPO_PUBLIC_SENTRY_DSN` when that name is a static member access; a dynamic `env[name]` lookup leaves the Cloudflare bundle with no DSN.
 
-Local `.env` may set `SENTRY_DSN` or `EXPO_PUBLIC_SENTRY_DSN`. A set DSN always reports crashes.
+Local Desktop `.env` may set `SENTRY_DSN`. Local Mobile may set `EXPO_PUBLIC_SENTRY_DSN`. A set DSN always reports crashes for that product.
 
 CI secret names are listed in [CI Configuration](./ci-configuration.md).
 Cluster project creation lives in the GitOps `sentry-configurator` app.
