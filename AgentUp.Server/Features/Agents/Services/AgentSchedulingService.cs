@@ -176,9 +176,10 @@ public sealed class AgentSchedulingService : IAsyncDisposable
     }
 
     /// <summary>
-    /// Resumes the ACP session for a ticket, proposal, or epic when one was saved, otherwise
-    /// opens a new session and records it under that lifecycle key. The loop uses this so a
-    /// later activation of the same work continues the conversation instead of starting blank.
+    /// Resumes the ACP session for a ticket, proposal, or epic when one was saved. The first
+    /// activation keeps the live session the loop just opened and records it under that key;
+    /// switching to different work opens a new session. The loop uses this so a later
+    /// activation of the same work continues the conversation instead of starting blank.
     /// </summary>
     public async Task<AgentActionResult> EnsureLifecycleSessionAsync(
         string workspaceId,
@@ -234,6 +235,19 @@ public sealed class AgentSchedulingService : IAsyncDisposable
                 {
                     logger.LogInformation(exception, "Could not load ACP session {SessionId}; opening a new one.", saved.SessionId);
                 }
+            }
+
+            var live = sessions is not null && !string.IsNullOrWhiteSpace(state.AcpSessionId)
+                ? sessions.Find(workspaceId, state.AcpSessionId)
+                : null;
+            if (!string.IsNullOrWhiteSpace(state.AcpSessionId)
+                && (live is null
+                    || string.IsNullOrWhiteSpace(live.LifecycleKey)
+                    || string.Equals(live.LifecycleKey, lifecycleKey, StringComparison.Ordinal)))
+            {
+                SaveSession(workspaceId, state, workspaces.GetById(workspaceId)?.Branch ?? string.Empty, description, lifecycleKey);
+                events.Publish(workspaceId, "state", (await GetAsync(workspaceId, cancellationToken))!);
+                return AgentActionResult.Success();
             }
 
             try
