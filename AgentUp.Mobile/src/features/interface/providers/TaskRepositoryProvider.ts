@@ -1,11 +1,11 @@
 import { repositoryLabel, type OfferedIssue, type QueuedTask, type TaskComment, type TaskLabel, type TaskStage } from '../models/TaskQueue';
-import type { TaskSourcePull } from '../models/TaskSource';
+import type { TaskSourceEpic, TaskSourcePull } from '../models/TaskSource';
 
 /** What one repository holds for the phone's Tasks page, once its issues and pull requests are read. */
-export type RepositoryWork = { issues: OfferedIssue[]; pulls: TaskSourcePull[] };
+export type RepositoryWork = { issues: OfferedIssue[]; pulls: TaskSourcePull[]; epics?: TaskSourceEpic[] };
 
 /** The counts a repository card shows, as the card prints them. */
-export type RepositoryCounts = { issues: string; dev: string; pm: string };
+export type RepositoryCounts = { issues: string; dev: string; pm: string; epics: string };
 
 /** A count the Server has not answered yet. */
 export const UNKNOWN_COUNT = '–';
@@ -24,7 +24,7 @@ export function repositoryCounts(input: {
 }): RepositoryCounts {
   const active = input.working.filter(task => repositoryLabel(task) === input.repository);
   const queued = input.queue.filter(task => repositoryLabel(task) === input.repository);
-  if (!input.work) return { issues: `${active.length}/${queued.length}/${UNKNOWN_COUNT}`, dev: UNKNOWN_COUNT, pm: UNKNOWN_COUNT };
+  if (!input.work) return { issues: `${active.length}/${queued.length}/${UNKNOWN_COUNT}`, dev: UNKNOWN_COUNT, pm: UNKNOWN_COUNT, epics: UNKNOWN_COUNT };
   // An issue someone already picked stays open on the host; it counts as active or queued, not open.
   const picked = new Set([...active, ...queued].map(task => task.number));
   const open = input.work.issues.filter(issue => !picked.has(issue.number)).length;
@@ -34,7 +34,7 @@ export function repositoryCounts(input: {
     const required = standings.filter(standing => standing === 'reviewing' || standing === 'waiting').length;
     return `${reviewing}/${required}`;
   };
-  return { issues: `${active.length}/${queued.length}/${open}`, dev: review('devReviewer'), pm: review('pmReviewer') };
+  return { issues: `${active.length}/${queued.length}/${open}`, dev: review('devReviewer'), pm: review('pmReviewer'), epics: String(input.work.epics?.length ?? 0) };
 }
 
 /** One task opened to read: what it is, where it stands, and its description as markdown. */
@@ -98,6 +98,19 @@ export function taskDetail(rowId: string, input: {
       markdown: descriptionOf(issue.body),
       url: issue.url || null,
       ...conversation(issue.number, issue),
+    };
+  }
+  const epic = (input.work?.epics ?? []).find(item => item.id === rowId);
+  if (epic) {
+    return {
+      title: `#${epic.number} · ${epic.title}`,
+      meta: `Epic · ${epic.closedTickets} closed / ${epic.openTickets} open`,
+      markdown: descriptionOf(epic.body),
+      url: epic.url || null,
+      number: epic.number,
+      labels: [],
+      author: null,
+      commentCount: 0,
     };
   }
   const separator = rowId.lastIndexOf(':');

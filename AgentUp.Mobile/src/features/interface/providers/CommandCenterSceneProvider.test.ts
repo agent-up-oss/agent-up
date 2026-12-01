@@ -212,9 +212,9 @@ test('auth tabs are one per team member and the open repository names who can se
   assert.equal(scene.items.repos[0].items, undefined);
 });
 
-// The Tasks board has three queues; the open one is the scene's state, and each review queue is
+// The Tasks board has four queues; the open one is the scene's state, and each review queue is
 // that kind's own: a held task in review is in the dev queue under its reviewer.
-test('the board opens one of its three queues and sorts proposals into each kind of review', () => {
+test('the board opens one of its four queues and sorts proposals into each kind of review', () => {
   const inReview = {
     id: 'w1', owner: 'shop', repository: 'store', number: 44, title: 'Task 44', url: 'u', targetWorkspaceId: null, heldByWorkspaceId: 'bob',
     stage: 'inReview' as const, proposal: { number: '7', url: 'p', branch: 'agent-up/issue-44', baseBranch: 'main', revision: 1 },
@@ -234,6 +234,22 @@ test('the board opens one of its three queues and sorts proposals into each kind
   assert.deepEqual(scene.items.pmReview.map(item => [item.action, item.text?.agent]), [['waiting', 'Waiting for a reviewer · revision 1']]);
   assert.equal(scene.state.repoList, '1');
   assert.equal(tasksTabFor('nav-tasks'), null);
+  assert.equal(tasksTabFor('tasks-epics'), 'epics');
+});
+
+test('the board opens the epics tab with one row per open epic', () => {
+  const scene = commandCenterScene({
+    surface: 'mobile', nav: 1, section: 'overview', agentOpen: false, serverLabel: 'Demo', openWorkspaceId: null,
+    team: [], queue: [], working: [], offered: [], names: new Map(), flows: [],
+    tasksTab: tasksTabFor('tasks-epics') ?? 'issues',
+    repository: 'example/repository',
+    epics: [{ id: 'M-1', number: 1, title: 'Checkout that never forgets', openTickets: 2, closedTickets: 1 }],
+    validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
+  });
+
+  assert.equal(scene.state.tasksTab, 'epics');
+  assert.equal(scene.state.epicsTab, '1');
+  assert.deepEqual(scene.items.epics.map(item => [item.action, item.text?.title, item.text?.agent]), [['epic', '#1 · Checkout that never forgets', '1 closed / 2 open']]);
 });
 
 test('an open repository shows its pull requests instead of the queue', () => {
@@ -394,7 +410,7 @@ test('an open repository is its own scene, named with its host, and each card ca
     surface: 'mobile' as const, nav: 1 as const, section: 'overview' as const, agentOpen: false, serverLabel: 'Demo', openWorkspaceId: null,
     team: [], queue: [], working: [], offered: [], names: new Map<string, string>(), flows: [],
     repositories: [{ id: 'github/shop/store', name: 'shop/store', host: 'GitHub' }, { id: 'forgejo/shop/store', name: 'shop/store', host: 'Forgejo' }],
-    repoCounts: { 'github/shop/store': { issues: '1/3/9', dev: '2/7', pm: '0/4' } },
+    repoCounts: { 'github/shop/store': { issues: '1/3/9', dev: '2/7', pm: '0/4', epics: '2' } },
     validationsOpen: false, validationRunning: false, validationPassed: false, validationSummary: '',
   };
   const list = commandCenterScene({ ...base, repository: null });
@@ -402,7 +418,7 @@ test('an open repository is its own scene, named with its host, and each card ca
   const forgejo = commandCenterScene({ ...base, repository: 'shop/store', repositoryId: 'forgejo/shop/store' });
 
   assert.equal(list.scene, 'mobile-tasks');
-  assert.deepEqual(list.items.repos[0].text, { name: 'shop/store', host: 'GitHub', issues: '1/3/9', dev: '2/7', pm: '0/4' });
+  assert.deepEqual(list.items.repos[0].text, { name: 'shop/store', host: 'GitHub', issues: '1/3/9', dev: '2/7', pm: '0/4', epics: '2' });
   assert.equal(open.scene, 'mobile-repo');
   assert.equal(open.text.repoHost, 'GitHub');
   // The same owner/name on two hosts opens the one that was tapped.

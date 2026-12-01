@@ -5,12 +5,12 @@ title: Team members
 # Team members
 
 <DocWhat>
-One Server hosts many workspaces, and each workspace is one team member with its own checkout and its own orchestration. The member kind fixes what that workspace's agent may read, write, drive, and raise. This page is the contract for that matrix and for the in-process agent PM reviewers run on.
+One Server hosts many workspaces, and each workspace is one team member with its own checkout and its own orchestration. The member kind fixes what that workspace's agent may read, write, drive, and raise. This page is the contract for that matrix and for the in-process agent PM reviewers and epic managers run on.
 </DocWhat>
 
 <DocFacts>
 <DocFact label="Read">{'GET /api/workspaces/{id}/agent/member'}</DocFact>
-<DocFact label="Change">{'PUT /api/workspaces/{id}/agent/member'} with `{ "kind": "Author" | "DevReviewer" | "PmReviewer", "systemPrompt"?, "customizationPrompt"? }`</DocFact>
+<DocFact label="Change">{'PUT /api/workspaces/{id}/agent/member'} with `{ "kind": "Author" | "DevReviewer" | "PmReviewer" | "EpicManager", "systemPrompt"?, "customizationPrompt"? }`</DocFact>
 <DocFact label="Default">`Author`</DocFact>
 <DocFact label="Definition">`TeamMemberGrants` in the Server Agents slice</DocFact>
 </DocFacts>
@@ -22,10 +22,11 @@ One Server hosts many workspaces, and each workspace is one team member with its
 | `Author` | yes | yes | yes | yes | no | ACP coding CLI |
 | `DevReviewer` | yes | no | yes | no | yes | ACP coding CLI |
 | `PmReviewer` | no | no | no, the Server starts it | yes | yes | in-process |
+| `EpicManager` | no | no | no, the Server starts it | yes | no | in-process |
 
-Authors and dev reviewers work on code, so they run an ACP coding CLI against their checkout: Claude, Codex, or Cursor today. PM reviewers have nothing to do with code and skip that layer.
+Authors and dev reviewers work on code, so they run an ACP coding CLI against their checkout: Claude, Codex, or Cursor today. PM reviewers and epic managers have nothing to do with code and skip that layer.
 
-Each kind also has a default unattended role: authors take picked issues and end with a proposal, reviewers take proposals awaiting their review and end with a verdict. The Server commits, pushes, and posts for them under the member's own forge account; see [Team pipeline](/developer-guide/agents/autonomy#team-pipeline). `GET` returns that kind's default `systemPrompt` until a Settings save stores a different one, plus `defaultSystemPrompt` so a client can tell they differ, and `customizationPrompt` when one is set. Changing `kind` without `systemPrompt` replaces a stored system prompt with the new kind's default and keeps customization. Command-center member Settings warn before that overwrite only when the draft system prompt is not the current default.
+Each kind also has a default unattended role: authors take picked issues and end with a proposal, reviewers take proposals awaiting their review and end with a verdict, and epic managers wake when a ticket in their epic merges and end with an assessment. The Server commits, pushes, and posts for them under the member's own forge account; see [Team pipeline](/developer-guide/agents/autonomy#team-pipeline). `GET` returns that kind's default `systemPrompt` until a Settings save stores a different one, plus `defaultSystemPrompt` so a client can tell they differ, and `customizationPrompt` when one is set. Changing `kind` without `systemPrompt` replaces a stored system prompt with the new kind's default and keeps customization. Command-center member Settings warn before that overwrite only when the draft system prompt is not the current default.
 
 A review raises threads another member must address, so only reviewers submit one, through `submit_review` on `/mcp/tasks`. Authors still post plain proposal comments, and address threads through `enqueue_review_fix_commit`.
 
@@ -75,6 +76,10 @@ Its tools come from the Server's own `/mcp/browser` and `/mcp/orchestration` ove
 Two host tools sit beside them; they are not MCP tools. **Submit review** goes through the forge review check and records `ReviewSubmitted` for the role termination. **Complete task** ends the loop task.
 
 Every tool call except Complete task is first sent as ACP `session/request_permission` with tool kind `fetch`, which `DeclaredPermissionPolicy` classifies as `Network`. A PM's autonomy policy is therefore one `Network` allow rule, and without a policy a person approves each call.
+
+## Epic manager loop
+
+An epic manager is an autonomous workspace with role trigger `EpicTicketMerged` and termination `EpicAssessed`. Its ACP session is keyed to the epic, not to one loop attempt, so a later merge in the same epic resumes that conversation. `create_ticket` opens a follow-up issue on the epic and does not terminate; only `submit_epic_assessment` or `ASSESSMENT: COMPLETE` / `ASSESSMENT: MORE_TICKETS` does. The Server starts the workspace on the default branch so the manager can try the product, the way a PM reviewer tries a revision.
 
 ## PM review loop
 

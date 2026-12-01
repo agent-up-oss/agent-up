@@ -86,7 +86,7 @@ public sealed record AutonomyPreconditionDto(string Id, bool Satisfied, string? 
 
 public sealed record ServerAutonomyDto(bool Enabled, IReadOnlyList<AutonomyPreconditionDto> Preconditions);
 
-/// <summary>The kind this workspace plays: Author, DevReviewer, or PmReviewer.</summary>
+/// <summary>The kind this workspace plays: Author, DevReviewer, PmReviewer, or EpicManager.</summary>
 public sealed record TeamMemberDto(
     string Kind,
     string SystemPrompt = "",

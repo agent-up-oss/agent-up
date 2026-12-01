@@ -173,6 +173,29 @@ public sealed class CommandCenterTaskSourceBoardTests
             Assert.That(reviewing, Is.EqualTo("hector"));
             Assert.That(board.DevPulls, Is.Empty);
             Assert.That(board.VisibleDevPulls, Is.Empty);
+            Assert.That(board.VisibleEpics, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task LoadOpenRepositoryAsync_listsTheOpenEpicsOnTheEpicsTab()
+    {
+        var api = new FakeTaskSourceApi
+        {
+            Epics = [new TaskSourceEpic("M-1", 1, "Checkout that never forgets", "u", 2, 1)],
+        };
+        var board = new CommandCenterTaskSourceBoard();
+        board.OpenRepository("github/example/repository", null);
+
+        await board.LoadOpenRepositoryAsync(null, Source(api));
+        board.ShowTasksTab("epics");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(board.TasksTab, Is.EqualTo("epics"));
+            Assert.That(board.VisibleEpics.Single().Title, Is.EqualTo("#1 · Checkout that never forgets"));
+            Assert.That(board.VisibleEpics.Single().Agent, Is.EqualTo("1 closed / 2 open"));
+            Assert.That(board.VisibleEpics.Single().Action, Is.EqualTo("epic"));
         });
     }
 
@@ -267,6 +290,8 @@ public sealed class CommandCenterTaskSourceBoardTests
 
         public IReadOnlyList<TaskSourcePull> Pulls { get; init; } = [];
 
+        public IReadOnlyList<TaskSourceEpic> Epics { get; init; } = [];
+
         public Exception? PullsFailure { get; set; }
 
         public TaskCompletionSource<IReadOnlyList<TaskSourcePull>>? PullsHang { get; set; }
@@ -304,6 +329,13 @@ public sealed class CommandCenterTaskSourceBoardTests
 
         public Task<IReadOnlyList<TaskSourceRepository>> ListRepositoriesAsync(CancellationToken cancellationToken)
             => Task.FromResult(Repositories);
+
+        public Task<IReadOnlyList<TaskSourceEpic>> ListEpicsAsync(
+            string moduleId,
+            string owner,
+            string repository,
+            CancellationToken cancellationToken)
+            => Task.FromResult(Epics);
 
         public async Task<IReadOnlyList<TaskSourcePull>> ListPullsAsync(
             string moduleId,

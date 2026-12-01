@@ -8,4 +8,5 @@ public sealed record PersistedAgentSession(
     string Agent,
     string Description,
     string Branch,
-    DateTimeOffset LastUsedAt);
+    DateTimeOffset LastUsedAt,
+    string? LifecycleKey = null);

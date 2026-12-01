@@ -166,7 +166,8 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
                 FirstAssigneeLogin(issue),
                 Labels(issue),
                 UserLogin(issue),
-                CommentCount(issue)))
+                CommentCount(issue),
+                MilestoneNumber(issue)))
             .ToArray();
     }
 
@@ -224,6 +225,15 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
 
     private static int CommentCount(JsonElement item)
         => item.TryGetProperty("comments", out var count) && count.ValueKind == JsonValueKind.Number ? count.GetInt32() : 0;
+
+    private static int? MilestoneNumber(JsonElement item)
+    {
+        if (!item.TryGetProperty("milestone", out var milestone) || milestone.ValueKind != JsonValueKind.Object)
+            return null;
+        return milestone.TryGetProperty("number", out var number) && number.ValueKind == JsonValueKind.Number
+            ? number.GetInt32()
+            : null;
+    }
 
     /// <summary>The one assignee the Tasks page draws. GitHub can name several; we take the first.</summary>
     private static string? FirstAssigneeLogin(JsonElement issue)
@@ -470,7 +480,9 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
             pull.TryGetProperty("body", out var body) ? body.GetString() : null,
             NestedOwner(pull, "head"),
             Labels(pull),
-            UserLogin(pull));
+            UserLogin(pull),
+            CommentCount(pull),
+            MilestoneNumber(pull));
         // GitHub's pull list carries no comment count; a client counts the conversation it reads.
     }
 
@@ -562,6 +574,115 @@ public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string
         if (!repo.TryGetProperty("owner", out var owner) || owner.ValueKind != JsonValueKind.Object)
             return null;
         return owner.TryGetProperty("login", out var login) ? login.GetString() : null;
+    }
+
+    public async Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var milestones = await client.GetFromJsonAsync<JsonElement>(
+            $"repos/{request.Owner}/{request.Repository}/milestones?state=open&per_page=100",
+            Json,
+            cancellationToken);
+        return Milestones(milestones);
+    }
+
+    public async Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        ForgeRequest request,
+        int epicNumber,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var issues = await client.GetFromJsonAsync<JsonElement>(
+            $"repos/{request.Owner}/{request.Repository}/issues?milestone={epicNumber}&state=all&per_page=100",
+            Json,
+            cancellationToken);
+        return Issues(issues);
+    }
+
+    public async Task<ForgeIssue?> CreateIssueAsync(
+        ForgeRequest request,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["title"] = command.Title,
+            ["body"] = command.Body
+        };
+        if (command.MilestoneNumber is { } milestone)
+            body["milestone"] = milestone;
+        using var response = await client.PostAsJsonAsync(
+            $"repos/{request.Owner}/{request.Repository}/issues",
+            body,
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
+        return Issues(JsonSerializer.SerializeToElement(new[] { created })).FirstOrDefault();
+    }
+
+    public async Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var listed = new List<ForgeMergedPullRequest>();
+        for (var page = 1; page <= 2; page++)
+        {
+            var pulls = await client.GetFromJsonAsync<JsonElement>(
+                $"repos/{request.Owner}/{request.Repository}/pulls?state=closed&sort=updated&direction=desc&per_page={PullPageSize}&page={page}",
+                Json,
+                cancellationToken);
+            if (pulls.ValueKind != JsonValueKind.Array || pulls.GetArrayLength() == 0)
+                break;
+            listed.AddRange(pulls.EnumerateArray().Select(MergedPull).OfType<ForgeMergedPullRequest>());
+            if (pulls.GetArrayLength() < PullPageSize)
+                break;
+        }
+
+        return listed;
+    }
+
+    private static IReadOnlyList<ForgeEpic> Milestones(JsonElement milestones)
+    {
+        if (milestones.ValueKind != JsonValueKind.Array)
+            return [];
+        return milestones.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.Object)
+            .Select(ReadMilestone)
+            .ToArray();
+    }
+
+    private static ForgeEpic ReadMilestone(JsonElement item) =>
+        new(
+            "milestone:" + (item.TryGetProperty("id", out var id) ? id.GetRawText() : item.GetProperty("number").GetRawText()),
+            item.GetProperty("number").GetInt32(),
+            item.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
+            item.TryGetProperty("description", out var description) ? description.GetString() ?? "" : "",
+            item.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : "",
+            item.TryGetProperty("state", out var state) ? state.GetString() ?? "open" : "open",
+            item.TryGetProperty("open_issues", out var open) && open.ValueKind == JsonValueKind.Number ? open.GetInt32() : 0,
+            item.TryGetProperty("closed_issues", out var closed) && closed.ValueKind == JsonValueKind.Number ? closed.GetInt32() : 0,
+            item.TryGetProperty("due_on", out var due) && due.ValueKind == JsonValueKind.String ? due.GetDateTimeOffset() : null);
+
+    private static ForgeMergedPullRequest? MergedPull(JsonElement pull)
+    {
+        if (!pull.TryGetProperty("merged_at", out var merged) || merged.ValueKind != JsonValueKind.String)
+            return null;
+        if (!merged.TryGetDateTimeOffset(out var mergedAt))
+            return null;
+        return new ForgeMergedPullRequest(
+            pull.GetProperty("id").GetRawText(),
+            pull.GetProperty("number").GetInt32(),
+            pull.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
+            pull.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : "",
+            Nested(pull, "head", "ref") ?? "",
+            Nested(pull, "base", "ref") ?? "",
+            mergedAt,
+            pull.TryGetProperty("body", out var body) ? body.GetString() : null,
+            MilestoneNumber(pull));
     }
 
     private HttpClient CreateClient(string token, string? endpointUrl = null)

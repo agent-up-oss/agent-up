@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readTaskComments, saveTaskSourceToken } from './TaskSourceProvider';
+import { readRepositoryEpics, readTaskComments, saveTaskSourceToken } from './TaskSourceProvider';
 
 type Recorded = { url: string; init: RequestInit };
 
@@ -57,4 +57,18 @@ test('readTaskComments asks for one number of the named repository and reads the
 
   assert.equal(recorded[0].url, 'http://localhost:5000/api/task-source/comments?moduleId=github&owner=shop&repository=store&number=57');
   assert.deepEqual(comments.map(comment => comment.author), ['mia']);
+});
+
+test('readRepositoryEpics asks for the named repository', async () => {
+  const recorded: Recorded[] = [];
+  const epics = await readRepositoryEpics(
+    { url: 'http://localhost:5000' },
+    'github',
+    'shop',
+    'store',
+    fakeFetch(200, JSON.stringify([{ id: 'M-1', number: 1, title: 'Checkout', url: 'u', openTickets: 2, closedTickets: 1, kind: 'milestone' }]), recorded),
+  );
+
+  assert.equal(recorded[0].url, 'http://localhost:5000/api/task-source/epics?moduleId=github&owner=shop&repository=store');
+  assert.equal(epics[0].title, 'Checkout');
 });

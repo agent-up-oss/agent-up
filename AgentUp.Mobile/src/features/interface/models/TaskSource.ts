@@ -39,6 +39,18 @@ export type TaskSourceReview = {
   verdict?: string | null;
 };
 
+/** An open epic or milestone on the Tasks board's Epics tab. */
+export type TaskSourceEpic = {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  openTickets: number;
+  closedTickets: number;
+  kind?: string;
+  body?: string;
+};
+
 /** An open pull request and the reviews the Server inferred from it. */
 export type TaskSourcePull = {
   id: string;

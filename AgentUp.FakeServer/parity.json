@@ -504,6 +504,21 @@
       }
     },
     {
+      "route": "GET /api/task-source/epics",
+      "query": {
+        "moduleId": "moduleId",
+        "owner": "owner",
+        "repository": "repository"
+      },
+      "demo": {
+        "status": 200
+      },
+      "server": {
+        "status": 200,
+        "body": "array"
+      }
+    },
+    {
       "route": "GET /api/task-source/repositories",
       "demo": {
         "status": 200

@@ -32,6 +32,8 @@ public sealed class CommandCenterTaskSourceBoard
 
     public IReadOnlyList<CommandCenterTaskSlot> PmPulls { get; private set; } = [];
 
+    public IReadOnlyList<CommandCenterTaskSlot> Epics { get; private set; } = [];
+
     public bool SourceRequested { get; private set; }
 
     public string? OpenRepositoryLabel => OpenOwner is null ? null : $"{OpenOwner}/{OpenName}";
@@ -39,6 +41,8 @@ public sealed class CommandCenterTaskSourceBoard
     public IReadOnlyList<CommandCenterTaskSlot> VisibleDevPulls => OpenOwner is null ? [] : DevPulls;
 
     public IReadOnlyList<CommandCenterTaskSlot> VisiblePmPulls => OpenOwner is null ? [] : PmPulls;
+
+    public IReadOnlyList<CommandCenterTaskSlot> VisibleEpics => OpenOwner is null ? [] : Epics;
 
     public IReadOnlyList<CommandCenterRepositorySlot> RepositorySlots()
         => Repositories.Select(repository => new CommandCenterRepositorySlot(
@@ -71,6 +75,7 @@ public sealed class CommandCenterTaskSourceBoard
         OpenName = null;
         DevPulls = [];
         PmPulls = [];
+        Epics = [];
         tasks?.SelectRepository(null, null, null);
     }
 
@@ -158,6 +163,7 @@ public sealed class CommandCenterTaskSourceBoard
         {
             DevPulls = [];
             PmPulls = [];
+            Epics = [];
             return;
         }
 
@@ -167,16 +173,19 @@ public sealed class CommandCenterTaskSourceBoard
         try
         {
             var pulls = await source.PullsAsync(module, owner, name);
+            var epics = await source.EpicsAsync(module, owner, name);
             if (OpenModule != module || OpenOwner != owner || OpenName != name)
                 return;
             var repo = $"{owner}/{name}";
             DevPulls = CommandCenterScene.ReviewRows(pulls, "devReviewer", repo);
             PmPulls = CommandCenterScene.ReviewRows(pulls, "pmReviewer", repo);
+            Epics = CommandCenterScene.EpicRows(epics, repo);
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
         {
             DevPulls = [];
             PmPulls = [];
+            Epics = [];
         }
     }
 

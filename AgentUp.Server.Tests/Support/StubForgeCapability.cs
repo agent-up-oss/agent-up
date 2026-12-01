@@ -35,6 +35,14 @@ internal sealed class StubForgeCapability : IForgeCapability
 
     public IReadOnlyList<ForgePullRequest> PullRequests { get; set; } = [];
 
+    public IReadOnlyList<ForgeEpic> Epics { get; set; } = [];
+
+    public IReadOnlyList<ForgeMergedPullRequest> MergedPulls { get; set; } = [];
+
+    public ForgeIssue? CreatedIssue { get; set; }
+
+    public ForgeCreateIssueCommand? LastCreateIssue { get; private set; }
+
     public Exception? ReadFailure { get; set; }
 
     public Exception? ListAssignedFailure { get; init; }
@@ -139,6 +147,47 @@ internal sealed class StubForgeCapability : IForgeCapability
         return ListIssuesFailure is not null
             ? Task.FromException<IReadOnlyList<ForgeIssue>>(ListIssuesFailure)
             : Task.FromResult(Issues);
+    }
+
+    public Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        return Task.FromResult(Epics);
+    }
+
+    public Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        ForgeRequest request,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        return Task.FromResult<IReadOnlyList<ForgeIssue>>(Issues
+            .Where(issue => issue.MilestoneNumber == epicNumber)
+            .ToArray());
+    }
+
+    public Task<ForgeIssue?> CreateIssueAsync(
+        ForgeRequest request,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        LastCreateIssue = command;
+        return Task.FromResult(CreatedIssue);
+    }
+
+    public Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        return Task.FromResult(MergedPulls);
     }
 
     public Task<ForgeProposal> OpenProposalAsync(

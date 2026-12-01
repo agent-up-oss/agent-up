@@ -511,6 +511,41 @@ public sealed class AgentSchedulingServiceTests
     }
 
     [Test]
+    public async Task EnsureLifecycleSession_keepsTheSameSessionForTheSameWork()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var first = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+        var created = _process.Methods.Count(method => method == "session/new");
+
+        var again = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Error, Is.Null);
+            Assert.That(again.Error, Is.Null);
+            Assert.That(_process.Methods.Count(method => method == "session/new"), Is.EqualTo(created));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("session-1"));
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_opensANewSessionWhenTheWorkChanges()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+        var afterFirst = _process.Methods.Count(method => method == "session/new");
+
+        var next = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#2", "#2 Restock", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(next.Error, Is.Null);
+            Assert.That(_process.Methods.Count(method => method == "session/new"), Is.EqualTo(afterFirst + 1));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#2"), Is.Not.Null);
+        });
+    }
+
+    [Test]
     public async Task Resume_releasesTheWorkspaceWhenLoadingTheSessionFails()
     {
         await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);

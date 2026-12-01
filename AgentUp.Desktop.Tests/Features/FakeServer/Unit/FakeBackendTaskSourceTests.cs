@@ -47,6 +47,21 @@ public sealed class FakeBackendTaskSourceTests
     }
 
     [Test]
+    public void TheDemoListsTheExampleEpic()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        var epics = Json(backend, Get("/api/task-source/epics")).AsArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics.Single()!["number"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(epics.Single()!["title"]!.GetValue<string>(), Is.EqualTo("Checkout that never forgets"));
+            Assert.That(epics.Single()!["kind"]!.GetValue<string>(), Is.EqualTo("milestone"));
+        });
+    }
+
+    [Test]
     public void ATokenThatCannotReadPullRequestsIsRefused()
     {
         var backend = FakeServerTestComposition.Backend();

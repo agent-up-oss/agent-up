@@ -70,13 +70,13 @@ public sealed class NewUiSceneActionTests
         window.Show();
 
         var tabs = scene.GetVisualDescendants().OfType<Button>()
-            .Where(button => Words(button) is "Issues" or "Dev review" or "PM review")
+            .Where(button => Words(button) is "Issues" or "Dev review" or "PM review" or "Epics")
             .ToDictionary(Words, button => button.Classes.Contains("au-app-tab--selected") || button.Content is Border { } face && face.Classes.Contains("au-app-tab--selected"));
         var words = scene.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
 
         Assert.Multiple(() =>
         {
-            Assert.That(tabs, Is.EqualTo(new Dictionary<string, bool> { ["Issues"] = false, ["Dev review"] = true, ["PM review"] = false }));
+            Assert.That(tabs, Is.EqualTo(new Dictionary<string, bool> { ["Issues"] = false, ["Dev review"] = true, ["PM review"] = false, ["Epics"] = false }));
             Assert.That(words, Does.Contain("Hector · revision 2").And.Contain("Under review · 1"));
             Assert.That(words, Does.Not.Contain("Dequeue").And.Not.Contain("Stop"));
         });

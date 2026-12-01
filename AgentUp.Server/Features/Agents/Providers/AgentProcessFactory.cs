@@ -11,7 +11,8 @@ public sealed class AgentProcessFactory(
     IInProcessChatModel? model = null,
     IInProcessToolHost? tools = null,
     IAgentSandbox? sandbox = null,
-    IAgentWorkspaceSettingsRepository? settings = null) : IAgentProcessFactory
+    IAgentWorkspaceSettingsRepository? settings = null,
+    IInProcessTranscriptStore? transcripts = null) : IAgentProcessFactory
 {
     public IAgentProcessProvider Create() =>
         new AcpProcessProvider(commands, loggerFactory.CreateLogger<AcpProcessProvider>(), sandbox);
@@ -29,10 +30,13 @@ public sealed class AgentProcessFactory(
         }
         if (model is null || tools is null)
             throw new InvalidOperationException($"{agent} is an in-process agent and this Server has no in-process agent host.");
+        var kind = settings?.Get(workspaceId).Member ?? TeamMemberKind.PmReviewer;
         return new InProcessAgentProcessProvider(
             workspaceId,
             model,
             tools,
-            loggerFactory.CreateLogger<InProcessAgentProcessProvider>());
+            loggerFactory.CreateLogger<InProcessAgentProcessProvider>(),
+            kind: kind,
+            transcripts: transcripts);
     }
 }

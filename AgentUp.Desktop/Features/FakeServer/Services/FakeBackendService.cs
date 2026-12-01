@@ -671,6 +671,7 @@ public sealed class FakeBackendService
         {
             "dev" => "DevReviewer",
             "pm" => "PmReviewer",
+            "epic" => "EpicManager",
             _ => "Author"
         };
     }
@@ -692,8 +693,8 @@ public sealed class FakeBackendService
             if (FindWorkspace(workspaceId) is null)
                 return NotFound();
             var kind = ReadJsonString(body, "kind")?.Trim();
-            if (kind is not ("Author" or "DevReviewer" or "PmReviewer"))
-                return new FakeBackendResponseDto(409, "application/json", """{"detail":"Choose Author, Dev reviewer, or PM reviewer."}""");
+            if (kind is not ("Author" or "DevReviewer" or "PmReviewer" or "EpicManager"))
+                return new FakeBackendResponseDto(409, "application/json", """{"detail":"Choose Author, Dev reviewer, PM reviewer, or Epic manager."}""");
             var previous = _memberKinds.GetValueOrDefault(workspaceId) ?? DefinedMemberKind(workspaceId);
             _memberKinds[workspaceId] = kind;
             if (previous != kind)
@@ -746,6 +747,13 @@ public sealed class FakeBackendService
             "Take a browser_screenshot of anything wrong. If you cannot do what the issue asks through the interface, request changes. " +
             "Submit your review with submit_review: verdict approve or request_changes, what you tried and saw, and the screenshot artifact ids. " +
             "Without that tool, finish with your review and a last line that is exactly VERDICT: APPROVE or VERDICT: REQUEST_CHANGES.",
+        "EpicManager" =>
+            "You are the epic manager on this team. You do not read or change source code. " +
+            "A ticket in your epic just landed on the default branch. Open the running product in the browser, " +
+            "compare what a user can do now against the epic, and decide whether more tickets are needed. " +
+            "Call get_epic first. Open follow-up tickets with create_ticket. When the epic is fully covered, " +
+            "or when you have opened the next tickets, call submit_epic_assessment. " +
+            "Without that tool, finish with ASSESSMENT: COMPLETE or ASSESSMENT: MORE_TICKETS.",
         _ =>
             "Edit the files in this repository to make this change, and update the tests to match. " +
             "Agent-Up commits, pushes and proposes your change for review, so never commit or push yourself. " +
@@ -1353,6 +1361,9 @@ public sealed class FakeBackendService
             if (method == "GET" && rest.StartsWith("/pulls", StringComparison.Ordinal))
                 return Json(Pulls());
 
+            if (method == "GET" && rest.StartsWith("/epics", StringComparison.Ordinal))
+                return Json(Epics());
+
             return NotFound();
         }
     }
@@ -1470,6 +1481,24 @@ public sealed class FakeBackendService
                 ["login"] = "hector",
                 ["verdict"] = null,
             }),
+        });
+    }
+
+    private JsonArray Epics()
+    {
+        if (!AnyForgeConnected)
+            return [];
+        return new JsonArray(new JsonObject
+        {
+            ["id"] = "M-1",
+            ["number"] = 1,
+            ["title"] = "Checkout that never forgets",
+            ["url"] = "https://example.test/milestones/1",
+            ["body"] = "A shopper can start a checkout, leave, and come back to the same cart.",
+            ["state"] = "open",
+            ["openTickets"] = 2,
+            ["closedTickets"] = 1,
+            ["kind"] = "milestone",
         });
     }
 

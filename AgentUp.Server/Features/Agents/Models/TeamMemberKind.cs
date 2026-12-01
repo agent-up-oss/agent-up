@@ -14,5 +14,12 @@ public enum TeamMemberKind
     DevReviewer,
 
     /// <summary>Reviews the product. Never reads the repository; drives the browser.</summary>
-    PmReviewer
+    PmReviewer,
+
+    /// <summary>
+    /// Portions an epic into tickets and checks progress when a ticket's proposal lands. Never
+    /// reads or writes the repository; drives the browser. Its ACP session lasts for the epic,
+    /// not for one activation.
+    /// </summary>
+    EpicManager
 }

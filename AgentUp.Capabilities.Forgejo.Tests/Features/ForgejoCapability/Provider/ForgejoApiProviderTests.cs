@@ -1007,6 +1007,74 @@ public sealed class ForgejoApiProviderTests
         Assert.That(handler.Uris.Single(), Does.StartWith("https://git.company.test/api/v1/"));
     }
 
+    [Test]
+    public async Task ListEpicsAsync_unionsMilestonesWithNativeEpics()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100", ForgejoMilestones),
+            ("GET /repos/acme/widgets/issues?type=epics&state=open&limit=100", NativeEpics)))
+            .ListEpicsAsync(Request());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics.Select(epic => epic.Kind).ToArray(), Is.EqualTo(new[] { "milestone", "epic" }));
+            Assert.That(epics[0].Number, Is.EqualTo(3));
+            Assert.That(epics[1].Number, Is.EqualTo(12));
+            Assert.That(epics[1].Title, Is.EqualTo("Never forget"));
+        });
+    }
+
+    [Test]
+    public async Task ListEpicsAsync_skipsNativeEpicsWhenTheHostDoesNotOfferThem()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100", ForgejoMilestones)))
+            .ListEpicsAsync(Request());
+
+        Assert.That(epics.Single().Kind, Is.EqualTo("milestone"));
+    }
+
+    [Test]
+    public async Task ListEpicTicketsAsync_readsIssuesOnThatMilestone()
+    {
+        var tickets = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/issues?state=all&type=issues&milestones=3&limit=100", Assigned)))
+            .ListEpicTicketsAsync(Request(), 3);
+
+        Assert.That(tickets.Single().Number, Is.EqualTo(3));
+    }
+
+    [Test]
+    public async Task CreateIssueAsync_postsTheTitleOntoTheMilestone()
+    {
+        var handler = Recorded(("POST /repos/acme/widgets/issues", AssignedIssue));
+
+        var created = await new ForgejoForgeCapability(handler).CreateIssueAsync(
+            Request(),
+            new ForgeCreateIssueCommand("Follow-up", "Do the rest.", 3));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created!.Number, Is.EqualTo(11));
+            Assert.That(handler.Bodies.Single(), Does.Contain("\"milestone\":3"));
+        });
+    }
+
+    [Test]
+    public async Task ListMergedPullRequestsAsync_keepsOnlyPullsThatHaveMerged()
+    {
+        var pulls = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/pulls?state=closed&limit=50&page=1", ClosedPulls)))
+            .ListMergedPullRequestsAsync(Request());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pulls.Single().Number, Is.EqualTo(9));
+            Assert.That(pulls.Single().HeadRef, Is.EqualTo("agent-up/issue-3"));
+            Assert.That(pulls.Single().MilestoneNumber, Is.EqualTo(3));
+        });
+    }
+
     private static ForgeRequest Request() => new("token", "acme", "widgets", "topic");
 
     private static string PullPage(int start, int count) =>
@@ -1083,6 +1151,23 @@ public sealed class ForgejoApiProviderTests
         """;
 
     private const string User = """{"login":"agentup","full_name":"Agent Up","html_url":"https://forgejo.example.test/agentup"}""";
+
+    private const string ForgejoMilestones = """
+        [{"id":8,"number":3,"title":"Checkout","description":"Never forget the cart.","html_url":"https://git.example.test/acme/widgets/milestone/3","state":"open","open_issues":2,"closed_issues":1}]
+        """;
+
+    private const string NativeEpics = """
+        [{"id":12,"number":12,"title":"Never forget","body":"Keep the cart.","html_url":"https://git.example.test/acme/widgets/issues/12","state":"open"}]
+        """;
+
+    private const string AssignedIssue = """
+        {"id":11,"number":11,"title":"Follow-up","body":"Do the rest.","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","html_url":"https://git.example.test/acme/widgets/issues/11"}
+        """;
+
+    private const string ClosedPulls = """
+        [{"id":9,"number":9,"title":"Landed","html_url":"https://git.example.test/acme/widgets/pulls/9","merged_at":"2026-01-02T00:00:00Z","body":"Closes #3","head":{"ref":"agent-up/issue-3"},"base":{"ref":"main"},"milestone":{"number":3}},
+         {"id":8,"number":8,"title":"Closed without merge","html_url":"https://git.example.test/acme/widgets/pulls/8","merged_at":null,"head":{"ref":"topic"},"base":{"ref":"main"}}]
+        """;
 
     private const string Reviews = """
         [{"user":{"login":"hector"},"state":"REQUEST_CHANGES","submitted_at":"2026-09-22T06:00:00Z"},

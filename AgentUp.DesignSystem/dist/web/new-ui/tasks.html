@@ -102,6 +102,7 @@
             <button class="au-app-tab au-app-tab--selected" type="button" data-au-action="tasks-issues" data-au-selection="tasksTab:issues:au-app-tab--selected">Issues</button>
             <button class="au-app-tab" type="button" data-au-action="tasks-dev-review" data-au-selection="tasksTab:dev:au-app-tab--selected">Dev review</button>
             <button class="au-app-tab" type="button" data-au-action="tasks-pm-review" data-au-selection="tasksTab:pm:au-app-tab--selected">PM review</button>
+            <button class="au-app-tab" type="button" data-au-action="tasks-epics" data-au-selection="tasksTab:epics:au-app-tab--selected">Epics</button>
           </div>
           <div class="aun-group" data-au-when="issuesTab">
             <div class="aun-group" data-au-demo="queue" data-au-repeat="task-row" data-au-groups="stop:In progress; dequeue:Queue; queue:Open issues">
@@ -130,10 +131,10 @@
     </div>
     <div class="aun-task-row">
       
-      <span class="aun-avatar aun-avatar--sm aun-hue-5">M</span>
+      <span class="aun-avatar aun-avatar--sm aun-hue-4">L</span>
       <span class="aun-task-row__body">
         <span class="aun-task-row__title">#36 · Search forgets the last query</span>
-        <span class="aun-task-row__agent">Mia</span>
+        <span class="aun-task-row__agent">Lucy</span>
         <span class="aun-task-row__repo">example/repository</span>
       </span>
       <button class="aun-btn aun-btn--danger" type="button">Stop</button>
@@ -182,6 +183,10 @@
         <button class="aun-btn aun-btn--primary" type="button">Queue</button>
       </div>
     </div></div>
+          </div>
+          <div class="aun-group" data-au-when="epicsTab">
+            <div class="aun-group" data-au-demo="epics" data-au-repeat="task-row" data-au-groups="epic:Epics"></div>
+            <p class="aun-faint" data-au-empty="epics">This repository has no open epics.</p>
           </div>
         </div>
       </div></div>

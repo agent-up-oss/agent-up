@@ -7,8 +7,8 @@ using AgentUp.Server.Tests.Support;
 namespace AgentUp.Server.Tests.Features.Agents.Controller;
 
 /// <summary>
-/// The three task tools an agent has. Everything around them - commit, push, proposal, review,
-/// attachments - is the Server's, and these tests hold that line from the tool boundary.
+/// The task tools an agent has. Everything around them - commit, push, proposal, review,
+/// attachments, follow-up tickets - is the Server's, and these tests hold that line from the tool boundary.
 /// </summary>
 [TestFixture]
 public sealed class TaskMcpToolsTests
@@ -163,9 +163,94 @@ public sealed class TaskMcpToolsTests
         Assert.That(result.Succeeded, Is.False);
     }
 
+    [Test]
+    public async Task GetEpic_givesTheManagerTheEpicItHolds()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).GetEpic(team.Mia);
+        var epic = (EpicBriefDto)result.Data!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(epic.Number, Is.EqualTo(3));
+            Assert.That(epic.Next, Does.Contain("create_ticket"));
+        });
+    }
+
+    [Test]
+    public async Task GetEpic_isEmptyWhenTheMemberHoldsNone()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+
+        var result = await Tools(team).GetEpic(team.Mia);
+
+        Assert.That(result.Succeeded, Is.False);
+    }
+
+    [Test]
+    public async Task CreateTicket_isRefusedToAnAuthor()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).CreateTicket(team.Bob, "Follow-up", "Do the rest.");
+
+        Assert.That(result.Message, Does.Contain("Only an epic manager"));
+    }
+
+    [Test]
+    public async Task CreateTicket_doesNotEndTheAssessment()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).CreateTicket(team.Mia, "Follow-up", "Do the rest.");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(result.Message, Does.Contain("no connected host token"));
+            Assert.That(team.Epics.Held(team.Mia)!.Number, Is.EqualTo(3));
+            Assert.That(team.Applications.Stopped, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task SubmitEpicAssessment_recordsTheJudgementAndStopsTheManager()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).SubmitEpicAssessment(team.Mia, "COMPLETE");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(team.Epics.Completed, Is.EqualTo(new[] { Epic.Id }));
+            Assert.That(team.Applications.Stopped, Is.EqualTo(new[] { team.Mia }));
+            Assert.That(team.Progress.Satisfied(team.Mia, RoleTerminationKind.EpicAssessed), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task SubmitEpicAssessment_isRefusedToAReviewer()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).SubmitEpicAssessment(team.Lucy, "COMPLETE");
+
+        Assert.That(result.Message, Does.Contain("Only an epic manager"));
+    }
+
     private static readonly AgentRoleDefinition Author = TeamRoles.For(TeamMemberKind.Author, null);
     private static readonly AgentRoleDefinition Reviewer = TeamRoles.For(TeamMemberKind.DevReviewer, null);
     private static readonly AssignedIssue Issue = ServerDomain.Issue().Titled("Say Ahoy").WithBody("In src/greeting.js replace Hello with Ahoy.").Build();
+    private static readonly AssignedIssue Epic = ServerDomain.Issue()
+        .Numbered(3)
+        .Identified("epic:acme/widgets#3:pr:9")
+        .Titled("Checkout that never forgets")
+        .WithBody("A ticket in this epic landed as pull request #9.")
+        .At("https://example.test/milestones/3")
+        .Build();
 
     private static TaskMcpTools Tools(TaskTeam team) => new(team.Work);
 
@@ -184,6 +269,14 @@ public sealed class TaskMcpToolsTests
         team.Git.Changes.Add(new GitChangeEntry("src/greeting.js", GitChangeStatus.Modified));
         await team.Pipeline.FinishAsync(team.Bob, Author, Issue, new LoopRunResultBuilder().StopReason("settled").Replying("Done.").Build(), CancellationToken.None);
         team.Queue.TryClaimReview(team.Lucy, TeamMemberKind.DevReviewer, "acme", "widgets", "1");
+        return team;
+    }
+
+    private static async Task<TaskTeam> HoldingEpicAsync()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+        team.Epics.Seed(Epic);
+        await team.Epics.TryTakeAsync(team.Mia, Epic.Id, CancellationToken.None);
         return team;
     }
 }

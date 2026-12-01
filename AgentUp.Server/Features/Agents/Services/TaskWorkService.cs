@@ -1,11 +1,13 @@
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using AgentUp.Sdk.Forge;
 using AgentUp.Server.Features.Agents.DTOs;
 using AgentUp.Server.Features.Agents.Interfaces;
 using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Forge.Controllers;
 using AgentUp.Server.Features.Forge.DTOs;
+using AgentUp.Server.Features.TaskSource.Controllers;
 
 namespace AgentUp.Server.Features.Agents.Services;
 
@@ -20,7 +22,9 @@ public sealed class TaskWorkService(
     TaskPipelineService pipeline,
     ForgeController forge,
     IAgentWorkspaceSettingsRepository settings,
-    IReviewEvidenceSource? evidence = null)
+    IReviewEvidenceSource? evidence = null,
+    IAssignedEpicQueue? epics = null,
+    TaskSourceController? source = null)
 {
     private const int ScreenshotLimit = 6;
 
@@ -28,6 +32,8 @@ public sealed class TaskWorkService(
     public async Task<TaskBriefDto?> DescribeAsync(string workspaceId, CancellationToken cancellationToken)
     {
         var kind = settings.Get(workspaceId).Member;
+        if (kind == TeamMemberKind.EpicManager)
+            return await DescribeEpicAsTaskAsync(workspaceId, cancellationToken);
         var task = Current(workspaceId, kind);
         if (task is null)
             return null;
@@ -147,6 +153,136 @@ public sealed class TaskWorkService(
         }
 
         return new TaskSubmissionDto(true, $"Your review of revision {task.Proposal.Revision} is on {task.Proposal.Url}. The review is done and your workspace was stopped.", task.Proposal.Url);
+    }
+
+    /// <summary>The epic this manager is judging, with every ticket hanging off it.</summary>
+    public async Task<EpicBriefDto?> DescribeEpicAsync(string workspaceId, CancellationToken cancellationToken)
+    {
+        if (settings.Get(workspaceId).Member != TeamMemberKind.EpicManager)
+            return null;
+        var epic = epics?.Held(workspaceId);
+        if (epic is null)
+            return null;
+        var target = Target(workspaceId, epic);
+        IReadOnlyList<ForgeIssue> tickets = [];
+        if (target is { } named)
+        {
+            try
+            {
+                tickets = source is null
+                    ? []
+                    : await source.ListEpicTicketsAsync(named.ModuleId, named.Owner, named.Repository, named.Number, cancellationToken);
+            }
+            catch (HttpRequestException)
+            {
+                tickets = [];
+            }
+        }
+
+        return new EpicBriefDto(
+            epic.Number,
+            epic.Title,
+            epic.Body,
+            epic.Url,
+            tickets.Select(ticket => new EpicTicketDto(ticket.Number, ticket.Title, ticket.Url)).ToArray(),
+            "Open the running product in the browser, compare it to the epic, open follow-up tickets with create_ticket when more work is needed, then call submit_epic_assessment.");
+    }
+
+    /// <summary>Opens a follow-up ticket on the epic. Does not end the assessment.</summary>
+    public async Task<TaskSubmissionDto> CreateTicketAsync(string workspaceId, string title, string body, CancellationToken cancellationToken)
+    {
+        if (settings.Get(workspaceId).Member != TeamMemberKind.EpicManager)
+            return Refused("Only an epic manager opens follow-up tickets.");
+        if (string.IsNullOrWhiteSpace(title))
+            return Refused("title is required.");
+        var epic = epics?.Held(workspaceId);
+        if (epic is null)
+            return Refused("You hold no epic, so there is nothing to add a ticket to.");
+        var target = Target(workspaceId, epic);
+        if (target is null || source is null)
+            return Refused("This epic manager has no connected host token, so a ticket cannot be opened.");
+
+        try
+        {
+            var created = await source.CreateIssueAsync(
+                target.Value.ModuleId,
+                target.Value.Owner,
+                target.Value.Repository,
+                new ForgeCreateIssueCommand(title.Trim(), body?.Trim() ?? "", target.Value.Number),
+                cancellationToken);
+            if (created is null)
+                return Refused("The host did not open the ticket.");
+            return new TaskSubmissionDto(true, $"Opened ticket #{created.Number}: {created.Title}.", created.Url);
+        }
+        catch (HttpRequestException exception)
+        {
+            return Refused($"The host could not be reached: {exception.Message}");
+        }
+    }
+
+    /// <summary>The epic is judged. Stops the manager's workspace the way a review does.</summary>
+    public async Task<TaskSubmissionDto> SubmitEpicAssessmentAsync(string workspaceId, string assessment, CancellationToken cancellationToken)
+    {
+        if (settings.Get(workspaceId).Member != TeamMemberKind.EpicManager)
+            return Refused("Only an epic manager submits an epic assessment.");
+        var decided = assessment.Trim().ToUpperInvariant() switch
+        {
+            "COMPLETE" or "ASSESSMENT: COMPLETE" => "COMPLETE",
+            "MORE_TICKETS" or "ASSESSMENT: MORE_TICKETS" => "MORE_TICKETS",
+            _ => null
+        };
+        if (decided is null)
+            return Refused("assessment must be COMPLETE or MORE_TICKETS.");
+        var epic = epics?.Held(workspaceId);
+        if (epic is null)
+            return Refused("You hold no epic, so there is nothing to assess.");
+        try
+        {
+            var outcome = await pipeline.AssessEpicAsync(workspaceId, epic, cancellationToken);
+            if (!outcome.Published)
+                return Refused(outcome.Cause ?? "The assessment was not recorded.");
+        }
+        catch (HttpRequestException exception)
+        {
+            return Refused($"The host could not be reached: {exception.Message}");
+        }
+
+        return new TaskSubmissionDto(true, decided == "COMPLETE"
+            ? $"Epic #{epic.Number} is complete. The assessment is done and your workspace was stopped."
+            : $"Follow-up tickets for epic #{epic.Number} are recorded. The assessment is done and your workspace was stopped.", epic.Url);
+    }
+
+    private async Task<TaskBriefDto?> DescribeEpicAsTaskAsync(string workspaceId, CancellationToken cancellationToken)
+    {
+        var epic = await DescribeEpicAsync(workspaceId, cancellationToken);
+        if (epic is null)
+            return null;
+        var tickets = string.Join("\n", epic.Tickets.Select(ticket => $"- #{ticket.Number} {ticket.Title} ({ticket.Url})"));
+        return new TaskBriefDto(
+            "epicManager",
+            epic.Number,
+            epic.Title,
+            tickets.Length == 0 ? epic.Body : $"{epic.Body}\n\nTickets:\n{tickets}",
+            epic.Url,
+            "implementing",
+            null,
+            [],
+            [],
+            [],
+            [],
+            epic.Next);
+    }
+
+    private (string ModuleId, string Owner, string Repository, int Number)? Target(string workspaceId, AssignedIssue epic)
+    {
+        var parsed = AgentLifecycleKeys.ParseEpic(epic.Id);
+        if (parsed is null)
+            return null;
+        var identity = source?.Describe().Identities.FirstOrDefault(item =>
+            item.WorkspaceId.Equals(workspaceId, StringComparison.OrdinalIgnoreCase));
+        if (identity is not { Connected: true, ModuleId.Length: > 0 })
+            return null;
+        return (identity.ModuleId, parsed.Value.Owner, parsed.Value.Repository, parsed.Value.Number);
     }
 
     private async Task<(string Text, IReadOnlyList<string> Missing)> WithScreenshotsAsync(

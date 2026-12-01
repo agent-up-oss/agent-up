@@ -21,6 +21,11 @@ internal sealed class InMemoryAgentSessionRepository : IAgentSessionRepository
     public PersistedAgentSession? Find(string workspaceId, string sessionId) =>
         List(workspaceId).FirstOrDefault(item => item.SessionId == sessionId);
 
+    public PersistedAgentSession? FindByLifecycle(string workspaceId, string lifecycleKey) =>
+        string.IsNullOrWhiteSpace(lifecycleKey)
+            ? null
+            : List(workspaceId).FirstOrDefault(item => item.LifecycleKey == lifecycleKey);
+
     public void Upsert(PersistedAgentSession session)
     {
         lock (_sessions)

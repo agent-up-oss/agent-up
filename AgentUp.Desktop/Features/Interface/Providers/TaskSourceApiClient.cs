@@ -55,6 +55,21 @@ public sealed class TaskSourceApiClient(HttpClient http) : ITaskSourceApiProvide
         return await response.Content.ReadFromJsonAsync<IReadOnlyList<TaskSourcePull>>(Options, cancellationToken) ?? [];
     }
 
+    public async Task<IReadOnlyList<TaskSourceEpic>> ListEpicsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+    {
+        var path = "api/task-source/epics"
+            + $"?moduleId={Uri.EscapeDataString(moduleId)}"
+            + $"&owner={Uri.EscapeDataString(owner)}"
+            + $"&repository={Uri.EscapeDataString(repository)}";
+        using var response = await http.GetAsync(path, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<IReadOnlyList<TaskSourceEpic>>(Options, cancellationToken) ?? [];
+    }
+
     private static async Task<string> Problem(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         try

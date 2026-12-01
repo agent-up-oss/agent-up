@@ -1,3 +1,4 @@
+using AgentUp.Sdk.Forge;
 using AgentUp.Server.Features.Forge.DTOs;
 using AgentUp.Server.Features.TaskSource.DTOs;
 using Microsoft.AspNetCore.Mvc;
@@ -75,4 +76,12 @@ public sealed class TaskSourceHttpController(TaskSourceController source) : Cont
             comment.CreatedAt,
             comment.Url)));
     }
+
+    [HttpGet("epics")]
+    public async Task<ActionResult<IReadOnlyList<ForgeEpic>>> Epics(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+        => Ok(await source.ListEpicsAsync(moduleId, owner, repository, cancellationToken));
 }

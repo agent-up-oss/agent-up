@@ -559,6 +559,20 @@ export class FakeBackendService {
       }] : []);
     }
 
+    if (method === 'GET' && rest.startsWith('/epics')) {
+      return json(this.anyForgeConnected ? [{
+        id: 'M-1',
+        number: 1,
+        title: 'Checkout that never forgets',
+        url: 'https://example.test/milestones/1',
+        body: 'A shopper can start a checkout, leave, and come back to the same cart.',
+        state: 'open',
+        openTickets: 2,
+        closedTickets: 1,
+        kind: 'milestone',
+      }] : []);
+    }
+
     return notFound();
   }
 
@@ -892,7 +906,7 @@ export class FakeBackendService {
   private definedMemberKind(workspaceId: string): string {
     const role = (this.state.agents?.[workspaceId]?.session as { role?: { review?: string | null } } | undefined)?.role;
     const review = (role?.review ?? '').toLowerCase();
-    return review === 'dev' ? 'DevReviewer' : review === 'pm' ? 'PmReviewer' : 'Author';
+    return review === 'dev' ? 'DevReviewer' : review === 'pm' ? 'PmReviewer' : review === 'epic' ? 'EpicManager' : 'Author';
   }
 
   private memberKind(workspaceId: string) {
@@ -903,8 +917,8 @@ export class FakeBackendService {
   private setMemberKind(workspaceId: string, body: string | null) {
     if (!this.findWorkspace(workspaceId)) return notFound();
     const kind = readJsonString(body, 'kind')?.trim();
-    if (kind !== 'Author' && kind !== 'DevReviewer' && kind !== 'PmReviewer') {
-      return { status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'Choose Author, Dev reviewer, or PM reviewer.' }) };
+    if (kind !== 'Author' && kind !== 'DevReviewer' && kind !== 'PmReviewer' && kind !== 'EpicManager') {
+      return { status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'Choose Author, Dev reviewer, PM reviewer, or Epic manager.' }) };
     }
     const previous = this.memberKinds.get(workspaceId) ?? this.definedMemberKind(workspaceId);
     this.memberKinds.set(workspaceId, kind);
@@ -1606,6 +1620,14 @@ function defaultSystemPrompt(kind: string): string {
       + 'Take a browser_screenshot of anything wrong. If you cannot do what the issue asks through the interface, request changes. '
       + 'Submit your review with submit_review: verdict approve or request_changes, what you tried and saw, and the screenshot artifact ids. '
       + 'Without that tool, finish with your review and a last line that is exactly VERDICT: APPROVE or VERDICT: REQUEST_CHANGES.';
+  }
+  if (kind === 'EpicManager') {
+    return 'You are the epic manager on this team. You do not read or change source code. '
+      + 'A ticket in your epic just landed on the default branch. Open the running product in the browser, '
+      + 'compare what a user can do now against the epic, and decide whether more tickets are needed. '
+      + 'Call get_epic first. Open follow-up tickets with create_ticket. When the epic is fully covered, '
+      + 'or when you have opened the next tickets, call submit_epic_assessment. '
+      + 'Without that tool, finish with ASSESSMENT: COMPLETE or ASSESSMENT: MORE_TICKETS.';
   }
   return 'Edit the files in this repository to make this change, and update the tests to match. '
     + 'Agent-Up commits, pushes and proposes your change for review, so never commit or push yourself. '

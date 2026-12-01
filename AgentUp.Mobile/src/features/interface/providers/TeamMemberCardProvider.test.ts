@@ -35,6 +35,7 @@ function task(patch: Partial<QueuedTask> & Pick<QueuedTask, 'id' | 'number'>): Q
 
 test('a member is the kind the Server holds, or the review its role supplies when the read failed', () => {
   assert.equal(memberKindOf(member({ workspaceId: 'a', displayName: 'A', memberKind: 'PmReviewer' })), 'PmReviewer');
+  assert.equal(memberKindOf(member({ workspaceId: 'a', displayName: 'A', memberKind: 'EpicManager' })), 'EpicManager');
   assert.equal(memberKindOf(member({ workspaceId: 'a', displayName: 'A', memberKind: null, reviews: 'dev' })), 'DevReviewer');
   assert.equal(memberKindOf(member({ workspaceId: 'a', displayName: 'A', memberKind: null, reviews: 'pm' })), 'PmReviewer');
   assert.equal(memberKindOf(member({ workspaceId: 'a', displayName: 'A', memberKind: null })), 'Author');
@@ -48,7 +49,7 @@ test('an author holds the task it carries and a reviewer the review it keeps unt
   assert.equal(heldTask(member({ workspaceId: 'bob', displayName: 'Bob' }), tasks)?.id, 'I-1');
   assert.equal(heldTask(member({ workspaceId: 'hector', displayName: 'Hector', memberKind: 'DevReviewer' }), tasks)?.id, 'I-2');
   assert.equal(heldTask(member({ workspaceId: 'lucy', displayName: 'Lucy', memberKind: 'PmReviewer' }), tasks)?.id, 'I-2');
-  assert.equal(heldTask(member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'PmReviewer' }), tasks), null);
+  assert.equal(heldTask(member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager' }), tasks), null);
 });
 
 test('an author reads its task stage, and an error or a wait outranks it', () => {
@@ -79,7 +80,7 @@ test('a reviewer reads its own verdict on the open revision, or that it is revie
 test('a card names the member, its kind and status, and links the task it holds', () => {
   const cards = teamMemberCards([
     member({ workspaceId: 'bob', displayName: 'Bob Builder', kind: 'working' }),
-    member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'PmReviewer' }),
+    member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager' }),
   ], [task({ id: 'I-44', number: 44, heldByWorkspaceId: 'bob', stage: 'implementing' })]);
   assert.deepEqual(cards[0], {
     id: 'bob',
@@ -88,7 +89,7 @@ test('a card names the member, its kind and status, and links the task it holds'
     text: { name: 'Bob Builder', initials: 'BB', kind: 'Author', status: 'Implementing', repo: 'example/web', task: '#44' },
     parts: ['task'],
   });
-  assert.deepEqual(cards[1], { id: 'mia', action: undefined, state: undefined, text: { name: 'Mia', initials: 'M', kind: 'PM reviewer', status: 'Idle' }, parts: [] });
+  assert.deepEqual(cards[1], { id: 'mia', action: undefined, state: undefined, text: { name: 'Mia', initials: 'M', kind: 'Epic manager', status: 'Idle' }, parts: [] });
 });
 
 test('a task link opens the held task in the repository the task source lists', () => {

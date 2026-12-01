@@ -23,7 +23,7 @@ public sealed class InProcessAgentToolService(
     public const string CompleteTask = "complete_task";
     /// <summary>The task tools whose success ends the member's task: the Server takes it from there.</summary>
     private static readonly IReadOnlySet<string> Submissions =
-        new HashSet<string>(StringComparer.Ordinal) { "submit_review", "submit_work" };
+        new HashSet<string>(StringComparer.Ordinal) { "submit_review", "submit_work", "submit_epic_assessment" };
 
     /// <summary>The MCP endpoints an in-process agent draws tools from. Code endpoints are absent on purpose.</summary>
     public static IReadOnlyList<string> Endpoints { get; } = ["/mcp/tasks", "/mcp/browser", "/mcp/orchestration"];

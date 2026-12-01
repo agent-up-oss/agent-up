@@ -24,7 +24,8 @@ public sealed class AutonomousWorkspaceService(
     IHostConnectionPresence? host = null,
     ITaskPipeline? pipeline = null,
     Func<CancellationToken, Task>? waitForWork = null,
-    IHostReviewSync? hostReviews = null)
+    IHostReviewSync? hostReviews = null,
+    IAssignedEpicQueue? epics = null)
 {
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _runs = new(StringComparer.Ordinal);
     private readonly Func<CancellationToken, Task> _waitForWork = waitForWork ?? (token => Task.Delay(TimeSpan.FromSeconds(30), token));
@@ -227,9 +228,14 @@ public sealed class AutonomousWorkspaceService(
                     // Many workspaces draw from one queue, so the task is only ours once the queue
                     // says so. Losing the race means another workspace took it: choose again
                     // rather than open the same issue twice.
-                    var taken = role.Trigger == RoleTriggerKind.ProposalAwaitingReview
-                        ? await proposals.TryTakeAsync(workspaceId, next.Id, cancellationToken)
-                        : await issues.TryHoldAsync(workspaceId, next.Id, cancellationToken);
+                    var taken = role.Trigger switch
+                    {
+                        RoleTriggerKind.ProposalAwaitingReview =>
+                            await proposals.TryTakeAsync(workspaceId, next.Id, cancellationToken),
+                        RoleTriggerKind.EpicTicketMerged =>
+                            epics is not null && await epics.TryTakeAsync(workspaceId, next.Id, cancellationToken),
+                        _ => await issues.TryHoldAsync(workspaceId, next.Id, cancellationToken)
+                    };
                     if (!taken)
                         continue;
 
@@ -257,10 +263,15 @@ public sealed class AutonomousWorkspaceService(
 
                 if (pipeline is not null)
                 {
-                    var fresh = await scheduling.StartFreshSessionAsync(workspaceId, $"#{task.Number} {task.Title}", cancellationToken);
-                    if (fresh.Error is not null)
+                    var key = pipeline.LifecycleKey(workspaceId, task);
+                    var ensured = await scheduling.EnsureLifecycleSessionAsync(
+                        workspaceId,
+                        key,
+                        $"#{task.Number} {task.Title}",
+                        cancellationToken);
+                    if (ensured.Error is not null)
                     {
-                        Record(workspaceId, "blocked", task, LoopTerminal.Failed, "schedule", fresh.Error, []);
+                        Record(workspaceId, "blocked", task, LoopTerminal.Failed, "schedule", ensured.Error, []);
                         return;
                     }
                 }
@@ -281,9 +292,14 @@ public sealed class AutonomousWorkspaceService(
                 }
                 else
                 {
-                    var work = role.Trigger == RoleTriggerKind.ProposalAwaitingReview
-                        ? $"Review proposal {task.Id}: {task.Title}\n{task.Url}\n\n{task.Body}"
-                        : $"Work on issue #{task.Number}: {task.Title}\n\n{task.Body}";
+                    var work = role.Trigger switch
+                    {
+                        RoleTriggerKind.ProposalAwaitingReview =>
+                            $"Review proposal {task.Id}: {task.Title}\n{task.Url}\n\n{task.Body}",
+                        RoleTriggerKind.EpicTicketMerged =>
+                            $"Assess epic #{task.Number}: {task.Title}\n{task.Url}\n\n{task.Body}",
+                        _ => $"Work on issue #{task.Number}: {task.Title}\n\n{task.Body}"
+                    };
                     prompt = current.Role is null ? work : $"{current.Role.Prompt}\n\n{work}";
                 }
                 var result = await loop.RunAsync(
@@ -313,7 +329,9 @@ public sealed class AutonomousWorkspaceService(
                 else
                 {
                     completed.Add(TaskKey(role.Trigger, task.Id));
-                    if (role.Trigger != RoleTriggerKind.ProposalAwaitingReview)
+                    if (role.Trigger == RoleTriggerKind.EpicTicketMerged)
+                        epics?.Complete(task.Id);
+                    else if (role.Trigger != RoleTriggerKind.ProposalAwaitingReview)
                         await issues.CompleteAsync(workspaceId, task.Id, cancellationToken);
                     await DrainCompletedAsync(workspaceId, role, completed, cancellationToken);
                 }
@@ -352,6 +370,14 @@ public sealed class AutonomousWorkspaceService(
             return proposal is null ? null : ToIssue(proposal);
         }
 
+        if (role.Trigger == RoleTriggerKind.EpicTicketMerged)
+        {
+            if (epics is null)
+                return null;
+            var awaiting = await epics.ListAwaitingAsync(workspaceId, cancellationToken);
+            return awaiting.FirstOrDefault(item => !completed.Contains(TaskKey(RoleTriggerKind.EpicTicketMerged, item.Id)));
+        }
+
         var assigned = await issues.ListAssignedAsync(workspaceId, current.QueueOrder, cancellationToken);
         return assigned.FirstOrDefault(item => !completed.Contains(TaskKey(RoleTriggerKind.IssueAssigned, item.Id)));
     }
@@ -370,6 +396,15 @@ public sealed class AutonomousWorkspaceService(
             return;
         }
 
+        if (role.Trigger == RoleTriggerKind.EpicTicketMerged)
+        {
+            if (epics is null)
+                return;
+            var awaiting = await epics.ListAwaitingAsync(workspaceId, cancellationToken);
+            epics.Replace(workspaceId, [.. awaiting.Where(item => !completed.Contains(TaskKey(RoleTriggerKind.EpicTicketMerged, item.Id)))]);
+            return;
+        }
+
         var assigned = await issues.ListAssignedAsync(workspaceId, current.QueueOrder, cancellationToken);
         issues.Replace(workspaceId, [.. assigned.Where(item => !completed.Contains(TaskKey(RoleTriggerKind.IssueAssigned, item.Id)))]);
     }
@@ -377,8 +412,12 @@ public sealed class AutonomousWorkspaceService(
     private static AutonomyPreconditionDto Item(string id, bool satisfied) =>
         new(id, satisfied, satisfied ? null : AutonomyPreconditions.Remedy(id));
 
-    private static string TaskKey(RoleTriggerKind? trigger, string id) =>
-        trigger == RoleTriggerKind.ProposalAwaitingReview ? $"proposal:{id}" : $"issue:{id}";
+    private static string TaskKey(RoleTriggerKind? trigger, string id) => trigger switch
+    {
+        RoleTriggerKind.ProposalAwaitingReview => $"proposal:{id}",
+        RoleTriggerKind.EpicTicketMerged => $"epic:{id}",
+        _ => $"issue:{id}"
+    };
 
     private static AssignedIssue ToIssue(AssignedProposal proposal) =>
         new(proposal.Id, proposal.Number, proposal.Title, proposal.Body, proposal.CreatedAt, proposal.CreatedAt, proposal.Url);

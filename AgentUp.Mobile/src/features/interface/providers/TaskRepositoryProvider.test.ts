@@ -60,6 +60,12 @@ test('each kind of review counts what is under review now against what still nee
   const counts = repositoryCounts({ repository, queue, working, work });
   assert.equal(counts.dev, '1/2');
   assert.equal(counts.pm, '0/1');
+  assert.equal(counts.epics, '0');
+});
+
+test('an open epic counts on the repository card', () => {
+  const withEpic = { ...work, epics: [{ id: 'M-1', number: 1, title: 'Checkout', url: 'u', openTickets: 2, closedTickets: 1, kind: 'milestone' }] };
+  assert.equal(repositoryCounts({ repository, queue, working, work: withEpic }).epics, '1');
 });
 
 test('a repository not read yet still counts its tasks and marks what it does not know', () => {
@@ -67,6 +73,7 @@ test('a repository not read yet still counts its tasks and marks what it does no
     issues: `1/3/${UNKNOWN_COUNT}`,
     dev: UNKNOWN_COUNT,
     pm: UNKNOWN_COUNT,
+    epics: UNKNOWN_COUNT,
   });
 });
 
@@ -76,6 +83,17 @@ test('an open issue opens with its description as markdown', () => {
   assert.equal(detail?.meta, 'Open issue');
   assert.equal(detail?.markdown, '## Cart\n\nThe badge lags.');
   assert.equal(detail?.url, 'https://host/issues/57');
+});
+
+test('an open epic opens with how many tickets it still holds', () => {
+  const withEpic = {
+    ...work,
+    epics: [{ id: 'M-1', number: 1, title: 'Checkout', url: 'https://host/milestones/1', body: 'Keep the cart.', openTickets: 2, closedTickets: 1, kind: 'milestone' }],
+  };
+  const detail = taskDetail('M-1', { repository, queue, working, work: withEpic, names: new Map() });
+  assert.equal(detail?.title, '#1 · Checkout');
+  assert.equal(detail?.meta, 'Epic · 1 closed / 2 open');
+  assert.equal(detail?.markdown, 'Keep the cart.');
 });
 
 test('a task a member holds names who holds it and where it stands', () => {

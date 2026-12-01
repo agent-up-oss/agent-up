@@ -62,7 +62,8 @@ public sealed record ForgeIssue(
     string? AssigneeLogin = null,
     IReadOnlyList<ForgeLabel>? Labels = null,
     string? Author = null,
-    int Comments = 0);
+    int Comments = 0,
+    int? MilestoneNumber = null);
 
 /// <summary>
 /// A label on an issue or pull request. <paramref name="Color"/> is the host's six-digit hex
@@ -118,7 +119,8 @@ public sealed record ForgePullRequest(
     string? HeadOwner = null,
     IReadOnlyList<ForgeLabel>? Labels = null,
     string? Author = null,
-    int Comments = 0);
+    int Comments = 0,
+    int? MilestoneNumber = null);
 
 /// <summary>
 /// What a personal access token can do for the task list. Both have to be true before the token
@@ -126,3 +128,37 @@ public sealed record ForgePullRequest(
 /// see pull requests cannot say which reviews are still owed.
 /// </summary>
 public sealed record ForgeTokenAccess(bool CanListRepositories, bool CanReadPullRequests, string? Detail);
+
+/// <summary>
+/// An epic the host tracks: a GitHub milestone, a Forgejo milestone, or a Forgejo native epic.
+/// Tickets (issues) hang off it. <paramref name="Kind"/> is <c>milestone</c> or <c>epic</c>.
+/// </summary>
+public sealed record ForgeEpic(
+    string Id,
+    int Number,
+    string Title,
+    string Body,
+    string Url,
+    string State,
+    int OpenTickets,
+    int ClosedTickets,
+    DateTimeOffset? DueOn = null,
+    string Kind = "milestone");
+
+/// <summary>Open a ticket on the host, optionally hanging it on an epic or milestone.</summary>
+public sealed record ForgeCreateIssueCommand(string Title, string Body, int? MilestoneNumber = null);
+
+/// <summary>
+/// A pull request that has already merged into the default branch. The epic manager wakes on
+/// these: a ticket in its epic just landed.
+/// </summary>
+public sealed record ForgeMergedPullRequest(
+    string Id,
+    int Number,
+    string Title,
+    string Url,
+    string HeadRef,
+    string BaseRef,
+    DateTimeOffset MergedAt,
+    string? Body = null,
+    int? MilestoneNumber = null);

@@ -187,7 +187,8 @@ public partial class CommandCenterView : UserControl
             main.Agent.SystemPrompt,
             main.Agent.CustomizationPrompt,
             main.Agent.DefaultSystemPrompt,
-            main.Agent.PromptOverwrite));
+            main.Agent.PromptOverwrite,
+            _board.VisibleEpics));
         if (center.SceneId is "agent-settings")
             binding.State["chatSettings"] = "1";
         var stamp = Stamp(center.SceneId, binding);
@@ -366,6 +367,9 @@ public partial class CommandCenterView : UserControl
                 break;
             case "tasks-pm-review":
                 ShowTasksTab("pm");
+                break;
+            case "tasks-epics":
+                ShowTasksTab("epics");
                 break;
             case "nav-settings":
                 center.ShowNav(2);

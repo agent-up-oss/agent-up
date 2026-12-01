@@ -105,4 +105,24 @@ public sealed class GithubForgeCapability : IForgeCapability
         string endpointUrl,
         CancellationToken cancellationToken = default)
         => _api.ReadTokenAccessAsync(token, endpointUrl, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(ForgeRequest request, CancellationToken cancellationToken = default)
+        => _api.ListEpicsAsync(request, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        ForgeRequest request,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+        => _api.ListEpicTicketsAsync(request, epicNumber, cancellationToken);
+
+    public Task<ForgeIssue?> CreateIssueAsync(
+        ForgeRequest request,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken = default)
+        => _api.CreateIssueAsync(request, command, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+        => _api.ListMergedPullRequestsAsync(request, cancellationToken);
 }

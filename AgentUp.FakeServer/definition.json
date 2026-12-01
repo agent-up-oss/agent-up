@@ -5278,18 +5278,18 @@
           }
         ],
         "role": {
-          "prompt": "You are Mia. When a proposal is waiting on review, replay its validation flows and submit one review. Nothing is waiting on you yet, so you stand by. You cannot commit and you cannot push.",
+          "prompt": "You are Mia. When a ticket in an epic lands, try the product, open follow-up tickets if the epic still needs work, and submit an assessment. You cannot commit and you cannot push.",
           "tools": [
-            "list_validation_flows",
-            "play_validation_flow",
+            "get_epic",
+            "create_ticket",
+            "submit_epic_assessment",
             "browser_navigate",
             "browser_screenshot",
-            "browser_inspect",
-            "export_workspace_review_snapshot"
+            "browser_inspect"
           ],
-          "trigger": "ProposalAwaitingReview",
-          "termination": "ReviewSubmitted",
-          "review": "Pm"
+          "trigger": "EpicTicketMerged",
+          "termination": "EpicAssessed",
+          "review": "Epic"
         }
       },
       "scripts": []
@@ -12709,7 +12709,7 @@
       "url": "https://github.com/example/repository/issues/36",
       "queuedAt": "2026-03-01T11:05:00Z",
       "targetWorkspaceId": null,
-      "heldByWorkspaceId": "mia",
+      "heldByWorkspaceId": "lucy",
       "stage": "inReview",
       "proposal": {
         "number": "58",

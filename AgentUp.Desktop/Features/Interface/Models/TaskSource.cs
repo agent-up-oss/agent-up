@@ -43,5 +43,16 @@ public sealed record TaskSourceRepository(
 /// <summary>An open pull request and the review standings the Server inferred from it.</summary>
 public sealed record TaskSourcePull(string Id, int Number, string Title, string Url, IReadOnlyList<TaskSourceReview> Reviews);
 
+/// <summary>An open epic or milestone on the Tasks board's Epics tab.</summary>
+public sealed record TaskSourceEpic(
+    string Id,
+    int Number,
+    string Title,
+    string Url,
+    int OpenTickets,
+    int ClosedTickets,
+    string Kind = "milestone",
+    string Body = "");
+
 /// <summary>One kind of review. Standing is waiting, reviewing, or reviewed.</summary>
 public sealed record TaskSourceReview(string Kind, string Standing, string? Login, string? Verdict);

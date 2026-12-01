@@ -14,7 +14,7 @@ using AgentUp.Server.Tests.Fake;
 namespace AgentUp.Server.Tests.Support;
 
 /// <summary>
-/// The services around a two-member team - an author, bob, and a dev reviewer, lucy - on one
+/// The services around a three-member team - an author, bob, a dev reviewer, lucy, and an epic manager, mia - on one
 /// repository, with Git and the host faked. It composes services only: which tasks are queued is
 /// each test's to arrange.
 /// </summary>
@@ -25,9 +25,11 @@ internal static class TaskTeamComposition
         var workspaces = new WorkspaceQueryController(ServerTestComposition.CreateRegistry());
         var bob = (await workspaces.RegisterAsync(ServerDomain.Workspace().Build())).Id;
         var lucy = (await workspaces.RegisterAsync(ServerDomain.SecondWorkspace().Build())).Id;
+        var mia = (await workspaces.RegisterAsync(ServerDomain.ThirdWorkspace().Build())).Id;
         var settings = new InMemoryAgentWorkspaceSettingsRepository();
         var members = new TeamMemberController(new TeamMemberService(settings, workspaces));
         members.Set(lucy, TeamMemberKind.DevReviewer);
+        members.Set(mia, TeamMemberKind.EpicManager);
         var forge = new StubForgeCapability();
         forge.Accounts["bob-token"] = "bob";
         forge.Accounts["lucy-token"] = "lucy";
@@ -52,10 +54,11 @@ internal static class TaskTeamComposition
         var progress = new MemoryRoleProgress();
         var applications = new FixedReviewApplicationHost(["http://127.0.0.1:5701/"], startError);
         var requirements = new TaskReviewRequirementService(forgeController, workspaces, settings);
-        var pipeline = new TaskPipelineService(queue, forgeController, new GitWorkspaceController(changes), new GitQueryController(changes), workspaces, settings, progress, requirements, applications);
+        var epics = new MemoryAssignedEpicQueue();
+        var pipeline = new TaskPipelineService(queue, forgeController, new GitWorkspaceController(changes), new GitQueryController(changes), workspaces, settings, progress, requirements, applications, epics: epics);
         var evidence = new FixedReviewEvidenceSource();
-        var work = new TaskWorkController(new TaskWorkService(queue, pipeline, forgeController, settings, evidence));
-        return new TaskTeam(pipeline, queue, git, transport, forge, progress, bob, lucy, forgeController, new GitQueryController(changes), members, applications, settings, workspaces, work, evidence);
+        var work = new TaskWorkController(new TaskWorkService(queue, pipeline, forgeController, settings, evidence, epics));
+        return new TaskTeam(pipeline, queue, git, transport, forge, progress, bob, lucy, forgeController, new GitQueryController(changes), members, applications, settings, workspaces, work, evidence, mia, epics);
     }
 }
 
@@ -75,4 +78,6 @@ internal sealed record TaskTeam(
     InMemoryAgentWorkspaceSettingsRepository Settings,
     WorkspaceQueryController Workspaces,
     TaskWorkController Work,
-    FixedReviewEvidenceSource Evidence);
+    FixedReviewEvidenceSource Evidence,
+    string Mia,
+    MemoryAssignedEpicQueue Epics);

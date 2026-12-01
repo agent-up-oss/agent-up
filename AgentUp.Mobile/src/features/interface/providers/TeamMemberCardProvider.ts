@@ -17,6 +17,7 @@ const kindLabel: Record<TeamMemberKind, string> = {
   Author: 'Author',
   DevReviewer: 'Dev reviewer',
   PmReviewer: 'PM reviewer',
+  EpicManager: 'Epic manager',
 };
 
 const healthy = 'au-status-dot--healthy';
@@ -42,7 +43,7 @@ export function memberKindOf(standing: TeamStanding): TeamMemberKind {
 export function heldTask(standing: TeamStanding, tasks: QueuedTask[]): QueuedTask | null {
   const id = standing.workspaceId;
   const kind = memberKindOf(standing);
-  if (kind === 'Author') return tasks.find(task => task.heldByWorkspaceId === id) ?? null;
+  if (kind === 'Author' || kind === 'EpicManager') return tasks.find(task => task.heldByWorkspaceId === id) ?? null;
   const keeps = (task: QueuedTask) =>
     (kind === 'DevReviewer' ? task.devReviewerWorkspaceId : task.pmReviewerWorkspaceId) === id;
   return tasks.find(task => keeps(task) && task.stage !== 'approved')
@@ -74,6 +75,7 @@ export function memberStatus(standing: TeamStanding, task: QueuedTask | null): {
       review.workspaceId === standing.workspaceId && (revision === null || review.revision === revision));
     if (own?.verdict === 'approve') return { label: 'Approved', tone: healthy };
     if (own?.verdict === 'requestChanges') return { label: 'Changes requested', tone: warning };
+    if (kind === 'EpicManager') return { label: 'Assessing', tone: healthy };
     return { label: kind === 'PmReviewer' ? 'Testing' : 'Reviewing', tone: healthy };
   }
   if (standing.kind === 'working') return { label: 'Working', tone: healthy };

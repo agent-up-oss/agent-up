@@ -398,6 +398,25 @@ public sealed class CommandCenterSceneTests
             Assert.That(binding.State.ContainsKey("issuesTab"), Is.False);
             Assert.That(binding.Items["devReview"].Single().Action, Is.EqualTo("reviewing"));
             Assert.That(binding.Items["pmReview"], Is.Empty);
+            Assert.That(binding.Items["epics"], Is.Empty);
+        });
+    }
+
+    [Test]
+    public void The_tasks_board_opens_the_epics_tab()
+    {
+        var binding = CommandCenterScene.Bind(Input([], sceneId: "tasks") with
+        {
+            Epics = [new CommandCenterTaskSlot("M-1", "#1 · Checkout", "example/repository", "1 closed / 2 open", "epic")],
+            TasksTab = "epics",
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(binding.State["tasksTab"], Is.EqualTo("epics"));
+            Assert.That(binding.State["epicsTab"], Is.EqualTo("1"));
+            Assert.That(binding.Items["epics"].Single().Action, Is.EqualTo("epic"));
+            Assert.That(binding.Items["epics"].Single().Text["title"], Is.EqualTo("#1 · Checkout"));
         });
     }
 

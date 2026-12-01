@@ -28,6 +28,7 @@ public sealed class TeamMemberGrantsTests
             Assert.That(TeamMemberGrants.Author.OperationPermissions, Does.Contain("agent.prompt").And.Contain("agent.read"));
             Assert.That(TeamMemberGrants.DevReviewer.OperationPermissions, Does.Contain("agent.prompt").And.Contain("agent.read"));
             Assert.That(TeamMemberGrants.PmReviewer.OperationPermissions, Does.Not.Contain("agent.prompt"));
+            Assert.That(TeamMemberGrants.EpicManager.OperationPermissions, Does.Not.Contain("agent.prompt"));
         });
     }
 
@@ -57,6 +58,21 @@ public sealed class TeamMemberGrantsTests
             Assert.That(grants.ControlsBrowser && grants.SubmitsReviews, Is.True);
             Assert.That(grants.Fixture, Is.EqualTo(AgentFixtureKind.InProcess));
             Assert.That(grants.OperationPermissions, Does.Contain("browser.control").And.Not.Contain("git.read"));
+        });
+    }
+
+    [Test]
+    public void For_epicManagerDrivesTheBrowserWithoutReadingTheRepositoryOrSubmittingReviews()
+    {
+        var grants = TeamMemberGrants.For(TeamMemberKind.EpicManager);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grants.ReadsRepository || grants.WritesRepository || grants.SubmitsReviews, Is.False);
+            Assert.That(grants.ControlsBrowser, Is.True);
+            Assert.That(grants.Fixture, Is.EqualTo(AgentFixtureKind.InProcess));
+            Assert.That(grants.OperationPermissions, Does.Contain("browser.control").And.Not.Contain("git.read"));
+            Assert.That(grants.AllowsFixture(AgentFixtureKind.CodingAgent), Is.False);
         });
     }
 

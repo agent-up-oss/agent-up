@@ -674,6 +674,19 @@
         }
       }
     },
+    "/api/task-source/epics": {
+      "get": {
+        "tags": [
+          "TaskSource"
+        ],
+        "operationId": "TaskSourceHttpController_Epics",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
     "/api/task-source/issues": {
       "get": {
         "tags": [

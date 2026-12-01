@@ -160,6 +160,23 @@ public sealed class TaskSourceHttpTests
         });
     }
 
+    [Test]
+    public async Task Get_epicsUseTheStoredToken()
+    {
+        await using var host = await HostAsync();
+        host.Credentials.Write("bob", new TaskSourceCredential("token", "https://github.com", "github"));
+
+        var epics = await host.Client.GetFromJsonAsync<ForgeEpic[]>(
+            "/api/task-source/epics?moduleId=github&owner=acme&repository=widgets", Json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics!.Single().Number, Is.EqualTo(3));
+            Assert.That(epics.Single().Kind, Is.EqualTo("milestone"));
+            Assert.That(epics.Single().Title, Is.EqualTo("Checkout"));
+        });
+    }
+
     private static async Task<Host> HostAsync(ForgeTokenAccess? access = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = ["--urls=http://127.0.0.1:0"] });
@@ -175,6 +192,7 @@ public sealed class TaskSourceHttpTests
             Issues = [new ForgeIssue("I-7", 7, "Cart badge", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", "bob", [new ForgeLabel("bug", "d73a4a")], "mia", 1)],
             Comments = [new ForgeComment("c1", "mia", "Seen it.", DateTimeOffset.UnixEpoch, "https://example.test/7#c1")],
             PullRequests = [new ForgePullRequest("42", 42, "Product cards", "https://example.test/42", ["hector"], [])],
+            Epics = [new ForgeEpic("M-3", 3, "Checkout", "Never forget.", "https://example.test/3", "open", 2, 1)],
         };
         builder.Services.AddSingleton<IEnabledCapabilityPackages>(new FakeEnabledCapabilityPackages().WithForges(forge));
         builder.Services.AddSingleton<ITaskSourceCredentialStore>(credentials);

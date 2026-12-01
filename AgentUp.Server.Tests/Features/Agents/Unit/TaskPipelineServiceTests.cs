@@ -308,9 +308,65 @@ public sealed class TaskPipelineServiceTests
         });
     }
 
+    [Test]
+    public async Task PrepareAsync_startsTheProductForAnEpicManagerAndNeverShowsCode()
+    {
+        var team = await HoldingEpicAsync();
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+
+        var plan = await team.Pipeline.PrepareAsync(team.Mia, manager, Epic, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(team.Applications.Started, Is.EqualTo(new[] { team.Mia }));
+            Assert.That(plan.Prompt, Does.StartWith("Epic #3:"));
+            Assert.That(plan.Prompt, Does.Contain("http://127.0.0.1:5701/"));
+            Assert.That(plan.Prompt, Does.Not.Contain("+Ahoy"));
+        });
+    }
+
+    [Test]
+    public async Task FinishAsync_recordsAnEpicAssessmentFromTheReplyAndStopsTheManager()
+    {
+        var team = await HoldingEpicAsync();
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+        await team.Pipeline.PrepareAsync(team.Mia, manager, Epic, CancellationToken.None);
+
+        var outcome = await team.Pipeline.FinishAsync(team.Mia, manager, Epic, Turn("The epic is covered.\nASSESSMENT: COMPLETE"), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Published, Is.True);
+            Assert.That(team.Epics.Completed, Is.EqualTo(new[] { Epic.Id }));
+            Assert.That(team.Applications.Stopped, Is.EqualTo(new[] { team.Mia }));
+        });
+    }
+
+    [Test]
+    public async Task LifecycleKey_bindsAnAuthorToItsTicketAReviewerToItsProposalAndAManagerToItsEpic()
+    {
+        var team = await InReviewAsync();
+        team.Epics.Seed(Epic);
+        await team.Epics.TryTakeAsync(team.Mia, Epic.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(team.Pipeline.LifecycleKey(team.Bob, Issue), Is.EqualTo("ticket:acme/widgets#1"));
+            Assert.That(team.Pipeline.LifecycleKey(team.Lucy, Issue), Is.EqualTo("proposal:acme/widgets#42"));
+            Assert.That(team.Pipeline.LifecycleKey(team.Mia, Epic), Is.EqualTo("epic:acme/widgets#3"));
+        });
+    }
+
     private static readonly AgentRoleDefinition Author = TeamRoles.For(TeamMemberKind.Author, null);
     private static readonly AgentRoleDefinition Reviewer = TeamRoles.For(TeamMemberKind.DevReviewer, null);
     private static readonly AssignedIssue Issue = ServerDomain.Issue().Titled("Say Ahoy").WithBody("In src/greeting.js replace Hello with Ahoy.").Build();
+    private static readonly AssignedIssue Epic = ServerDomain.Issue()
+        .Numbered(3)
+        .Identified("epic:acme/widgets#3:pr:9")
+        .Titled("Checkout that never forgets")
+        .WithBody("A ticket in this epic landed as pull request #9.")
+        .At("https://example.test/milestones/3")
+        .Build();
 
     private static LoopRunResult Turn(string reply) => new LoopRunResultBuilder().StopReason("settled").Replying(reply).Build();
 
@@ -329,6 +385,14 @@ public sealed class TaskPipelineServiceTests
         var team = await TaskTeamComposition.ComposeAsync(startError);
         team.Queue.Enqueue(new QueuedTask("1", "acme", "widgets", 1, "Say Ahoy", "In src/greeting.js replace Hello with Ahoy.", "https://example.test/1", DateTimeOffset.UnixEpoch));
         team.Queue.TryClaim(team.Bob, "acme", "widgets", "1");
+        return team;
+    }
+
+    private static async Task<TaskTeam> HoldingEpicAsync()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+        team.Epics.Seed(Epic);
+        await team.Epics.TryTakeAsync(team.Mia, Epic.Id, CancellationToken.None);
         return team;
     }
 }

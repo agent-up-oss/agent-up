@@ -244,6 +244,7 @@ public static class ServiceRegistration
             loopback: provider.GetRequiredService<AgentLoopbackEndpoint>(),
             proxy: provider.GetRequiredService<AgentModelProxyAccess>(),
             loopbackBaseUrl: () => provider.GetRequiredService<AgentMcpServerProvider>().LoopbackBaseUrl()));
+        builder.Services.AddSingleton<IInProcessTranscriptStore>(_ => new FileInProcessTranscriptStore(dataDir));
         builder.Services.AddSingleton<IAgentProcessFactory, AgentProcessFactory>();
         builder.Services.AddSingleton<AgentEventFrameProvider>();
         builder.Services.AddSingleton<AgentEventService>();
@@ -296,6 +297,8 @@ public static class ServiceRegistration
         // Reviewers are offered the tasks whose open revision they have not reviewed, including
         // host pull requests adopted on the idle wait.
         builder.Services.AddSingleton<IAssignedProposalQueue, CuratedProposalQueue>();
+        builder.Services.AddSingleton<IEpicWorkStore>(_ => new JsonEpicWorkStore(dataDir));
+        builder.Services.AddSingleton<IAssignedEpicQueue, EpicQueueService>();
         builder.Services.AddSingleton<IHostReviewSync, HostReviewQueueService>();
         builder.Services.AddSingleton<IReviewBrowser, WorkspaceReviewBrowserProvider>();
         builder.Services.AddSingleton<IReviewApplicationHost>(sp => new WorkspaceReviewApplicationProvider(
@@ -329,7 +332,8 @@ public static class ServiceRegistration
                 sp.GetService<IHostConnectionPresence>(),
                 sp.GetRequiredService<ITaskPipeline>(),
                 waitForWork: null,
-                hostReviews: sp.GetService<IHostReviewSync>()).ReconcileAfterRestart());
+                hostReviews: sp.GetService<IHostReviewSync>(),
+                epics: sp.GetService<IAssignedEpicQueue>()).ReconcileAfterRestart());
         builder.Services.AddSingleton<LoopScenarioCatalog>();
         builder.Services.AddSingleton<LoopOutcomeBaselineStore>();
         builder.Services.AddSingleton<WorkspaceEventFrameProvider>();

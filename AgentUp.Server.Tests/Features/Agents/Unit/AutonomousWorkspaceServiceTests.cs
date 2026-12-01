@@ -516,6 +516,9 @@ public sealed class AutonomousWorkspaceServiceTests
 
         public Task<TaskTurnOutcome> FinishAsync(string workspaceId, AgentRoleDefinition role, AssignedIssue task, LoopRunResult result, CancellationToken cancellationToken)
             => Task.FromResult(Outcome);
+
+        public string LifecycleKey(string workspaceId, AssignedIssue task) =>
+            AgentLifecycleKeys.Ticket("", "", task.Number);
     }
 
     [Test]

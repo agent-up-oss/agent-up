@@ -80,6 +80,9 @@ public static class McpToolPermissionMap
         ["get_task"] = OperationPermissions.WorkspaceRead,
         ["submit_review"] = OperationPermissions.WorkspaceRead,
         ["submit_work"] = OperationPermissions.GitWrite,
+        ["get_epic"] = OperationPermissions.WorkspaceRead,
+        ["create_ticket"] = OperationPermissions.WorkspaceRead,
+        ["submit_epic_assessment"] = OperationPermissions.WorkspaceRead,
 
         ["train_record_decision"] = OperationPermissions.AgentPrompt,
         ["train_list_decisions"] = OperationPermissions.AgentRead,

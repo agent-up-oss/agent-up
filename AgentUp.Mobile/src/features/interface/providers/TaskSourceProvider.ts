@@ -1,6 +1,6 @@
 import { jsonBody, requestServerJson, type ServerSession } from '@/features/servers/providers/ServerRequestProvider';
 import type { OfferedIssue, TaskComment } from '../models/TaskQueue';
-import type { TaskSource, TaskSourcePull, TaskSourceRepository } from '../models/TaskSource';
+import type { TaskSource, TaskSourceEpic, TaskSourcePull, TaskSourceRepository } from '../models/TaskSource';
 
 /** The forge connections, without their tokens. */
 export async function readTaskSource(
@@ -106,6 +106,24 @@ export async function readRepositoryPulls(
   return (await requestServerJson<TaskSourcePull[]>(
     server,
     `/api/task-source/pulls?${query}`,
+    undefined,
+    undefined,
+    request,
+  )) ?? [];
+}
+
+/** The open epics of one repository. */
+export async function readRepositoryEpics(
+  server: ServerSession,
+  moduleId: string,
+  owner: string,
+  repository: string,
+  request: typeof fetch = fetch,
+): Promise<TaskSourceEpic[]> {
+  const query = new URLSearchParams({ moduleId, owner, repository });
+  return (await requestServerJson<TaskSourceEpic[]>(
+    server,
+    `/api/task-source/epics?${query}`,
     undefined,
     undefined,
     request,

@@ -85,6 +85,30 @@ public sealed class AgentSessionRepositoryTests
     }
 
     [Test]
+    public void FindByLifecycle_returnsTheSessionKeyedToThatWork()
+    {
+        var (_, repository) = Repository();
+        repository.Upsert(Session("workspace", "ticket-session", DateTimeOffset.UnixEpoch) with
+        {
+            LifecycleKey = "ticket:acme/widgets#1",
+        });
+        repository.Upsert(Session("workspace", "other-session", DateTimeOffset.UtcNow) with
+        {
+            LifecycleKey = "ticket:acme/widgets#2",
+        });
+        repository.Upsert(Session("other", "ticket-session", DateTimeOffset.UtcNow) with
+        {
+            LifecycleKey = "ticket:acme/widgets#1",
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(repository.FindByLifecycle("workspace", "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("ticket-session"));
+            Assert.That(repository.FindByLifecycle("workspace", "epic:acme/widgets#3"), Is.Null);
+        });
+    }
+
+    [Test]
     public void EmptyAndInvalidFilesReturnAnEmptyList()
     {
         var (directory, repository) = Repository();

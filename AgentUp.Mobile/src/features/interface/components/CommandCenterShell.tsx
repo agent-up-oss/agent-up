@@ -33,7 +33,7 @@ import { repositoryCounts, taskDetail, type RepositoryWork } from '../providers/
 import { memberTaskTarget } from '../providers/TeamMemberCardProvider';
 import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
-import { readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
+import { readRepositoryEpics, readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
 import { forgeHostLabel, repositoryId } from '../models/TaskSource';
 import type { TaskComment } from '../models/TaskQueue';
 import {
@@ -236,8 +236,9 @@ function CommandCenterBinder() {
       Promise.all([
         readRepositoryIssues(activeServer, repository.moduleId, repository.owner, repository.name),
         readRepositoryPulls(activeServer, repository.moduleId, repository.owner, repository.name),
+        readRepositoryEpics(activeServer, repository.moduleId, repository.owner, repository.name),
       ])
-        .then(([issues, pulls]) => { if (live) setRepoWork(current => ({ ...current, [id]: { issues, pulls } })); })
+        .then(([issues, pulls, epics]) => { if (live) setRepoWork(current => ({ ...current, [id]: { issues, pulls, epics } })); })
         .catch(() => undefined);
     }
     return () => { live = false; };
@@ -292,6 +293,7 @@ function CommandCenterBinder() {
       })),
     })),
     pulls: openRepo ? pulls : undefined,
+    epics: openRepo ? openWork?.epics : undefined,
     repoCounts: Object.fromEntries(source.repositories.map(repository => {
       const id = repositoryId(repository);
       return [id, repositoryCounts({

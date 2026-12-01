@@ -17,6 +17,7 @@ HTTP routes owned by the Task Source slice.
 | `PUT` | `/api/task-source` | Set |
 | `DELETE` | `/api/task-source/{workspaceId}` | Forget |
 | `GET` | `/api/task-source/comments` | Comments |
+| `GET` | `/api/task-source/epics` | Epics |
 | `GET` | `/api/task-source/issues` | Issues |
 | `GET` | `/api/task-source/pulls` | Pulls |
 | `GET` | `/api/task-source/repositories` | Repositories |

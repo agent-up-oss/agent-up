@@ -23,7 +23,7 @@ export type ReviewSlotKind = 'dev' | 'pm';
 export type ReviewMark = 'none' | 'approved' | 'warning' | 'blocked';
 
 /** What a team member is on this Server: the kind its grants are read from. */
-export type TeamMemberKind = 'Author' | 'DevReviewer' | 'PmReviewer';
+export type TeamMemberKind = 'Author' | 'DevReviewer' | 'PmReviewer' | 'EpicManager';
 
 /** One of the two review slots on a proposal, and what fills it. */
 export type ReviewSlot = { kind: ReviewSlotKind; mark: ReviewMark };
@@ -186,7 +186,7 @@ export function composeStanding(
 
 /** The kind the Server named, or null for anything it does not define. */
 export function teamMemberKind(kind: string | null | undefined): TeamMemberKind | null {
-  return kind === 'Author' || kind === 'DevReviewer' || kind === 'PmReviewer' ? kind : null;
+  return kind === 'Author' || kind === 'DevReviewer' || kind === 'PmReviewer' || kind === 'EpicManager' ? kind : null;
 }
 
 /**

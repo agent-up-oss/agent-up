@@ -27,10 +27,42 @@ public sealed class TaskPipelineService(
     IRoleProgress progress,
     TaskReviewRequirementService requirements,
     IReviewApplicationHost? applications = null,
-    ILogger<TaskPipelineService>? logger = null) : ITaskPipeline
+    ILogger<TaskPipelineService>? logger = null,
+    IAssignedEpicQueue? epics = null) : ITaskPipeline
 {
+    public string LifecycleKey(string workspaceId, AssignedIssue task)
+    {
+        var member = settings.Get(workspaceId).Member;
+        var queued = Find(workspaceId, task.Id);
+        if (member == TeamMemberKind.EpicManager)
+        {
+            var parsed = AgentLifecycleKeys.ParseEpic(task.Id);
+            return parsed is { } epic
+                ? AgentLifecycleKeys.Epic(epic.Owner, epic.Repository, epic.Number)
+                : AgentLifecycleKeys.Epic("", "", task.Number);
+        }
+
+        if (TeamRoles.Reviews(member) && queued?.Proposal is not null)
+            return AgentLifecycleKeys.Proposal(queued.Owner, queued.Repository, queued.Proposal.Number);
+        if (queued is not null)
+            return AgentLifecycleKeys.Ticket(queued.Owner, queued.Repository, queued.Number);
+        return AgentLifecycleKeys.Ticket("", "", task.Number);
+    }
+
     public async Task<TaskTurnPlan> PrepareAsync(string workspaceId, AgentRoleDefinition role, AssignedIssue issue, CancellationToken cancellationToken)
     {
+        if (role.Trigger == RoleTriggerKind.EpicTicketMerged)
+        {
+            try
+            {
+                return await PrepareEpicAsync(workspaceId, role, issue, cancellationToken);
+            }
+            catch (HttpRequestException exception)
+            {
+                return TaskTurnPlan.Refused($"The host could not be reached: {exception.Message}");
+            }
+        }
+
         var task = Find(workspaceId, issue.Id);
         if (task is null)
             return TaskTurnPlan.Refused("The task is no longer in the queue.");
@@ -48,6 +80,15 @@ public sealed class TaskPipelineService(
 
     public async Task<TaskTurnOutcome> FinishAsync(string workspaceId, AgentRoleDefinition role, AssignedIssue issue, LoopRunResult result, CancellationToken cancellationToken)
     {
+        if (role.Trigger == RoleTriggerKind.EpicTicketMerged)
+        {
+            if (progress.Satisfied(workspaceId, role.Termination))
+                return TaskTurnOutcome.Done();
+            if (!HasEpicAssessment(result.Reply))
+                return TaskTurnOutcome.Blocked("no_assessment", "The epic manager did not end with ASSESSMENT: COMPLETE or ASSESSMENT: MORE_TICKETS, so nothing was recorded.");
+            return await AssessEpicAsync(workspaceId, issue, cancellationToken);
+        }
+
         var task = Find(workspaceId, issue.Id);
         if (task is null)
             return TaskTurnOutcome.Blocked("task_missing", "The task left the queue while it was being worked.");
@@ -137,6 +178,57 @@ public sealed class TaskPipelineService(
         }
         var diff = await gitRead.GetDiffAsync(workspaceId, $"refs/remotes/origin/{task.Proposal.BaseBranch}", "HEAD", cancellationToken) ?? "";
         return TaskTurnPlan.Ready(TaskPrompts.Reviewer(role, task, diff));
+    }
+
+    /// <summary>
+    /// An epic manager never reads the repository: the Server starts the default branch so it can
+    /// try the product, the way a product reviewer tries a revision.
+    /// </summary>
+    private async Task<TaskTurnPlan> PrepareEpicAsync(
+        string workspaceId,
+        AgentRoleDefinition role,
+        AssignedIssue issue,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> addresses = [];
+        if (applications is not null)
+        {
+            var (running, error) = await applications.RunAsync(workspaceId, cancellationToken);
+            if (error is not null)
+                return TaskTurnPlan.Refused($"The product did not start: {error}");
+            addresses = running;
+        }
+
+        return TaskTurnPlan.Ready(TaskPrompts.EpicManager(role, issue, addresses));
+    }
+
+    /// <summary>
+    /// Records that the epic was judged and frees the manager. <c>create_ticket</c> does not
+    /// call this; only an assessment does.
+    /// </summary>
+    public async Task<TaskTurnOutcome> AssessEpicAsync(string workspaceId, AssignedIssue epic, CancellationToken cancellationToken)
+    {
+        progress.Record(workspaceId, RoleTerminationKind.EpicAssessed);
+        epics?.Complete(epic.Id);
+        if (applications is not null)
+            await applications.StopAsync(workspaceId, cancellationToken);
+        return TaskTurnOutcome.Done();
+    }
+
+    private static bool HasEpicAssessment(string? reply)
+    {
+        if (string.IsNullOrWhiteSpace(reply))
+            return false;
+        foreach (var line in reply.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("ASSESSMENT:", StringComparison.OrdinalIgnoreCase)
+                && (trimmed.Contains("COMPLETE", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.Contains("MORE_TICKETS", StringComparison.OrdinalIgnoreCase)))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
