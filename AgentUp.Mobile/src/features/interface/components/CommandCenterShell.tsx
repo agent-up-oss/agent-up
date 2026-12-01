@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { usesSheet } from '@agent-up/chat/providers/SheetProvider';
 import { createNewUiScene } from '@agent-up/design-system/new-ui-scene';
@@ -67,6 +67,7 @@ import {
   tokenSave,
   type TasksTab,
 } from '../providers/CommandCenterSceneProvider';
+import { phoneSheetStack, sheetSlotAppear } from '../providers/PhoneSheetStackProvider';
 
 const Scene = createNewUiScene(React, { View, Text, Pressable, ScrollView, Icon: SceneIcon, TextInput });
 // The team stays drawn under an open member's sheet. It is a scene of its own, so the drafts a
@@ -103,13 +104,13 @@ function CommandCenterBinder() {
   // Every repository's issues and pull requests, by repository id: the cards count them, and the
   // open repository's queues read them.
   const [repoWork, setRepoWork] = useState<Record<string, RepositoryWork>>({});
-  // The task opened from the open repository, and requests for its sheet and the repository's to close.
+  // The task opened from the open repository.
   const [openTask, setOpenTask] = useState<string | null>(null);
   // The open task's conversation, by repository and number, read when the task opens.
   const [taskComments, setTaskComments] = useState<Record<string, TaskComment[] | 'failed'>>({});
   const [commentsNonce, setCommentsNonce] = useState(0);
-  const [closeTask, setCloseTask] = useState(0);
-  const [closeRepo, setCloseRepo] = useState(0);
+  const [closeCover, setCloseCover] = useState(0);
+  const [closeBase, setCloseBase] = useState(0);
   const [repoNonce, setRepoNonce] = useState(0);
   const [section, setSection] = useState<Section>('overview');
   const [openAgent, setOpenAgent] = useState<string | null>(null);
@@ -117,9 +118,7 @@ function CommandCenterBinder() {
   const linked = useLocalSearchParams<{ open?: string | string[] }>().open;
   const linkedMember = Array.isArray(linked) ? linked[0] : linked;
   const followedLink = useRef<string | null>(null);
-  // Requests for the open member's sheet, and the application or file sheet over it, to slide down.
-  const [closeMember, setCloseMember] = useState(0);
-  const [closeInner, setCloseInner] = useState(0);
+  // Requests for the covering base sheet, and the file, application, or task sheet over it, to slide down.
   const [openApplication, setOpenApplication] = useState<string | null>(null);
   // On a phone a member, an application and a file open as sheets; wider than a phone nothing
   // overlaps, and each is a page with a back button instead.
@@ -340,10 +339,23 @@ function CommandCenterBinder() {
     validationSummary: '',
   };
   const model = commandCenterScene(sceneInput);
-  // What the open member's sheet covers: the page the member was opened from.
-  // On a phone an open repository is a sheet over the Tasks page, the way a member is over the team.
-  const repoSheet = phone && !agent && nav === 1 && openRepo !== null;
-  const team = (agent || repoSheet) && phone
+  // One sheet per stack depth on a phone. A first presentation slides the covering sheet up;
+  // switching it to another page loads that page in the same sheet and replaces the stack under it.
+  const stack = phoneSheetStack({
+    phone,
+    nav,
+    openWorkspaceId: agent?.workspaceId ?? null,
+    openRepoId,
+    openTask,
+    section,
+    openFile,
+    applicationName,
+  });
+  const previousStack = useRef(stack);
+  const baseAppear = sheetSlotAppear(previousStack.current, stack, 'base');
+  const coverAppear = sheetSlotAppear(previousStack.current, stack, 'cover');
+  useLayoutEffect(() => { previousStack.current = stack; });
+  const team = stack.base && phone
     ? commandCenterScene({ ...sceneInput, agentOpen: false, openWorkspaceId: null, repository: null })
     : model;
   // The task opened from the open repository, read from what its board already holds.
@@ -389,7 +401,7 @@ function CommandCenterBinder() {
     },
     // On a phone a file or an application is a sheet, which slides down before it goes.
     back: fallback => {
-      if (phoneRef.current && sectionRef.current === 'file') { setCloseInner(current => current + 1); return; }
+      if (phoneRef.current && sectionRef.current === 'file') { setCloseCover(current => current + 1); return; }
       setSection(fallback.kind === 'files' ? 'files' : 'overview');
     },
   }), []);
@@ -434,7 +446,7 @@ function CommandCenterBinder() {
     if (tab) { setTasksTab(tab); return; }
     // An application is an inner page of its agent: back returns to Apps, not to the team.
     if (name === 'back' && section === 'application') {
-      if (phone) setCloseInner(current => current + 1);
+      if (phone) setCloseCover(current => current + 1);
       else setSection('overview');
       return;
     }
@@ -442,7 +454,7 @@ function CommandCenterBinder() {
     if (name === 'back' && section === 'file') { setLeaveFile(current => current + 1); return; }
     // The member's own pages return to the team; on a phone the member's sheet slides down first.
     if (name === 'back') {
-      if (phone) setCloseMember(current => current + 1);
+      if (phone) setCloseBase(current => current + 1);
       else { setOpenAgent(null); setSection('overview'); }
       return;
     }
@@ -458,7 +470,7 @@ function CommandCenterBinder() {
       const member = standing.team.find(item => item.workspaceId === id);
       const target = member ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories) : null;
       if (!target) { setOpenAgent(id); setSection('overview'); return; }
-      // From an open member's head the task replaces the member: Tasks takes the screen.
+      // From an open member's head the task replaces that covering sheet and the stack under it.
       setOpenAgent(null);
       setSection('overview');
       setNav(1);
@@ -487,7 +499,7 @@ function CommandCenterBinder() {
     }
     // On a phone the repository is a sheet, which slides down before it goes.
     if (name === 'tasks-back') {
-      if (phone) setCloseRepo(current => current + 1);
+      if (phone) setCloseBase(current => current + 1);
       else { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }
       return;
     }
@@ -600,82 +612,85 @@ function CommandCenterBinder() {
             text={team.text}
             items={team.items}
             state={{ ...team.state, ...shape }}
-            content={agent && phone ? {} : contentFor(team.scene)}
+            content={stack.base?.kind === 'member' ? {} : contentFor(team.scene)}
             contentWidth={contentWidth}
             onAction={onAction}
           />
         )}
-        {repoSheet ? (
+        {stack.base ? (
           <PageSheet
-            key={openRepoId ?? 'repository'}
             placement="screen"
-            testID="repo-sheet"
-            closeRequest={closeRepo}
-            onDismiss={() => true}
-            onClosed={() => { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }}>
-            <Scene
-              scene={model.scene}
-              text={model.text}
-              items={model.items}
-              state={{ ...model.state, ...shape }}
-              content={{ sheetDock: <SheetDockMark /> }}
-              contentWidth={contentWidth}
-              onAction={onAction}
-            />
-            {detail ? (
+            appear={baseAppear}
+            testID={stack.base.kind === 'member' ? 'member-sheet' : 'repo-sheet'}
+            closeRequest={closeBase}
+            onDismiss={() => stack.base?.kind === 'member'
+              ? memberMayClose(stack.cover?.kind === 'file' || stack.cover?.kind === 'application' ? stack.cover.kind : null, {
+                leaveFile: () => setLeaveFile(current => current + 1),
+                closeInner: () => setCloseCover(current => current + 1),
+              })
+              : true}
+            onClosed={() => {
+              if (stack.base?.kind === 'member') {
+                setOpenAgent(null);
+                setSection('overview');
+              } else {
+                setOpenRepo(null);
+                setTasksTab('issues');
+                setOpenTask(null);
+              }
+            }}>
+            {stack.base.kind === 'member' ? (
+              <Scene
+                key="member"
+                scene={memberModel.scene}
+                text={memberModel.text}
+                items={memberModel.items}
+                state={{ ...memberModel.state, ...shape }}
+                content={contentFor(memberModel.scene)}
+                contentWidth={contentWidth}
+                onAction={onAction}
+              />
+            ) : (
+              <Scene
+                key="repo"
+                scene={model.scene}
+                text={model.text}
+                items={model.items}
+                state={{ ...model.state, ...shape }}
+                content={{ sheetDock: <SheetDockMark /> }}
+                contentWidth={contentWidth}
+                onAction={onAction}
+              />
+            )}
+            {stack.cover ? (
               <PageSheet
-                key={openTask ?? 'task'}
                 placement="docked"
-                testID="task-sheet-host"
-                closeRequest={closeTask}
-                onDismiss={() => true}
-                onClosed={() => setOpenTask(null)}>
-                <TaskSheet detail={detail} comments={comments} mode="sheet" onClose={() => setCloseTask(current => current + 1)} onRetry={retryComments} />
-              </PageSheet>
-            ) : null}
-          </PageSheet>
-        ) : null}
-        {agent && phone ? (
-          <PageSheet
-            key={agent.workspaceId}
-            placement="screen"
-            testID="member-sheet"
-            closeRequest={closeMember}
-            onDismiss={() => memberMayClose(layers.inner, {
-              leaveFile: () => setLeaveFile(current => current + 1),
-              closeInner: () => setCloseInner(current => current + 1),
-            })}
-            onClosed={() => { setOpenAgent(null); setSection('overview'); }}>
-            <Scene
-              scene={memberModel.scene}
-              text={memberModel.text}
-              items={memberModel.items}
-              state={{ ...memberModel.state, ...shape }}
-              content={contentFor(memberModel.scene)}
-              contentWidth={contentWidth}
-              onAction={onAction}
-            />
-            {innerModel ? (
-              <PageSheet
-                key={`${layers.inner}:${layers.inner === 'file' ? openFile : applicationName}`}
-                placement="docked"
-                testID={layers.inner === 'file' ? 'file-sheet' : 'application-sheet'}
-                closeRequest={closeInner}
+                appear={coverAppear}
+                testID={stack.cover.kind === 'file' ? 'file-sheet' : stack.cover.kind === 'application' ? 'application-sheet' : 'task-sheet-host'}
+                closeRequest={closeCover}
                 onDismiss={() => {
                   // A file with an unsaved edit asks before it goes; once it may, it goes back.
-                  if (layers.inner === 'file') { setLeaveFile(current => current + 1); return false; }
+                  if (stack.cover?.kind === 'file') { setLeaveFile(current => current + 1); return false; }
                   return true;
                 }}
-                onClosed={() => setSection(layers.base)}>
-                <InnerScene
-                  scene={innerModel.scene}
-                  text={innerModel.text}
-                  items={innerModel.items}
-                  state={{ ...innerModel.state, ...shape }}
-                  content={contentFor(innerModel.scene)}
-                  contentWidth={contentWidth}
-                  onAction={onAction}
-                />
+                onClosed={() => {
+                  if (stack.cover?.kind === 'task') setOpenTask(null);
+                  else setSection(layers.base);
+                }}>
+                {stack.cover.kind === 'task' && detail ? (
+                  <TaskSheet key="task" detail={detail} comments={comments} mode="sheet" onClose={() => setCloseCover(current => current + 1)} onRetry={retryComments} />
+                ) : innerModel ? (
+                  <InnerScene
+                    key={stack.cover.kind}
+                    scene={innerModel.scene}
+                    text={innerModel.text}
+                    items={innerModel.items}
+                    state={{ ...innerModel.state, ...shape }}
+                    content={contentFor(innerModel.scene)}
+                    contentWidth={contentWidth}
+                    onAction={onAction}
+                  />
+                ) : null}
               </PageSheet>
             ) : null}
           </PageSheet>

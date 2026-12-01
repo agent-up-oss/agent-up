@@ -38,6 +38,22 @@ export function pageSheetTakesDrag(input: { fromTop: number; handleHeight: numbe
   return dy >= pageSheetDragSlop && dy > Math.abs(dx) * 0.75;
 }
 
+/** How a page sheet first appears: a push slides up; a replace is already open. */
+export type PageSheetAppear = 'animated' | 'open';
+
+/** Where the sheet rests before its first paint. A replace must not start off-screen. */
+export function pageSheetRestOffset(appear: PageSheetAppear, height: number): number {
+  return appear === 'open' ? 0 : height;
+}
+
+/**
+ * Whether a newly open full-screen sheet should steal screen-reader focus. Web's
+ * `findNodeHandle` throws, so the PWA must not take that path.
+ */
+export function pageSheetFocuses(platform: string): boolean {
+  return platform !== 'web';
+}
+
 /** The sheet's offset while a finger drags it by `dy` (down is positive). */
 export function pageSheetDraggedOffset(dy: number): number {
   return dy >= 0 ? dy : dy * pageSheetOvershootResistance;

@@ -103,7 +103,7 @@ Switching servers drops that client's local workspace state.
 </DocSteps>
 
 <DocSurfaces>
-<DocSurface mobile>After connect, the command center lists the signed-in Server's workspaces as team members on the Team page. Each card shows the member's kind, where they stand, and the task they hold; tapping the task opens it. The Server and Logout sit above the Team, Tasks, and Settings tabs. Settings lists capability modules. An open team member has Apps, Git, Files, Chat, and Settings tabs, under a head that shows the member as their Team card does. The Apps tab shows the workspace's health with its start/stop control, then each application's state.</DocSurface>
+<DocSurface mobile>After connect, the command center lists the signed-in Server's workspaces as team members on the Team page. Each card shows the member's kind, where they stand, and the task they hold; tapping the task opens it. The Server and Logout sit above the Team, Tasks, and Settings tabs. Settings lists capability modules. An open team member has Apps, Git, Files, Chat, and Settings tabs, under a head that shows the member as their Team card does. The Apps tab shows the workspace's health with its start/stop control, then each application's state. On a phone a first sheet slides up; switching that covering sheet to another page, or jumping from a member's task to Tasks, replaces the sheet's content and the stack under it with no animation.</DocSurface>
 </DocSurfaces>
 
 ## CLI workspace commands
