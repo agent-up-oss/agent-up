@@ -194,9 +194,10 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             if (state.State is "running")
                 return AgentActionResult.Failed("The agent is in the middle of a turn.");
 
-            var saved = sessionRepository?.FindByLifecycle(workspaceId, lifecycleKey);
-            if (saved is not null
-                && sessionRepository is not null
+            var sessions = sessionRepository;
+            var saved = sessions?.FindByLifecycle(workspaceId, lifecycleKey);
+            if (sessions is not null
+                && saved is not null
                 && string.Equals(saved.Agent, state.Agent, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(saved.SessionId))
             {
@@ -216,7 +217,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
                     state.AcpSessionId = string.IsNullOrWhiteSpace(loadedId) ? saved.SessionId : loadedId;
                     state.State = "ready";
                     state.Error = null;
-                    sessionRepository.Rekey(
+                    sessions.Rekey(
                         new PersistedAgentSession(
                             workspaceId,
                             state.AcpSessionId,

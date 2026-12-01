@@ -47,6 +47,22 @@ public sealed class FileInProcessTranscriptStoreTests
         });
     }
 
+    [Test]
+    public void Save_keepsAWorkspaceIdFromLeavingTheStore()
+    {
+        var (directory, store) = Repository();
+        var outside = Path.GetFullPath(Path.Join(directory, "..", "escape.json"));
+
+        store.Save("../escape", "session-1", [new InProcessChatMessage("user", "stay")]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.Exists(outside), Is.False);
+            Assert.That(store.Load("../escape", "session-1")!.Single().Content, Is.EqualTo("stay"));
+            Assert.That(Directory.GetFiles(Path.Join(directory, "in-process-sessions"), "*.json").Length, Is.EqualTo(1));
+        });
+    }
+
     private FileInProcessTranscriptStore Store() => Repository().Store;
 
     private FileInProcessTranscriptStore Store(string directory) => new(directory);
