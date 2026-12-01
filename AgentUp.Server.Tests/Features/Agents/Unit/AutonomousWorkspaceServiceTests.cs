@@ -424,19 +424,20 @@ public sealed class AutonomousWorkspaceServiceTests
             waits++;
             await Task.Delay(Timeout.Infinite, token);
         });
-        await ReadyAsync(host);
-
-        await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
-        await WaitUntilAsync(() => waits == 1);
-
-        // A reviewer has nothing until an author opens a proposal: the loop stays on and waits.
-        Assert.Multiple(() =>
+        await using (host)
         {
-            Assert.That(host.Autonomy.Status(host.WorkspaceId).Active, Is.True);
-            Assert.That(host.Autonomy.Status(host.WorkspaceId).Terminal, Is.EqualTo(LoopTerminal.Idle));
-        });
-        host.Autonomy.Deactivate(host.WorkspaceId);
-        await host.DisposeAsync();
+            await ReadyAsync(host);
+
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => waits == 1);
+
+            // A reviewer has nothing until an author opens a proposal: the loop stays on and waits.
+            Assert.Multiple(() =>
+            {
+                Assert.That(host.Autonomy.Status(host.WorkspaceId).Active, Is.True);
+                Assert.That(host.Autonomy.Status(host.WorkspaceId).Terminal, Is.EqualTo(LoopTerminal.Idle));
+            });
+        }
     }
 
     [Test]
@@ -454,20 +455,21 @@ public sealed class AutonomousWorkspaceServiceTests
             else
                 await Task.Delay(Timeout.Infinite, token);
         }, hostReviews: sync);
-        await ReadyAsync(host);
-        host.Settings.Save(host.Settings.Get(host.WorkspaceId) with { Member = TeamMemberKind.DevReviewer });
-        sync.Queue = host.Proposals;
-        sync.Proposal = new AssignedProposal("42", "Product cards", "", DateTimeOffset.UtcNow, "https://example.test/42", 42);
+        await using (host)
+        {
+            await ReadyAsync(host);
+            host.Settings.Save(host.Settings.Get(host.WorkspaceId) with { Member = TeamMemberKind.DevReviewer });
+            sync.Queue = host.Proposals;
+            sync.Proposal = new AssignedProposal("42", "Product cards", "", DateTimeOffset.UtcNow, "https://example.test/42", 42);
 
-        await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
-        await WaitUntilAsync(() => waits == 1);
-        Assert.That(pipeline.Prepared, Is.Empty);
-        resume.SetResult();
-        await WaitUntilAsync(() => pipeline.Prepared.Count == 1);
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => waits == 1);
+            Assert.That(pipeline.Prepared, Is.Empty);
+            resume.SetResult();
+            await WaitUntilAsync(() => pipeline.Prepared.Count == 1);
 
-        Assert.That(pipeline.Prepared.Single(), Is.EqualTo(host.WorkspaceId));
-        host.Autonomy.Deactivate(host.WorkspaceId);
-        await host.DisposeAsync();
+            Assert.That(pipeline.Prepared.Single(), Is.EqualTo(host.WorkspaceId));
+        }
     }
 
     [Test]
@@ -598,15 +600,7 @@ public sealed class AutonomousWorkspaceServiceTests
     {
         var pipeline = new RecordingTaskPipeline();
         var epics = new MemoryAssignedEpicQueue();
-        var waits = 0;
-        var host = await HostAsync(
-            pipeline: pipeline,
-            epics: epics,
-            waitForWork: async token =>
-            {
-                waits++;
-                await Task.Delay(Timeout.Infinite, token);
-            });
+        var host = await HostAsync(pipeline: pipeline, epics: epics);
         await using (host)
         {
             await ReadyEpicManagerAsync(host);
@@ -762,7 +756,11 @@ public sealed class AutonomousWorkspaceServiceTests
         AutonomousWorkspaceService Autonomy,
         AgentSchedulingService Scheduling) : IAsyncDisposable
     {
-        public ValueTask DisposeAsync() => Scheduling.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            Autonomy.Deactivate(WorkspaceId);
+            await Scheduling.DisposeAsync();
+        }
     }
 
     private sealed class StickyAssignedIssueQueue : IAssignedIssueQueue
