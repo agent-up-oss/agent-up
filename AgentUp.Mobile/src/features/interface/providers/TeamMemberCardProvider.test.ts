@@ -50,6 +50,13 @@ test('an author holds the task it carries and a reviewer the review it keeps unt
   assert.equal(heldTask(member({ workspaceId: 'hector', displayName: 'Hector', memberKind: 'DevReviewer' }), tasks)?.id, 'I-2');
   assert.equal(heldTask(member({ workspaceId: 'lucy', displayName: 'Lucy', memberKind: 'PmReviewer' }), tasks)?.id, 'I-2');
   assert.equal(heldTask(member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager' }), tasks), null);
+  assert.equal(heldTask(member({
+    workspaceId: 'mia',
+    displayName: 'Mia',
+    memberKind: 'EpicManager',
+    taskNumber: 1,
+    taskTitle: 'Checkout that never forgets',
+  }), tasks)?.id, 'M-1');
 });
 
 test('an author reads its task stage, and an error or a wait outranks it', () => {
@@ -80,7 +87,14 @@ test('a reviewer reads its own verdict on the open revision, or that it is revie
 test('a card names the member, its kind and status, and links the task it holds', () => {
   const cards = teamMemberCards([
     member({ workspaceId: 'bob', displayName: 'Bob Builder', kind: 'working' }),
-    member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager' }),
+    member({
+      workspaceId: 'mia',
+      displayName: 'Mia',
+      memberKind: 'EpicManager',
+      kind: 'working',
+      taskNumber: 1,
+      taskTitle: 'Checkout that never forgets',
+    }),
   ], [task({ id: 'I-44', number: 44, heldByWorkspaceId: 'bob', stage: 'implementing' })]);
   assert.deepEqual(cards[0], {
     id: 'bob',
@@ -89,7 +103,13 @@ test('a card names the member, its kind and status, and links the task it holds'
     text: { name: 'Bob Builder', initials: 'BB', kind: 'Author', status: 'Implementing', repo: 'example/web', task: '#44' },
     parts: ['task'],
   });
-  assert.deepEqual(cards[1], { id: 'mia', action: undefined, state: undefined, text: { name: 'Mia', initials: 'M', kind: 'Epic manager', status: 'Idle' }, parts: [] });
+  assert.deepEqual(cards[1], {
+    id: 'mia',
+    action: 'open-member-task',
+    state: 'au-status-dot--healthy',
+    text: { name: 'Mia', initials: 'M', kind: 'Epic manager', status: 'Assessing', repo: 'Epic', task: '#1' },
+    parts: ['task'],
+  });
 });
 
 test('a task link opens the held task in the repository the task source lists', () => {
@@ -97,7 +117,13 @@ test('a task link opens the held task in the repository the task source lists', 
   const tasks = [task({ id: 'I-44', number: 44, owner: 'Example', repository: 'Web', heldByWorkspaceId: 'bob' })];
   const repositories = [{ moduleId: 'forgejo', owner: 'example', name: 'web' }];
 
-  assert.deepEqual(memberTaskTarget(bob, tasks, repositories), { repository: repositories[0], taskId: 'I-44' });
+  assert.deepEqual(memberTaskTarget(bob, tasks, repositories), { repository: repositories[0], taskId: 'I-44', tab: 'issues' });
   assert.equal(memberTaskTarget(bob, tasks, []), null);
-  assert.equal(memberTaskTarget(member({ workspaceId: 'mia', displayName: 'Mia' }), tasks, repositories), null);
+  assert.equal(memberTaskTarget(member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager' }), tasks, repositories), null);
+  assert.deepEqual(memberTaskTarget(
+    member({ workspaceId: 'mia', displayName: 'Mia', memberKind: 'EpicManager', taskNumber: 1 }),
+    tasks,
+    repositories,
+    [{ id: 'M-1', number: 1, owner: 'example', repository: 'web' }],
+  ), { repository: repositories[0], taskId: 'M-1', tab: 'epics' });
 });

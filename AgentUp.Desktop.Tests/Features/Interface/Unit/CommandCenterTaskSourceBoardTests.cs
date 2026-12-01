@@ -252,6 +252,112 @@ public sealed class CommandCenterTaskSourceBoardTests
     }
 
     [Test]
+    public async Task EnsureSourceAsync_reloadsWhenTheFirstReadHadNoRepositories()
+    {
+        var api = new FakeTaskSourceApi { State = Connected() };
+        var source = Source(api);
+        var board = new CommandCenterTaskSourceBoard();
+
+        await board.EnsureSourceAsync(source);
+        api.Repositories = [new TaskSourceRepository("github", "example", "repository")];
+        await board.EnsureSourceAsync(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(api.Reads, Is.EqualTo(2));
+            Assert.That(board.Repositories.Single().Name, Is.EqualTo("repository"));
+        });
+    }
+
+    [Test]
+    public void StandingOf_usesTheNamedMemberOrTheOpenAgent()
+    {
+        var mia = TeamStandingComposition.Standing("mia", "Mia", role: TeamRoleKind.EpicManager, taskNumber: 1);
+        var bob = TeamStandingComposition.Standing("bob", "Bob", taskNumber: 44);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(CommandCenterTaskSourceBoard.StandingOf([mia, bob], bob, "mia")!.WorkspaceId, Is.EqualTo("mia"));
+            Assert.That(CommandCenterTaskSourceBoard.StandingOf([], bob, null)!.WorkspaceId, Is.EqualTo("bob"));
+            Assert.That(CommandCenterTaskSourceBoard.StandingOf([mia], bob, "frank"), Is.Null);
+            Assert.That(CommandCenterTaskSourceBoard.StandingOf([], null, null), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task OpenHeldWorkAsync_opensTheLinkedEpicOnTheEpicsTab()
+    {
+        var api = new FakeTaskSourceApi
+        {
+            State = Connected(),
+            Repositories = [new TaskSourceRepository("github", "example", "repository")],
+            Epics = [new TaskSourceEpic("M-1", 1, "Checkout that never forgets", "u", 2, 1)],
+        };
+        var board = new CommandCenterTaskSourceBoard();
+        var mia = TeamStandingComposition.Standing("mia", "Mia", role: TeamRoleKind.EpicManager, taskNumber: 1);
+
+        var opened = await board.OpenHeldWorkAsync(mia, null, Source(api));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.True);
+            Assert.That(board.TasksTab, Is.EqualTo("epics"));
+            Assert.That(board.TaskStack, Is.EqualTo(new[] { "M-1" }));
+            Assert.That(board.OpenRepositoryLabel, Is.EqualTo("example/repository"));
+        });
+    }
+
+    [Test]
+    public async Task OpenHeldWorkAsync_opensTheIssueAMemberIsCarrying()
+    {
+        var sourceApi = new FakeTaskSourceApi
+        {
+            State = Connected(),
+            Repositories = [new TaskSourceRepository("github", "example", "repository")],
+        };
+        var queue = Queue(new FakeTaskQueueApi
+        {
+            Queue = [Queued("I-44", 44) with { HeldByWorkspaceId = "bob" }],
+        });
+        var board = new CommandCenterTaskSourceBoard();
+
+        var opened = await board.OpenHeldWorkAsync(
+            TeamStandingComposition.Standing("bob", "Bob", taskNumber: 44),
+            queue,
+            Source(sourceApi));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.True);
+            Assert.That(board.TasksTab, Is.EqualTo("issues"));
+            Assert.That(board.TaskStack, Is.EqualTo(new[] { "I-44" }));
+        });
+    }
+
+    [Test]
+    public async Task OpenHeldWorkAsync_failsWhenThereIsNoRepositoryOrHeldWork()
+    {
+        var empty = new CommandCenterTaskSourceBoard();
+        var mia = TeamStandingComposition.Standing("mia", "Mia", role: TeamRoleKind.EpicManager, taskNumber: 1);
+        var missingEpic = new FakeTaskSourceApi
+        {
+            State = Connected(),
+            Repositories = [new TaskSourceRepository("github", "example", "repository")],
+        };
+
+        Assert.That(await empty.OpenHeldWorkAsync(mia, null, Source(new FakeTaskSourceApi { State = Connected() })), Is.False);
+        Assert.That(
+            await new CommandCenterTaskSourceBoard().OpenHeldWorkAsync(mia, null, Source(missingEpic)),
+            Is.False);
+        Assert.That(
+            await new CommandCenterTaskSourceBoard().OpenHeldWorkAsync(
+                TeamStandingComposition.Standing("bob", "Bob"),
+                Queue(),
+                Source(missingEpic)),
+            Is.False);
+    }
+
+    [Test]
     public async Task PickOffered_queuesTheChosenIssue()
     {
         var api = new FakeTaskQueueApi { RepositoryIssues = [new OfferedIssue("57", 57, "From the repository", "u")] };
@@ -293,7 +399,7 @@ public sealed class CommandCenterTaskSourceBoardTests
     {
         public TaskSource? State { get; set; }
 
-        public IReadOnlyList<TaskSourceRepository> Repositories { get; init; } = [];
+        public IReadOnlyList<TaskSourceRepository> Repositories { get; set; } = [];
 
         public IReadOnlyList<TaskSourcePull> Pulls { get; init; } = [];
 

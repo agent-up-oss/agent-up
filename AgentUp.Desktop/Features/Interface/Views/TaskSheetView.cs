@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AgentUp.Desktop.Features.Interface.Models;
+using AgentUp.Desktop.Features.Interface.Services;
 using AgentUp.Desktop.Shared.Providers;
 
 namespace AgentUp.Desktop.Features.Interface.Views;
@@ -61,13 +62,13 @@ public sealed class TaskSheetView : UserControl
         if (detail.Epic is { } epic)
             body.Children.Add(EpicChip(epic));
         if (detail.Kind == "epic")
-        {
             body.Children.Add(Managers(detail.Managers));
-            body.Children.Add(Tickets(detail.Tickets));
-        }
 
         if (!string.IsNullOrWhiteSpace(detail.Markdown))
-            body.Children.Add(Text(detail.Markdown, ["au-muted"]));
+            body.Children.Add(Description(detail.Markdown));
+
+        if (detail.Kind == "epic")
+            body.Children.Add(Tickets(detail.Tickets));
 
         var column = new StackPanel
         {
@@ -167,6 +168,35 @@ public sealed class TaskSheetView : UserControl
         }
 
         return block;
+    }
+
+    private static Control Description(string markdown)
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        AutomationProperties.SetAutomationId(panel, DesktopAutomationIds.TaskSheetDescription);
+        foreach (var block in TaskSheetMarkdown.Parse(markdown))
+        {
+            panel.Children.Add(block.Kind switch
+            {
+                "heading" => Text(block.Text, block.Level <= 2 ? ["au-md-heading"] : ["au-md-heading", "au-md-heading--minor"]),
+                "list" => ListItem(block.Text),
+                _ => Text(block.Text, ["au-md-paragraph"]),
+            });
+        }
+
+        return panel;
+    }
+
+    private static Control ListItem(string text)
+    {
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+        };
+        row.Children.Add(Text("•", ["au-md-marker"]));
+        row.Children.Add(Text(text, ["au-md-paragraph"]));
+        return row;
     }
 
     private Control HostRow(string automationId, Uri url, string label, string text)

@@ -1,4 +1,5 @@
 using System.Reactive;
+using System.Reactive.Linq;
 using AgentUp.Desktop.Features.Applications.DTOs;
 using AgentUp.Desktop.Features.Workspaces.Controllers;
 using AgentUp.Desktop.Features.Workspaces.DTOs;
@@ -20,7 +21,11 @@ public sealed class WorkspaceOverviewViewModel : ReactiveObject
     private string _stateColor = AgentUpThemeColors.TextMuted;
     private string _repositoryPath = string.Empty;
     private string _worktreePath = string.Empty;
+    private string _branch = string.Empty;
     private string _commit = string.Empty;
+    private string _heldWorkRepo = string.Empty;
+    private string _heldWorkTask = string.Empty;
+    private bool _hasHeldWork;
     private string _cpu = "—";
     private string _memory = "—";
     private string _storage = "—";
@@ -35,9 +40,13 @@ public sealed class WorkspaceOverviewViewModel : ReactiveObject
         _workspaces = workspaces;
         _save = save;
         ExportReportCommand = ReactiveCommand.CreateFromTask(ExportReportAsync);
+        OpenHeldWorkCommand = ReactiveCommand.Create(() => { }, this.WhenAnyValue(item => item.HasHeldWork));
     }
 
     public ReactiveCommand<Unit, Unit> ExportReportCommand { get; }
+
+    /// <summary>Opens the issue or epic this workspace is on, from the Apps overview.</summary>
+    public ReactiveCommand<Unit, Unit> OpenHeldWorkCommand { get; }
 
     public string DisplayName
     {
@@ -71,6 +80,38 @@ public sealed class WorkspaceOverviewViewModel : ReactiveObject
     {
         get => _worktreePath;
         private set => this.RaiseAndSetIfChanged(ref _worktreePath, value);
+    }
+
+    public string Branch
+    {
+        get => _branch;
+        private set => this.RaiseAndSetIfChanged(ref _branch, value);
+    }
+
+    public string HeldWorkRepo
+    {
+        get => _heldWorkRepo;
+        private set => this.RaiseAndSetIfChanged(ref _heldWorkRepo, value);
+    }
+
+    public string HeldWorkTask
+    {
+        get => _heldWorkTask;
+        private set => this.RaiseAndSetIfChanged(ref _heldWorkTask, value);
+    }
+
+    public bool HasHeldWork
+    {
+        get => _hasHeldWork;
+        private set => this.RaiseAndSetIfChanged(ref _hasHeldWork, value);
+    }
+
+    /// <summary>The issue or epic pill above the workspace, or none while this member holds nothing.</summary>
+    public void SetHeldWork(string? repo, string? task)
+    {
+        HeldWorkRepo = repo ?? "";
+        HeldWorkTask = task ?? "";
+        HasHeldWork = HeldWorkRepo.Length > 0 && HeldWorkTask.Length > 0;
     }
 
     public string Commit
@@ -254,6 +295,7 @@ public sealed class WorkspaceOverviewViewModel : ReactiveObject
         State = overview.State;
         RepositoryPath = overview.RepositoryPath;
         WorktreePath = overview.WorktreePath;
+        Branch = string.IsNullOrWhiteSpace(overview.Branch) ? "not on a git branch" : overview.Branch;
         Commit = ShortCommit(overview.Commit);
         Cpu = FormatCpu(overview.CpuPercent);
         Memory = FormatBytes(overview.MemoryBytes);
@@ -269,6 +311,7 @@ public sealed class WorkspaceOverviewViewModel : ReactiveObject
         State = string.Empty;
         RepositoryPath = string.Empty;
         WorktreePath = string.Empty;
+        Branch = string.Empty;
         Commit = string.Empty;
         ClearResources();
     }

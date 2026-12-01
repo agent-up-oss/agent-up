@@ -46,6 +46,12 @@ export function workspaceShowsApplications(_state: string): boolean {
   return true;
 }
 
+/** The branch the workspace card names, or that it is not on one. */
+export function workspaceBranchLabel(branch: string | null | undefined): string {
+  const named = branch?.trim() ?? '';
+  return named.length > 0 ? named : 'not on a git branch';
+}
+
 export function workspaceLifecycleControls(state: string): WorkspaceLifecycleControls {
   const busy = state === 'Starting' || state === 'Stopping';
   if (state === 'Running' || state === 'Degraded' || state === 'Starting') {

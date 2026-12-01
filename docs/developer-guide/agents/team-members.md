@@ -79,7 +79,7 @@ Every tool call except Complete task is first sent as ACP `session/request_permi
 
 ## Epic manager loop
 
-An epic manager is an autonomous workspace with role trigger `EpicTicketMerged` and termination `EpicAssessed`. Its ACP session is keyed to the epic, not to one loop attempt, so a later merge in the same epic resumes that conversation. `create_ticket` opens a follow-up issue on the epic and does not terminate; only `submit_epic_assessment` or `ASSESSMENT: COMPLETE` / `ASSESSMENT: MORE_TICKETS` does. The Server starts the workspace on the default branch so the manager can try the product, the way a PM reviewer tries a revision.
+An epic manager is an autonomous workspace with role trigger `EpicTicketMerged` and termination `EpicAssessed`. Its ACP session is keyed to the epic, not to one loop attempt, so a later merge in the same epic resumes that conversation. `create_ticket` opens a follow-up issue on the epic and does not terminate; only `submit_epic_assessment` or `ASSESSMENT: COMPLETE` / `ASSESSMENT: MORE_TICKETS` does. The Server starts the workspace on the default branch so the manager can try the product, the way a PM reviewer tries a revision. Team cards and the Apps workspace both name that default branch and link the epic the manager holds.
 
 ## PM review loop
 

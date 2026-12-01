@@ -26,6 +26,30 @@ public sealed class CommandCenterSceneTests
             Assert.That(lane.Items["hosts"].Single().Text["name"], Is.EqualTo("Lucy"));
             Assert.That(binding.Items["workspaces"].Single(item => item.Id == "bob").Parts, Does.Contain("working"));
             Assert.That(binding.Items["workspaces"].Single(item => item.Id == "bob").Parts, Does.Contain("branch"));
+            Assert.That(binding.Items["fleet"].SelectMany(lane => lane.Items["hosts"]).Single(host => host.Id == "bob").Parts, Does.Contain("task"));
+        });
+    }
+
+    [Test]
+    public void A_fleet_host_linksTheHeldTask_andAnEpicManagerNamesTheEpic()
+    {
+        var binding = CommandCenterScene.Bind(Input(
+        [
+            TeamStandingComposition.Standing("bob", "Bob", kind: TeamStandingKind.Working, taskNumber: 44, taskTitle: "Restock"),
+            TeamStandingComposition.Standing("mia", "Mia", kind: TeamStandingKind.Working, role: TeamRoleKind.EpicManager, taskNumber: 1, taskTitle: "Checkout that never forgets"),
+            TeamStandingComposition.Standing("idle", "Pat", kind: TeamStandingKind.Idle, taskNumber: null, taskTitle: null),
+        ]));
+
+        var hosts = binding.Items["fleet"].SelectMany(lane => lane.Items["hosts"]).ToDictionary(host => host.Id ?? "");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hosts["bob"].Parts, Does.Contain("task"));
+            Assert.That(hosts["bob"].Text["task"], Is.EqualTo("#44 · Restock"));
+            Assert.That(hosts["mia"].Parts, Does.Contain("task"));
+            Assert.That(hosts["mia"].Text["task"], Is.EqualTo("Epic #1 · Checkout that never forgets"));
+            Assert.That(hosts["idle"].Parts, Does.Contain("idle"));
+            Assert.That(hosts["idle"].Text["task"], Is.EqualTo("No task in hand"));
         });
     }
 

@@ -1497,7 +1497,7 @@ public sealed class FakeBackendService
             ["number"] = 1,
             ["title"] = "Checkout that never forgets",
             ["url"] = "https://example.test/milestones/1",
-            ["body"] = "A shopper can start a checkout, leave, and come back to the same cart.",
+            ["body"] = "## Checkout that never forgets\n\nA shopper can start a checkout, leave, and come back to the same cart.\n\n### What this covers\n\n- The cart badge stays in step with the cart\n- Order confirmation names the tax\n- The cart survives a leave",
             ["state"] = "open",
             ["openTickets"] = 2,
             ["closedTickets"] = 1,

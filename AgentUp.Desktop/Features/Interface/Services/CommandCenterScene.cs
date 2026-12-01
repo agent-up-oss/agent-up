@@ -323,8 +323,14 @@ public static class CommandCenterScene
         var text = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = standing.DisplayName,
-            ["task"] = standing.TaskLabel ?? "No task in hand",
+            ["task"] = standing.Role == TeamRoleKind.EpicManager && standing.TaskLabel is { Length: > 0 } epic
+                ? $"Epic {epic}"
+                : standing.TaskLabel ?? "No task in hand",
         };
+        if (standing.TaskNumber is not null)
+            parts.Add("task");
+        else
+            parts.Add("idle");
         if (standing.Reason is { Length: > 0 } reason)
         {
             parts.Add("messages");

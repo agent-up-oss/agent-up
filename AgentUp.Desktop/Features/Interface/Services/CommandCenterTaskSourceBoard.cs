@@ -126,6 +126,67 @@ public sealed class CommandCenterTaskSourceBoard
         ];
     }
 
+    /// <summary>
+    /// The standing for a team-card or Apps held-work click. An empty member id is the open agent.
+    /// </summary>
+    public static TeamStanding? StandingOf(
+        IReadOnlyList<TeamStanding> team,
+        TeamStanding? open,
+        string? memberId)
+    {
+        var id = memberId is { Length: > 0 } ? memberId : open?.WorkspaceId;
+        if (string.IsNullOrEmpty(id))
+            return null;
+        return team.FirstOrDefault(item => item.WorkspaceId == id)
+            ?? (open?.WorkspaceId == id ? open : null);
+    }
+
+    /// <summary>
+    /// Opens the issue or epic a team member holds, on Tasks. Epic managers open the linked epic
+    /// on the Epics tab; everyone else opens the issue they are carrying.
+    /// </summary>
+    public async Task<bool> OpenHeldWorkAsync(
+        TeamStanding standing,
+        TaskQueueViewModel? tasks,
+        TaskSourceViewModel? source)
+    {
+        await EnsureSourceAsync(source);
+        if (Repositories.Count == 0)
+            return false;
+
+        if (standing.Role == TeamRoleKind.EpicManager && standing.TaskNumber is int epicNumber)
+        {
+            var repository = Repositories[0];
+            if (!OpenRepository($"{repository.ModuleId}/{repository.Owner}/{repository.Name}", tasks))
+                return false;
+            ShowTasksTab("epics");
+            await LoadOpenRepositoryAsync(tasks, source);
+            var epic = LoadedEpics.FirstOrDefault(item => item.Number == epicNumber);
+            if (epic is null)
+                return false;
+            PushTask(epic.Id);
+            return true;
+        }
+
+        if (tasks is not null)
+            await tasks.ReadAsync();
+        var held = (tasks?.Working ?? []).FirstOrDefault(row => row.HeldByWorkspaceId == standing.WorkspaceId);
+        if (held is null)
+            return false;
+        var parts = held.RepositoryLabel.Split('/');
+        var match = Repositories.FirstOrDefault(item =>
+                parts.Length == 2
+                && string.Equals(item.Owner, parts[0], StringComparison.OrdinalIgnoreCase)
+                && string.Equals(item.Name, parts[1], StringComparison.OrdinalIgnoreCase))
+            ?? Repositories[0];
+        if (!OpenRepository($"{match.ModuleId}/{match.Owner}/{match.Name}", tasks))
+            return false;
+        ShowTasksTab("issues");
+        await LoadOpenRepositoryAsync(tasks, source);
+        PushTask(held.Id);
+        return true;
+    }
+
     public void PushTask(string? id)
     {
         if (string.IsNullOrEmpty(id))
@@ -142,7 +203,9 @@ public sealed class CommandCenterTaskSourceBoard
 
     public async Task EnsureSourceAsync(TaskSourceViewModel? source)
     {
-        if (SourceRequested || source is null)
+        if (source is null)
+            return;
+        if (SourceRequested && Repositories.Count > 0)
             return;
         await RefreshSourceAsync(source);
     }

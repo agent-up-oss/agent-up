@@ -333,7 +333,7 @@
       </div>
     </article>
 
-    <article data-au-component="member-identity" data-au-title="Member identity" data-au-note="An open member's head says who they are the way their Team card does: initials on their fill, the name as the page title with the kind faint beside it, then the status pill and the held task as a link that opens it." data-au-avalonia="Border" data-au-class="aun-member-identity" data-au-parts="task" data-au-actions="open-member-task">
+    <article data-au-component="member-identity" data-au-title="Member identity" data-au-note="An open member's head says who they are the way their Team card does: initials on their fill, the name as the page title with the kind faint beside it, then the status pill and the held task as a link that opens it. An epic manager's pill is the linked epic." data-au-avalonia="Border" data-au-class="aun-member-identity" data-au-parts="task" data-au-actions="open-member-task">
       <div class="aun-member-identity">
         <div class="aun-repo-card__head">
           <span class="aun-avatar aun-avatar--md" data-au-text="initials" data-au-hue="initials">B</span>
@@ -496,7 +496,7 @@
       </div>
     </article>
 
-    <article data-au-component="team-member-card" data-au-title="Team member card" data-au-note="One team member on the phone's Team page. Their initials lead on the fill those initials pick, as on a task row, then their name and their kind - Author, Dev reviewer or PM reviewer - faint beside it. Under it, one quiet pill with where they stand in their kind's own words: an author's task stage, a reviewer's verdict or that they are reviewing (dev) or testing (PM), and Error or Waiting over either. When they hold a task, a second pill names its repository and number and opens that task; the rest of the card opens the member." data-au-avalonia="Border" data-au-class="aun-repo-card" data-au-parts="task" data-au-actions="open-member-task">
+    <article data-au-component="team-member-card" data-au-title="Team member card" data-au-note="One team member on the phone's Team page. Their initials lead on the fill those initials pick, as on a task row, then their name and their kind - Author, Dev reviewer, PM reviewer or Epic manager - faint beside it. Under it, one quiet pill with where they stand in their kind's own words: an author's task stage, a reviewer's verdict or that they are reviewing (dev) or testing (PM), an epic manager assessing, and Error or Waiting over either. When they hold a task, a second pill names its repository and number and opens that task; an epic manager's pill names the linked epic. The rest of the card opens the member." data-au-avalonia="Border" data-au-class="aun-repo-card" data-au-parts="task" data-au-actions="open-member-task">
       <div class="aun-repo-card" data-au-open="open-workspace">
         <div class="aun-repo-card__head">
           <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
@@ -715,9 +715,13 @@
       </div>
     </article>
 
-    <article data-au-component="fleet-host" data-au-title="Fleet host" data-au-note="One agent on a lane. The name, the task, and at most one host message are slots." data-au-avalonia="Border" data-au-class="aun-state-map__host" data-au-actions="open-workspace">
+    <article data-au-component="fleet-host" data-au-title="Fleet host" data-au-note="One agent on a lane. The name, the task, and at most one host message are slots. A held task is a link that opens it; an epic manager's is the linked epic." data-au-avalonia="Border" data-au-class="aun-state-map__host" data-au-parts="task idle messages" data-au-actions="open-workspace open-member-task">
       <div class="aun-state-map__host" data-au-action="open-workspace">
-        <div class="aun-state-map__agent"><span class="aun-state-map__agent-name" data-au-text="name">Bob</span><span class="aun-state-map__agent-task" data-au-text="task">No task in hand</span></div>
+        <div class="aun-state-map__agent">
+          <span class="aun-state-map__agent-name" data-au-text="name">Bob</span>
+          <button class="aun-state-map__agent-task" type="button" data-au-part="task" data-au-action="open-member-task" data-au-text="task">#44 · Restock</button>
+          <span class="aun-state-map__agent-task" data-au-part="idle">No task in hand</span>
+        </div>
         <div class="aun-state-map__messages" data-au-part="messages"><p class="aun-state-map__message" data-au-text="message"></p></div>
       </div>
     </article>
@@ -1181,8 +1185,9 @@
       </div>
     </article>
 
-    <article data-au-component="app-list" data-au-title="Application list" data-au-note="A member's Apps page, in the Team card style. The workspace is one card: Workspace, Stop or Start and Export Report, and its health as a status pill. Under Applications each application is a card of its own: its name and its state as a status pill." data-au-avalonia="Border" data-au-class="aun-repo-list">
+    <article data-au-component="app-list" data-au-title="Application list" data-au-note="A member's Apps page, in the Team card style. A linked issue or epic sits above the workspace. The workspace is one card: Workspace, Stop or Start and Export Report, its health as a status pill, and the branch it is on. Under Applications each application is a card of its own: its name and its state as a status pill." data-au-avalonia="Border" data-au-class="aun-repo-list">
       <div class="aun-repo-list">
+        <button class="aun-repo-count aun-member-task" type="button" data-au-part="task" data-au-action="open-member-task"><span class="aun-repo-count__label" data-au-text="heldRepo">Epic</span><span class="aun-repo-count__value" data-au-text="heldTask">#1</span></button>
         <div class="aun-repo-card">
           <div class="aun-repo-card__head">
             <span class="aun-repo-card__name aun-grow">Workspace</span>
@@ -1191,6 +1196,7 @@
           </div>
           <div class="aun-repo-card__counts">
             <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Healthy</span></span>
+            <span class="aun-faint" data-au-text="branch">main</span>
           </div>
         </div>
         <span class="au-field-label">Applications</span>

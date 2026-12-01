@@ -30,7 +30,7 @@ import { DockedChatSheet } from './DockedChatSheet';
 import { SceneIcon } from './SceneIcon';
 import { runTaskAction } from '../providers/TaskActionProvider';
 import { epicManagers, repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
-import { memberTaskTarget } from '../providers/TeamMemberCardProvider';
+import { heldWorkChip, memberTaskTarget } from '../providers/TeamMemberCardProvider';
 import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
 import { readEpicTickets, readRepositoryEpics, readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
@@ -448,8 +448,14 @@ function CommandCenterBinder() {
   if (scene === 'mobile-agent-file' && agent && openFile) {
     content.file = <FileEditorScreen workspaceId={agent.workspaceId} path={openFile} leaveRequest={leaveFile} />;
   }
-  if (scene === 'mobile-agent-overview' && workspace) {
-    content.overview = <WorkspaceDashboardScreen workspace={workspace} />;
+  if (scene === 'mobile-agent-overview' && workspace && agent) {
+    content.overview = (
+      <WorkspaceDashboardScreen
+        workspace={workspace}
+        heldWork={heldWorkChip(agent, [...tasks.working, ...tasks.queue])}
+        onOpenHeldWork={() => onAction('open-member-task', agent.workspaceId)}
+      />
+    );
   }
   return content;
   };
@@ -484,13 +490,19 @@ function CommandCenterBinder() {
     // A member card's task link opens that task on its repository's board, under Tasks.
     if (name === 'open-member-task' && id) {
       const member = standing.team.find(item => item.workspaceId === id);
-      const target = member ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories) : null;
+      const epics = Object.entries(repoWork).flatMap(([key, work]) => {
+        const [, owner, name] = key.split('/');
+        return (work.epics ?? []).map(epic => ({ ...epic, owner, repository: name }));
+      });
+      const target = member
+        ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories, epics)
+        : null;
       if (!target) { setOpenAgent(id); setSection('overview'); return; }
       // From an open member's head the task replaces that covering sheet and the stack under it.
       setOpenAgent(null);
       setSection('overview');
       setNav(1);
-      setTasksTab('issues');
+      setTasksTab(target.tab);
       setOpenRepo(target.repository);
       setTaskStack([target.taskId]);
       return;

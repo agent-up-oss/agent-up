@@ -11,6 +11,7 @@ using AgentUp.Desktop.DesignSystem;
 using AgentUp.Desktop.Features.Agents.ViewModels;
 using AgentUp.Desktop.Features.Applications.ViewModels;
 using AgentUp.Desktop.Features.Capabilities.ViewModels;
+using AgentUp.Desktop.Features.Interface.Models;
 using AgentUp.Desktop.Features.Interface.Services;
 using AgentUp.Desktop.Features.Interface.ViewModels;
 using AgentUp.Desktop.Features.Ports.ViewModels;
@@ -75,6 +76,11 @@ public partial class CommandCenterView : UserControl
             Disposable.Create(() => bridge.PropertyChanged -= OnBridgeChanged).DisposeWith(_subscriptions);
             Watch(bridge.Team);
         }
+        main.Overview.OpenHeldWorkCommand.Subscribe(unit =>
+            {
+                _ = OpenHeldWorkAsync(center, main.Sidebar.SelectedWorkspace?.Id);
+            })
+            .DisposeWith(_subscriptions);
         main.Login.WhenAnyValue(login => login.IsVisible).Subscribe(_ => Apply()).DisposeWith(_subscriptions);
         main.WhenAnyValue(item => item.AddressBarUrl).Subscribe(_ => Apply()).DisposeWith(_subscriptions);
         main.WhenAnyValue(item => item.SelectedSubTab).Subscribe(_ => Apply()).DisposeWith(_subscriptions);
@@ -147,6 +153,10 @@ public partial class CommandCenterView : UserControl
         PlaceChatSettings(center);
         var swapped = PlaceSceneSurfaces(center, main);
         var team = center.Bridge?.Team.Select(row => row.Standing).ToArray() ?? [];
+        var held = center.Agent;
+        main.Overview.SetHeldWork(
+            held?.TaskNumber is int number ? (held.Role == TeamRoleKind.EpicManager ? "Epic" : "Issue") : null,
+            held?.TaskNumber is int task ? $"#{task}" : null);
         if (center.Agent?.WorkspaceId is { Length: > 0 } memberId)
             _board.ShowAuthTab(memberId);
         else if (string.IsNullOrEmpty(_board.AuthTab))
@@ -455,6 +465,9 @@ public partial class CommandCenterView : UserControl
             case "open-workspace":
                 Open(center, action.Id);
                 break;
+            case "open-member-task":
+                _ = OpenHeldWorkAsync(center, action.Id);
+                break;
             case "forge-tab":
                 _board.ShowForgeTab(action.Id);
                 Apply();
@@ -691,6 +704,21 @@ public partial class CommandCenterView : UserControl
 
         _sheet.Show(detail);
         TaskSheetHost.IsVisible = true;
+    }
+
+    private async Task OpenHeldWorkAsync(CommandCenterViewModel center, string? memberId)
+    {
+        var team = center.Bridge?.Team.Select(row => row.Standing).ToArray() ?? [];
+        var standing = CommandCenterTaskSourceBoard.StandingOf(team, center.Agent, memberId);
+        if (standing is null)
+            return;
+
+        center.ShowNav(1);
+        if (!await _board.OpenHeldWorkAsync(standing, center.Tasks, center.TaskSource))
+            return;
+
+        ShowSheet();
+        Apply();
     }
 
     private void OpenManager(string workspaceId)

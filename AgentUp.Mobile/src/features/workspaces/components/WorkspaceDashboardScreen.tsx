@@ -12,6 +12,7 @@ import {
 import { getReviewReportHtml } from '../providers/WorkspacesApiProvider';
 import {
   statusDotStyle,
+  workspaceBranchLabel,
   workspaceLedState,
   workspaceLifecycleControls,
   workspaceShowsApplications,
@@ -23,9 +24,12 @@ import { newUiBox, newUiText } from '@agent-up/design-system/new-ui-native';
 
 type WorkspaceDashboardScreenProps = {
   workspace: Workspace;
+  /** The issue or epic this member is on, drawn above the workspace card. */
+  heldWork?: { repo: string; task: string } | null;
+  onOpenHeldWork?: () => void;
 };
 
-export function WorkspaceDashboardScreen({ workspace }: WorkspaceDashboardScreenProps) {
+export function WorkspaceDashboardScreen({ workspace, heldWork, onOpenHeldWork }: WorkspaceDashboardScreenProps) {
   const host = useWorkspaceHost(workspace.id);
   const { server, loading, error, refresh, start, stop } = useWorkspaces();
   const [actionPending, setActionPending] = useState(false);
@@ -87,6 +91,17 @@ export function WorkspaceDashboardScreen({ workspace }: WorkspaceDashboardScreen
   return (
     <WorkspacePage>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {heldWork && onOpenHeldWork ? (
+          <Pressable
+            testID="workspace-held-work"
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${heldWork.repo} ${heldWork.task}`}
+            onPress={onOpenHeldWork}
+            style={styles.heldWork}>
+            <Text style={styles.heldRepo}>{heldWork.repo}</Text>
+            <Text style={styles.heldTask}>{heldWork.task}</Text>
+          </Pressable>
+        ) : null}
         {/* The workspace is one card, in the Team card style: its controls on the head, its health as a pill. */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
@@ -112,6 +127,9 @@ export function WorkspaceDashboardScreen({ workspace }: WorkspaceDashboardScreen
           </View>
           <View style={styles.pills}>
             <StatusPill state={ledState} label={statusLabel} live />
+            <Text testID="workspace-branch" style={styles.branch}>
+              {workspaceBranchLabel(workspace.branch)}
+            </Text>
           </View>
         </View>
 
@@ -180,4 +198,8 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   sectionTitle: auText('fieldLabel'),
   empty: auText('muted'),
+  heldWork: { ...newUiBox('aunRepoCount'), flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8 },
+  heldRepo: newUiText('aunRepoCountLabel'),
+  heldTask: newUiText('aunRepoCountValue'),
+  branch: auText('muted'),
 });

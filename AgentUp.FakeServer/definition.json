@@ -1102,7 +1102,7 @@
       "displayName": "Mia",
       "repositoryPath": "/demo/harbor",
       "worktreePath": "/demo/agents/mia",
-      "branch": "",
+      "branch": "main",
       "commit": "a1b2c3d",
       "state": "Running",
       "healthState": "Healthy",
@@ -1177,7 +1177,8 @@
       "cpuPercent": 0.3,
       "memoryBytes": 67108864,
       "storageBytes": 52428800,
-      "processCount": 1
+      "processCount": 1,
+      "branch": "main"
     }
   },
   "git": {
@@ -5245,18 +5246,18 @@
             "sessionId": "demo-mia",
             "agent": "Claude",
             "description": "Standing by",
-            "branch": "feat/44-restock",
+            "branch": "main",
             "lastUsedAt": "2026-09-22T06:40:00Z"
           }
         ],
         "loop": {
-          "active": false,
-          "phase": "idle",
-          "taskId": null,
-          "taskNumber": null,
-          "taskTitle": null,
-          "terminal": "Idle",
-          "stopReason": "queue_empty",
+          "active": true,
+          "phase": "assessing",
+          "taskId": "M-1",
+          "taskNumber": 1,
+          "taskTitle": "Checkout that never forgets",
+          "terminal": null,
+          "stopReason": null,
           "blockReason": null,
           "permissionRuleIds": []
         },

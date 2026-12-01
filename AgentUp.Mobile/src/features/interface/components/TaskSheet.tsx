@@ -91,10 +91,10 @@ export function TaskSheet({
           </View>
         ) : null}
         {detail.kind === 'epic' ? <Managers managers={detail.managers} onOpen={onOpenMember} /> : null}
-        {detail.kind === 'epic' ? <Tickets tickets={detail.tickets} onOpen={onOpenTicket} /> : null}
         <View testID="task-sheet-description" style={styles.description}>
           <MarkdownView markdown={detail.markdown} />
         </View>
+        {detail.kind === 'epic' ? <Tickets tickets={detail.tickets} onOpen={onOpenTicket} /> : null}
         {conversation.shown ? (
           <View testID="task-sheet-comments" style={styles.thread}>
             <View style={styles.sectionRow}>
