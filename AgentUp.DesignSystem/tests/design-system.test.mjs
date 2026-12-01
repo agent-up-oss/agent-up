@@ -839,7 +839,8 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.match(teamScene.html, /aun-state-map__branch--halted/);
   assert.match(teamScene.html, /feat\/45-deliver/);
   assert.match(teamScene.html, /feat\/44-restock/);
-  assert.equal(teamScene.html.match(/class="au-workspace-branch"/g).length, 3);
+  assert.match(teamScene.html, />main</);
+  assert.equal(teamScene.html.match(/class="au-workspace-branch"/g).length, 4);
   assert.match(teamScene.html, /au-status-dot--healthy/);
   assert.match(teamScene.html, /au-status-dot--warning/);
   assert.match(teamScene.html, /au-status-dot--danger/);
@@ -860,7 +861,10 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.match(phoneTeam.html, />Error</);
   assert.match(phoneTeam.html, />Waiting</);
   assert.match(phoneTeam.html, /aun-member-task[^>]*><span class="aun-repo-count__label">example\/repository<\/span><span class="aun-repo-count__value">#44</);
-  assert.match(phoneTeam.html, /5 agents · 1 working · 2 idle · 1 waiting for approval · 1 error/);
+  assert.match(phoneTeam.html, />Epic manager</);
+  assert.match(phoneTeam.html, />Assessing</);
+  assert.match(phoneTeam.html, /aun-member-task[^>]*><span class="aun-repo-count__label">Epic<\/span><span class="aun-repo-count__value">#1</);
+  assert.match(phoneTeam.html, /5 agents · 2 working · 1 idle · 1 waiting for approval · 1 error/);
   // An open member's head shows them as their Team card does, and Apps is cards with a Workspace card first.
   const memberPage = scenes.find(item => item.id === 'mobile-agent-overview').html;
   assert.match(memberPage, /aun-member-identity/);
@@ -1232,6 +1236,7 @@ test('the phone lists repositories as cards with their counts, and opens one as 
   const repo = assembled.scenes.find(item => item.id === 'mobile-repo').html;
   assert.match(list, /aun-repo-card/);
   assert.match(list, /aun-repo-count__label">Issues/);
+  assert.match(list, /aun-repo-count__label">Epics/);
   // No prose under the cards, and a repository wears no avatar: only people do.
   assert.doesNotMatch(list, /active, queued and open|aun-avatar/);
   assert.match(repo, /aun-agent-grabber/);

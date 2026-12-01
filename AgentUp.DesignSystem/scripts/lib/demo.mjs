@@ -170,22 +170,41 @@ function standingFor(workspace, session) {
 /** Until somebody chooses a kind, a Demo member is the kind its role's review says it supplies. */
 function memberKindOf(role) {
   const review = String(role?.review ?? '').toLowerCase();
-  return review === 'dev' ? 'DevReviewer' : review === 'pm' ? 'PmReviewer' : 'Author';
+  if (review === 'dev') return 'DevReviewer';
+  if (review === 'pm') return 'PmReviewer';
+  if (review === 'epic' || role?.trigger === 'EpicTicketMerged') return 'EpicManager';
+  return 'Author';
 }
 
-const memberKindLabel = { Author: 'Author', DevReviewer: 'Dev reviewer', PmReviewer: 'PM reviewer' };
+const memberKindLabel = {
+  Author: 'Author',
+  DevReviewer: 'Dev reviewer',
+  PmReviewer: 'PM reviewer',
+  EpicManager: 'Epic manager',
+};
 
 /**
  * One member as the phone's Team page lists it, read the way the Mobile client reads it: the task
- * it holds - an author's own, a reviewer's kept review until approval - and where it stands in its
- * kind's own words, with an error or a wait for you over either.
+ * it holds - an author's own, an epic manager's linked epic, a reviewer's kept review until
+ * approval - and where it stands in its kind's own words, with an error or a wait for you over either.
  */
 function memberStanding(standing, queue) {
   const kind = standing.memberKind;
+  const held = queue.find(item => item.heldByWorkspaceId === standing.id) ?? null;
+  if (kind === 'EpicManager') {
+    const task = held ?? (standing.taskNumber == null ? null : {
+      id: `M-${standing.taskNumber}`,
+      number: standing.taskNumber,
+      title: standing.taskTitle ?? '',
+      owner: '',
+      repository: '',
+    });
+    return { ...standing, kindLabel: memberKindLabel[kind], task, status: memberStatus(standing, kind, task) };
+  }
   const keeps = task => (kind === 'DevReviewer' ? task.devReviewerWorkspaceId : task.pmReviewerWorkspaceId) === standing.id;
   const task = kind === 'Author'
-    ? queue.find(item => item.heldByWorkspaceId === standing.id) ?? null
-    : queue.find(item => keeps(item) && item.stage !== 'approved') ?? queue.find(item => item.heldByWorkspaceId === standing.id) ?? null;
+    ? held
+    : queue.find(item => keeps(item) && item.stage !== 'approved') ?? held;
   return { ...standing, kindLabel: memberKindLabel[kind], task, status: memberStatus(standing, kind, task) };
 }
 
@@ -203,6 +222,7 @@ function memberStatus(standing, kind, task) {
     const own = (task.reviews ?? []).find(review => review.workspaceId === standing.id && (revision === null || review.revision === revision));
     if (own?.verdict === 'approve') return { label: 'Approved', tone: 'healthy' };
     if (own?.verdict === 'requestChanges') return { label: 'Changes requested', tone: 'warning' };
+    if (kind === 'EpicManager') return { label: 'Assessing', tone: 'healthy' };
     return { label: kind === 'PmReviewer' ? 'Testing' : 'Reviewing', tone: 'healthy' };
   }
   if (standing.kind === 'working') return { label: 'Working', tone: 'healthy' };
@@ -232,6 +252,7 @@ function classifyRole(role) {
   if (!role) return null;
   if (role.trigger === 'IssueAssigned' && role.termination === 'ProposalOpened') return 'Developer';
   if (role.trigger === 'ProposalAwaitingReview' && role.termination === 'ReviewSubmitted') return 'Reviewer';
+  if (role.trigger === 'EpicTicketMerged' && role.termination === 'EpicAssessed') return 'Epic manager';
   return 'Custom role';
 }
 
@@ -387,12 +408,16 @@ function queuedRow(task, names, action, buttonClass, grip) {
     </div>`;
 }
 
+function memberTaskChip(member) {
+  if (!member.task) return '';
+  const label = member.memberKind === 'EpicManager' ? 'Epic' : `${member.task.owner}/${member.task.repository}`;
+  return `<button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">${esc(label)}</span><span class="aun-repo-count__value">${esc(`#${member.task.number}`)}</span></button>`;
+}
+
 /** One Demo member as the phone's Team page draws it. */
 function memberCard(member) {
   const dot = member.status.tone ? `au-status-dot au-status-dot--${member.status.tone}` : 'au-status-dot';
-  const task = member.task
-    ? `<button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">${esc(`${member.task.owner}/${member.task.repository}`)}</span><span class="aun-repo-count__value">${esc(`#${member.task.number}`)}</span></button>`
-    : '';
+  const task = memberTaskChip(member);
   return `
     <div class="aun-repo-card">
       <div class="aun-repo-card__head">
@@ -422,6 +447,7 @@ function repoCard(demo) {
         ${count('Issues', `${demo.working.length}/${demo.waiting.length}/${demo.offered.length}`)}
         ${count('Dev', '0/0')}
         ${count('PM', '0/0')}
+        ${count('Epics', '1')}
       </div>
     </div>`;
 }
@@ -634,9 +660,7 @@ function validationDock(flows) {
 function memberHead(workspace, member) {
   if (!workspace || !member) return '';
   const dot = member.status.tone ? `au-status-dot au-status-dot--${member.status.tone}` : 'au-status-dot';
-  const task = member.task
-    ? `<button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">${esc(`${member.task.owner}/${member.task.repository}`)}</span><span class="aun-repo-count__value">${esc(`#${member.task.number}`)}</span></button>`
-    : '';
+  const task = memberTaskChip(member);
   const initials = initialsOf(member.displayName);
   return `
     <div class="aun-member-identity">
