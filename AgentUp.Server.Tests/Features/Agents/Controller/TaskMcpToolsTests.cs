@@ -1,7 +1,9 @@
+using AgentUp.Sdk.Forge;
 using AgentUp.Server.Features.Agents.Controllers;
 using AgentUp.Server.Features.Agents.DTOs;
 using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Git.DTOs;
+using AgentUp.Server.Features.TaskSource.DTOs;
 using AgentUp.Server.Tests.Support;
 
 namespace AgentUp.Server.Tests.Features.Agents.Controller;
@@ -216,6 +218,75 @@ public sealed class TaskMcpToolsTests
     }
 
     [Test]
+    public async Task CreateTicket_opensAFollowUpOnTheHost()
+    {
+        var team = await HoldingEpicAsync();
+        await ConnectAsync(team);
+        team.Forge.CreatedIssue = new ForgeIssue("I-12", 12, "Follow-up", "Do the rest.", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/12");
+
+        var result = await Tools(team).CreateTicket(team.Mia, "Follow-up", "Do the rest.");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(result.Message, Does.Contain("#12"));
+            Assert.That(team.Forge.LastCreateIssue, Is.EqualTo(new ForgeCreateIssueCommand("Follow-up", "Do the rest.", 3)));
+            Assert.That(team.Epics.Held(team.Mia)!.Number, Is.EqualTo(3));
+            Assert.That(team.Applications.Stopped, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task CreateTicket_refusesABlankTitle()
+    {
+        var team = await HoldingEpicAsync();
+        await ConnectAsync(team);
+
+        var result = await Tools(team).CreateTicket(team.Mia, "  ", "Do the rest.");
+
+        Assert.That(result.Message, Does.Contain("title is required"));
+    }
+
+    [Test]
+    public async Task GetEpic_listsTicketsHangingOffTheEpic()
+    {
+        var team = await HoldingEpicAsync();
+        await ConnectAsync(team);
+        team.Forge.Issues =
+        [
+            new ForgeIssue("I-7", 7, "Say Ahoy", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", MilestoneNumber: 3),
+            new ForgeIssue("I-8", 8, "Other epic", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/8", MilestoneNumber: 4),
+        ];
+
+        var result = await Tools(team).GetEpic(team.Mia);
+        var epic = (EpicBriefDto)result.Data!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(epic.Tickets.Select(ticket => ticket.Number), Is.EqualTo(new[] { 7 }));
+            Assert.That(epic.Tickets.Single().Title, Is.EqualTo("Say Ahoy"));
+        });
+    }
+
+    [Test]
+    public async Task GetTask_describesTheHeldEpicToTheManager()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).GetTask(team.Mia);
+        var brief = (TaskBriefDto)result.Data!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(brief.Role, Is.EqualTo("epicManager"));
+            Assert.That(brief.Number, Is.EqualTo(3));
+            Assert.That(brief.Next, Does.Contain("create_ticket"));
+        });
+    }
+
+    [Test]
     public async Task SubmitEpicAssessment_recordsTheJudgementAndStopsTheManager()
     {
         var team = await HoldingEpicAsync();
@@ -239,6 +310,32 @@ public sealed class TaskMcpToolsTests
         var result = await Tools(team).SubmitEpicAssessment(team.Lucy, "COMPLETE");
 
         Assert.That(result.Message, Does.Contain("Only an epic manager"));
+    }
+
+    [Test]
+    public async Task SubmitEpicAssessment_recordsFollowUpTicketsAndStopsTheManager()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).SubmitEpicAssessment(team.Mia, "MORE_TICKETS");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(result.Message, Does.Contain("Follow-up tickets"));
+            Assert.That(team.Epics.Completed, Is.EqualTo(new[] { Epic.Id }));
+            Assert.That(team.Applications.Stopped, Is.EqualTo(new[] { team.Mia }));
+        });
+    }
+
+    [Test]
+    public async Task SubmitEpicAssessment_refusesAnUnknownAssessment()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).SubmitEpicAssessment(team.Mia, "SHIP_IT");
+
+        Assert.That(result.Message, Does.Contain("COMPLETE or MORE_TICKETS"));
     }
 
     private static readonly AgentRoleDefinition Author = TeamRoles.For(TeamMemberKind.Author, null);
@@ -278,5 +375,13 @@ public sealed class TaskMcpToolsTests
         team.Epics.Seed(Epic);
         await team.Epics.TryTakeAsync(team.Mia, Epic.Id, CancellationToken.None);
         return team;
+    }
+
+    private static async Task ConnectAsync(TaskTeam team)
+    {
+        var saved = await team.Source.SaveAsync(
+            new SaveTaskSourceTokenRequest(team.Mia, "github", "https://github.com", "mia-token"),
+            CancellationToken.None);
+        Assert.That(saved.StatusCode, Is.EqualTo(200), saved.Body?.ToString());
     }
 }

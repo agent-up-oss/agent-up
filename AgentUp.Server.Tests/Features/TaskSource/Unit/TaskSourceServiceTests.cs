@@ -402,6 +402,108 @@ public sealed class TaskSourceServiceTests
         Assert.That(await offline.ListCommentsAsync("github", "acme", "widgets", 57, CancellationToken.None), Is.Empty);
     }
 
+    [Test]
+    public async Task EpicsAreReadWithAStoredToken()
+    {
+        var forge = new StubForgeCapability
+        {
+            Epics = [new ForgeEpic("M-3", 3, "Checkout", "Never forget.", "https://example.test/3", "open", 2, 1)],
+        };
+        var service = Service(forge);
+        await service.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        var epics = await service.ListEpicsAsync("github", "acme", "widgets", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics.Single().Number, Is.EqualTo(3));
+            Assert.That(epics.Single().Kind, Is.EqualTo("milestone"));
+            Assert.That(forge.LastToken, Is.EqualTo("token"));
+        });
+    }
+
+    [Test]
+    public async Task EpicTicketsAreTheIssuesHangingOffThatEpic()
+    {
+        var service = Service(new StubForgeCapability
+        {
+            Issues =
+            [
+                new ForgeIssue("I-7", 7, "Say Ahoy", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", MilestoneNumber: 3),
+                new ForgeIssue("I-8", 8, "Other", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/8", MilestoneNumber: 4),
+            ],
+        });
+        await service.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        var tickets = await service.ListEpicTicketsAsync("github", "acme", "widgets", 3, CancellationToken.None);
+
+        Assert.That(tickets.Select(ticket => ticket.Number), Is.EqualTo(new[] { 7 }));
+    }
+
+    [Test]
+    public async Task MergedPullsAreReadWithAStoredToken()
+    {
+        var forge = new StubForgeCapability
+        {
+            MergedPulls =
+            [
+                new ForgeMergedPullRequest("PR-9", 9, "Land greeting", "https://example.test/9", "agent-up/issue-7", "main", DateTimeOffset.UnixEpoch, "Closes #7", 3),
+            ],
+        };
+        var service = Service(forge);
+        await service.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        var pulls = await service.ListMergedPullsAsync("github", "acme", "widgets", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pulls.Single().Number, Is.EqualTo(9));
+            Assert.That(pulls.Single().MilestoneNumber, Is.EqualTo(3));
+            Assert.That(forge.LastToken, Is.EqualTo("token"));
+        });
+    }
+
+    [Test]
+    public async Task CreateIssue_opensATicketOnTheHost()
+    {
+        var forge = new StubForgeCapability
+        {
+            CreatedIssue = new ForgeIssue("I-12", 12, "Follow-up", "Do the rest.", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/12"),
+        };
+        var service = Service(forge);
+        await service.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        var created = await service.CreateIssueAsync(
+            "github",
+            "acme",
+            "widgets",
+            new ForgeCreateIssueCommand("Follow-up", "Do the rest.", 3),
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created!.Number, Is.EqualTo(12));
+            Assert.That(forge.LastCreateIssue, Is.EqualTo(new ForgeCreateIssueCommand("Follow-up", "Do the rest.", 3)));
+        });
+    }
+
+    [Test]
+    public async Task EpicReadsAreEmptyWithoutATokenOrWhenTheHostCannotBeReached()
+    {
+        var offline = Service(new StubForgeCapability
+        {
+            ListEpicsFailure = new HttpRequestException("offline"),
+            ListMergedPullsFailure = new HttpRequestException("offline"),
+            CreateIssueFailure = new HttpRequestException("offline"),
+        });
+        await offline.SaveAsync(Save("bob", "github", "token"), CancellationToken.None);
+
+        Assert.That(await Service().ListEpicsAsync("github", "acme", "widgets", CancellationToken.None), Is.Empty);
+        Assert.That(await offline.ListEpicsAsync("github", "acme", "widgets", CancellationToken.None), Is.Empty);
+        Assert.That(await offline.ListMergedPullsAsync("github", "acme", "widgets", CancellationToken.None), Is.Empty);
+        Assert.That(await offline.CreateIssueAsync("github", "acme", "widgets", new ForgeCreateIssueCommand("Follow-up", ""), CancellationToken.None), Is.Null);
+    }
+
     private static SaveTaskSourceTokenRequest Save(string workspaceId, string moduleId, string token, string endpoint = "https://github.com")
         => new(workspaceId, moduleId, endpoint, token);
 

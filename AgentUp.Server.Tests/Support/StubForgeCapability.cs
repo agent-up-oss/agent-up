@@ -27,7 +27,7 @@ internal sealed class StubForgeCapability : IForgeCapability
 
     public IReadOnlyList<ForgeIssue> Assigned { get; init; } = [];
 
-    public IReadOnlyList<ForgeIssue> Issues { get; init; } = [];
+    public IReadOnlyList<ForgeIssue> Issues { get; set; } = [];
 
     public ForgeTokenAccess TokenAccess { get; init; } = new(true, true, null);
 
@@ -58,6 +58,12 @@ internal sealed class StubForgeCapability : IForgeCapability
     public IReadOnlyList<ForgeComment> Comments { get; init; } = [];
 
     public Exception? ListCommentsFailure { get; init; }
+
+    public Exception? ListEpicsFailure { get; init; }
+
+    public Exception? ListMergedPullsFailure { get; init; }
+
+    public Exception? CreateIssueFailure { get; init; }
 
     public int? LastCommentNumber { get; private set; }
 
@@ -155,7 +161,9 @@ internal sealed class StubForgeCapability : IForgeCapability
     {
         LastToken = request.Token;
         LastEndpointUrl = request.EndpointUrl;
-        return Task.FromResult(Epics);
+        return ListEpicsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeEpic>>(ListEpicsFailure)
+            : Task.FromResult(Epics);
     }
 
     public Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
@@ -178,7 +186,9 @@ internal sealed class StubForgeCapability : IForgeCapability
         LastToken = request.Token;
         LastEndpointUrl = request.EndpointUrl;
         LastCreateIssue = command;
-        return Task.FromResult(CreatedIssue);
+        return CreateIssueFailure is not null
+            ? Task.FromException<ForgeIssue?>(CreateIssueFailure)
+            : Task.FromResult(CreatedIssue);
     }
 
     public Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
@@ -187,7 +197,9 @@ internal sealed class StubForgeCapability : IForgeCapability
     {
         LastToken = request.Token;
         LastEndpointUrl = request.EndpointUrl;
-        return Task.FromResult(MergedPulls);
+        return ListMergedPullsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeMergedPullRequest>>(ListMergedPullsFailure)
+            : Task.FromResult(MergedPulls);
     }
 
     public Task<ForgeProposal> OpenProposalAsync(

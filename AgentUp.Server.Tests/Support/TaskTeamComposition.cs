@@ -8,6 +8,11 @@ using AgentUp.Server.Features.Forge.Providers;
 using AgentUp.Server.Features.Forge.Services;
 using AgentUp.Server.Features.Git.Controllers;
 using AgentUp.Server.Features.Git.Services;
+using AgentUp.Server.Features.TaskSource.Controllers;
+using AgentUp.Server.Features.TaskSource.DTOs;
+using AgentUp.Server.Features.TaskSource.Interfaces;
+using AgentUp.Server.Features.TaskSource.Models;
+using AgentUp.Server.Features.TaskSource.Services;
 using AgentUp.Server.Features.Workspaces.Controllers;
 using AgentUp.Server.Tests.Fake;
 
@@ -37,9 +42,10 @@ internal static class TaskTeamComposition
         credentials.Write(bob, "github", "bob-token");
         credentials.Write(lucy, "github", "lucy-token");
         var transport = new RecordingForgeGitTransport();
+        var packages = new FakeEnabledCapabilityPackages().WithForges(forge);
         var forgeController = new ForgeController(new ForgeService(
             workspaces,
-            new FakeEnabledCapabilityPackages().WithForges(forge),
+            packages,
             credentials,
             new FixedForgeGitRemoteResolver(new ForgeGitRemote("acme", "widgets", "main", "https://example.test/acme/widgets.git")),
             new FixedForgeOAuthSettings(new ForgeOAuthConfiguration("", "", "")),
@@ -57,8 +63,16 @@ internal static class TaskTeamComposition
         var epics = new MemoryAssignedEpicQueue();
         var pipeline = new TaskPipelineService(queue, forgeController, new GitWorkspaceController(changes), new GitQueryController(changes), workspaces, settings, progress, requirements, applications, epics: epics);
         var evidence = new FixedReviewEvidenceSource();
-        var work = new TaskWorkController(new TaskWorkService(queue, pipeline, forgeController, settings, evidence, epics));
-        return new TaskTeam(pipeline, queue, git, transport, forge, progress, bob, lucy, forgeController, new GitQueryController(changes), members, applications, settings, workspaces, work, evidence, mia, epics);
+        var source = new TaskSourceController(new TaskSourceService(
+            new MemoryTaskSourceCredentialStore(),
+            packages,
+            new EmptyTaskSourceTeam(),
+            new FixedTaskSourceIdentities(
+                new TaskSourcePerson(bob, "Bob"),
+                new TaskSourcePerson(lucy, "Lucy"),
+                new TaskSourcePerson(mia, "Mia"))));
+        var work = new TaskWorkController(new TaskWorkService(queue, pipeline, forgeController, settings, evidence, epics, source));
+        return new TaskTeam(pipeline, queue, git, transport, forge, progress, bob, lucy, forgeController, new GitQueryController(changes), members, applications, settings, workspaces, work, evidence, mia, epics, source);
     }
 }
 
@@ -80,4 +94,5 @@ internal sealed record TaskTeam(
     TaskWorkController Work,
     FixedReviewEvidenceSource Evidence,
     string Mia,
-    MemoryAssignedEpicQueue Epics);
+    MemoryAssignedEpicQueue Epics,
+    TaskSourceController Source);
