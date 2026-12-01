@@ -105,7 +105,12 @@ install the IPA.
 GitHub-hosted store jobs invoke Expo and Fastlane directly. Fastlane, `Gemfile`,
 `Gemfile.lock`, and `.ruby-version` live at the repository root; `expo prebuild`
 still runs in `AgentUp.Mobile`. Do not add public Mobile npm scripts for those
-commands; local scripts still enter `shell.nix`.
+commands; local scripts still enter `shell.nix`. When `SENTRY_AUTH_TOKEN` is
+set, the store job uploads source maps and native debug files to that
+platform's sentry.io project (`agent-up-mobile-ios` or
+`agent-up-mobile-android`) and fails if `sentry-cli` does. The token stays in
+the job environment; it is not written into the Expo plugin config or the
+binary.
 
 ## First-run console steps
 

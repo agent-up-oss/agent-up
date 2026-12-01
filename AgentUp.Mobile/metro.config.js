@@ -1,4 +1,5 @@
 const { getDefaultConfig } = require('expo/metro-config');
+const { withSentryConfig } = require('@sentry/react-native/metro');
 const path = require('node:path');
 
 /**
@@ -49,4 +50,4 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     : resolve(context, moduleName, platform);
 };
 
-module.exports = config;
+module.exports = withSentryConfig(config);

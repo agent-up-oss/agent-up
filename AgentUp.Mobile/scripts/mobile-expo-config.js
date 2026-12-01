@@ -1,6 +1,7 @@
 'use strict';
 
 const { agentUpTheme } = require('../../AgentUp.DesignSystem/dist/web/tokens.cjs');
+const { sentryExpoPluginOptions } = require('./sentry-properties.js');
 
 const iosBundleId = 'net.themassiveone.agent-up.ios';
 const androidPackageName = 'net.themassiveone.agentup.android';
@@ -13,7 +14,12 @@ function pluginName(plugin) {
 }
 
 const sentryExpoPlugin = '@sentry/react-native/expo';
-const sentryExpoPluginEntry = [sentryExpoPlugin, { disableAutoUpload: true }];
+
+function createSentryExpoPluginEntry(env = {}) {
+  return [sentryExpoPlugin, sentryExpoPluginOptions(env)];
+}
+
+const sentryExpoPluginEntry = createSentryExpoPluginEntry();
 const iosLaunchAbortGuardsPlugin = './plugins/withIosLaunchAbortGuards';
 
 function splashScreenPlugin(backgroundColor) {
@@ -43,11 +49,11 @@ function withIosLaunchAbortGuardsPlugin(plugins) {
   ];
 }
 
-function withSentryPlugin(plugins) {
+function withSentryPlugin(plugins, env = {}) {
   const existing = Array.isArray(plugins) ? plugins : [];
   return [
     ...existing.filter((plugin) => pluginName(plugin) !== sentryExpoPlugin),
-    sentryExpoPluginEntry,
+    createSentryExpoPluginEntry(env),
   ];
 }
 
@@ -71,6 +77,7 @@ function createMobileExpoConfig(appJson, env = {}) {
       icon: './assets/icon.png',
       plugins: withSentryPlugin(
         withIosLaunchAbortGuardsPlugin(withSplashScreenPlugin(expo.plugins, canvasColor)),
+        env,
       ),
       ios: {
         ...expo.ios,
@@ -98,6 +105,7 @@ function createMobileExpoConfig(appJson, env = {}) {
 module.exports = {
   canvasColor,
   createMobileExpoConfig,
+  createSentryExpoPluginEntry,
   iosBundleId,
   androidPackageName,
   pluginName,

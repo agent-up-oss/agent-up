@@ -925,6 +925,7 @@ jobs:
           keyalias-name: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           keyalias-pass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
           sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE_ANDROID }}
+          sentry-auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Build, sign and validate the iOS store archive
         if: ${{ steps.store.outputs.sign == 'true' && matrix.platform == 'ios' }}
@@ -940,6 +941,7 @@ jobs:
           match-repository: ${{ secrets.MATCH_REPOSITORY }}
           match-deploy-key: ${{ secrets.MATCH_DEPLOY_KEY }}
           sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE_IOS }}
+          sentry-auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       # The sign-in and store actions upload their own diagnostics and binaries.
       - uses: actions/upload-artifact@v7

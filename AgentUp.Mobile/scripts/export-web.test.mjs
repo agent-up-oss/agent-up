@@ -4,7 +4,16 @@ import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
-import { assertExportedHtmlHydrates, cleanDist, exportedHtmlIncludesClientBundle, webExportEnv } from './export-web.mjs';
+import {
+  assertExportedHtmlHydrates,
+  cleanDist,
+  exportedHtmlIncludesClientBundle,
+  listSourceMapFiles,
+  removePublishedSourceMaps,
+  uploadWebSourceMaps,
+  webExportArgs,
+  webExportEnv,
+} from './export-web.mjs';
 
 test('cleanDist removes an existing export directory', () => {
   const root = mkdtempSync(join(tmpdir(), 'agent-up-export-'));
@@ -24,6 +33,10 @@ test('cleanDist is a no-op when the export directory is missing', () => {
   cleanDist(dist);
 
   assert.equal(existsSync(dist), false);
+});
+
+test('web export emits external source maps for Sentry then strips them from dist', () => {
+  assert.deepEqual(webExportArgs, ['export', '--platform', 'web', '--source-maps', 'external']);
 });
 
 test('webExportEnv forwards the Mobile Sentry DSN into Expo public env', () => {
@@ -58,6 +71,85 @@ test('webExportEnv leaves Sentry unset when no DSN is provided', () => {
   const env = webExportEnv({ AGENT_UP_APPLICATION: 'Mobile' });
 
   assert.equal(env.EXPO_PUBLIC_SENTRY_DSN, undefined);
+});
+
+test('webExportEnv forwards the Pages commit as the Sentry release', () => {
+  const env = webExportEnv({
+    CF_PAGES_COMMIT_SHA: 'abc123',
+    SENTRY_AUTH_TOKEN: 'sntrys_example',
+  });
+
+  assert.equal(env.EXPO_PUBLIC_SENTRY_RELEASE, 'abc123');
+  assert.equal(env.SENTRY_AUTH_TOKEN, 'sntrys_example');
+});
+
+test('uploadWebSourceMaps is a no-op without an organization token', () => {
+  let spawned = false;
+  const result = uploadWebSourceMaps({
+    env: {},
+    spawn() {
+      spawned = true;
+      return { status: 0 };
+    },
+  });
+
+  assert.deepEqual(result, { uploaded: false });
+  assert.equal(spawned, false);
+});
+
+test('uploadWebSourceMaps invokes sentry-cli against the web project', () => {
+  const calls = [];
+  const result = uploadWebSourceMaps({
+    env: { SENTRY_AUTH_TOKEN: 'sntrys_example', EXPO_PUBLIC_SENTRY_RELEASE: '1.2.3+4' },
+    directory: 'dist',
+    resolveCli: () => '/tmp/sentry-cli',
+    spawn(cli, args, options) {
+      calls.push({ cli, args, env: options.env });
+      return { status: 0 };
+    },
+  });
+
+  assert.deepEqual(result, { uploaded: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].cli, '/tmp/sentry-cli');
+  assert.deepEqual(calls[0].args, [
+    'sourcemaps',
+    'upload',
+    '--org',
+    'agent-up-oss',
+    '--project',
+    'agent-up-mobile-web',
+    '--url',
+    'https://de.sentry.io',
+    '--release',
+    '1.2.3+4',
+    'dist',
+  ]);
+  assert.equal(calls[0].env.SENTRY_AUTH_TOKEN, 'sntrys_example');
+});
+
+test('uploadWebSourceMaps fails the export when sentry-cli exits non-zero', () => {
+  assert.throws(
+    () =>
+      uploadWebSourceMaps({
+        env: { SENTRY_AUTH_TOKEN: 'sntrys_example' },
+        resolveCli: () => '/tmp/sentry-cli',
+        spawn: () => ({ status: 2 }),
+      }),
+    /exited 2/,
+  );
+});
+
+test('removePublishedSourceMaps deletes map files and leaves the bundle', () => {
+  const root = mkdtempSync(join(tmpdir(), 'agent-up-export-'));
+  mkdirSync(join(root, '_expo', 'static', 'js'), { recursive: true });
+  writeFileSync(join(root, '_expo', 'static', 'js', 'entry.js'), 'console.log(1)');
+  writeFileSync(join(root, '_expo', 'static', 'js', 'entry.js.map'), '{}');
+
+  assert.deepEqual(listSourceMapFiles(root), [join(root, '_expo', 'static', 'js', 'entry.js.map')]);
+  removePublishedSourceMaps(root);
+  assert.equal(existsSync(join(root, '_expo', 'static', 'js', 'entry.js.map')), false);
+  assert.equal(existsSync(join(root, '_expo', 'static', 'js', 'entry.js')), true);
 });
 
 test('exportedHtmlIncludesClientBundle requires the Expo client script tag', () => {
