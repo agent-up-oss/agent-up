@@ -8,7 +8,8 @@ export const distDirectory = 'dist';
 export const clientBundleScriptPattern = /<script[^>]+src=["'][^"']*_expo\/static\/js\//;
 
 export function webExportEnv(env = process.env) {
-  const sentryDsn = env.EXPO_PUBLIC_SENTRY_DSN || env.SENTRY_DSN_MOBILE;
+  const sentryDsn =
+    env.EXPO_PUBLIC_SENTRY_DSN || env.SENTRY_DSN_MOBILE_WEB || env.SENTRY_DSN_MOBILE;
   const sentryRelease = env.EXPO_PUBLIC_SENTRY_RELEASE;
   return {
     ...env,

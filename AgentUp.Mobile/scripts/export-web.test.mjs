@@ -36,6 +36,24 @@ test('webExportEnv forwards the Mobile Sentry DSN into Expo public env', () => {
   assert.equal(env.EXPO_PUBLIC_AGENT_UP_WORKSPACE_ID, 'workspace-1');
 });
 
+test('webExportEnv prefers the Cloudflare web DSN over the legacy Mobile DSN', () => {
+  const env = webExportEnv({
+    SENTRY_DSN_MOBILE_WEB: 'https://web@sentry.example/2',
+    SENTRY_DSN_MOBILE: 'https://legacy@sentry.example/1',
+  });
+
+  assert.equal(env.EXPO_PUBLIC_SENTRY_DSN, 'https://web@sentry.example/2');
+});
+
+test('webExportEnv keeps an already-set Expo public DSN', () => {
+  const env = webExportEnv({
+    EXPO_PUBLIC_SENTRY_DSN: 'https://public@sentry.example/3',
+    SENTRY_DSN_MOBILE_WEB: 'https://web@sentry.example/2',
+  });
+
+  assert.equal(env.EXPO_PUBLIC_SENTRY_DSN, 'https://public@sentry.example/3');
+});
+
 test('webExportEnv leaves Sentry unset when no DSN is provided', () => {
   const env = webExportEnv({ AGENT_UP_APPLICATION: 'Mobile' });
 

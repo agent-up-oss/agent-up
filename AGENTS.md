@@ -1520,10 +1520,12 @@ MCP is a protocol, not a slice. Attach to `/mcp/orchestration`, `/mcp/browser`, 
 
 ## Product telemetry
 
-Agent-Up product processes report their own crashes to self-hosted Sentry.
-Workspace and application diagnostics stay in Server audit. Unset DSN is a
-no-op. Do not mint Sentry tokens at runtime. Cluster Helm DSNs are written
-by the GitOps sentry-configurator Job, not by the Sentry UI.
+Agent-Up product processes report their own crashes. Desktop and Mobile
+(iOS store, Android store, Cloudflare web) send to sentry.io org
+`agent-up-oss` when a DSN is baked in. That reporting is always on; there is
+no Settings toggle. Unset DSN is a no-op. Do not mint Sentry tokens at
+runtime. Cluster Helm DSNs for Server are written by the GitOps
+sentry-configurator Job, not by the Sentry UI. CLI is not on sentry.io.
 
 Read: `docs/developer-guide/repo/telemetry.md`.
 

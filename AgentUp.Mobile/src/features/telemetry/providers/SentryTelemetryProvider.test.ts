@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   component,
@@ -104,6 +105,13 @@ test('scrubSensitiveHeaders removes authorization and cookie headers', () => {
   assert.equal(scrubbed, event);
   assert.deepEqual(event.request.headers, { 'Content-Type': 'application/json' });
   assert.equal(event.request.cookies, null);
+});
+
+test('readProcessRequest uses static Expo public env access so Metro inlines the DSN', () => {
+  const source = readFileSync(new URL('./SentryTelemetryProvider.ts', import.meta.url), 'utf8');
+  assert.match(source, /process\.env\.EXPO_PUBLIC_SENTRY_DSN/);
+  assert.match(source, /process\.env\.EXPO_PUBLIC_SENTRY_RELEASE/);
+  assert.match(source, /process\.env\.EXPO_PUBLIC_SENTRY_ENVIRONMENT/);
 });
 
 test('readProcessRequest maps Expo public Sentry variables', () => {

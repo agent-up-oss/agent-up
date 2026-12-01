@@ -41,10 +41,11 @@ export function readProcessRequest(
   platform?: string | null,
 ): SentryTelemetryRequest {
   return {
-    dsn: env[sentryDsnVariable],
-    nodeEnv: env.NODE_ENV,
-    sentryEnvironment: env[sentryEnvironmentVariable],
-    sentryRelease: env[sentryReleaseVariable],
+    dsn: env.EXPO_PUBLIC_SENTRY_DSN ?? process.env.EXPO_PUBLIC_SENTRY_DSN,
+    nodeEnv: env.NODE_ENV ?? process.env.NODE_ENV,
+    sentryEnvironment:
+      env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT,
+    sentryRelease: env.EXPO_PUBLIC_SENTRY_RELEASE ?? process.env.EXPO_PUBLIC_SENTRY_RELEASE,
     appVersion,
     platform,
   };

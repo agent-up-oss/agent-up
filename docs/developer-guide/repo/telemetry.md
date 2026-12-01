@@ -14,15 +14,22 @@ and Sentry metrics stay off (`TracesSampleRate = 0`).
 
 ## Projects
 
-These four projects are created by the GitOps `sentry-configurator` Job, not
-by the Sentry UI and not by Agent-Up at runtime.
+Desktop and Mobile crash reports go to the sentry.io org `agent-up-oss`.
+A baked-in DSN is always on. There is no Settings toggle. Unset DSN is still
+a no-op.
 
 | Project | Process |
 |---|---|
-| `agent-up-server` | Helm Server and packaged `agent-up-server` |
-| `agent-up-desktop` | Desktop |
-| `agent-up-cli` | CLI |
-| `agent-up-mobile` | Mobile web/PWA and native store builds |
+| `agent-up-desktop` | Packaged Desktop |
+| `agent-up-mobile-ios` | Mobile iOS store archive (CI) |
+| `agent-up-mobile-android` | Mobile Android store bundle (CI) |
+| `agent-up-mobile-web` | Mobile Cloudflare Pages web export |
+
+Server and CLI stay on the GitOps self-hosted Sentry. Those four projects
+(`agent-up-server`, `agent-up-desktop`, `agent-up-cli`, `agent-up-mobile`)
+are still created by the `sentry-configurator` Job for the cluster. Packaged
+Desktop uses the sentry.io DSN from GitHub `SENTRY_DSN_DESKTOP`, not the
+cluster secret.
 
 ## Identity tags
 
@@ -43,13 +50,14 @@ Do not mint Sentry auth tokens at runtime.
 |---|---|
 | Helm Server | Generated Secret `agent-up-sentry-dsn` key `SENTRY_DSN` (`optional: true`) via `server.existingSentrySecret` |
 | Packaged Server | GitHub `SENTRY_DSN_SERVER` copied to service env at package time |
-| Desktop / CLI | GitHub `SENTRY_DSN_DESKTOP` / `SENTRY_DSN_CLI` compiled with `/p:SentryDsn=...`; runtime `SENTRY_DSN` wins |
-| Mobile web | Cloudflare Pages `SENTRY_DSN_MOBILE` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export |
-| Mobile native | GitHub `SENTRY_DSN_MOBILE` exported as `EXPO_PUBLIC_SENTRY_DSN` on the store job so Metro inlines it while Fastlane bundles the Release binary |
+| Desktop / CLI | GitHub `SENTRY_DSN_DESKTOP` / `SENTRY_DSN_CLI` compiled with `/p:SentryDsn=...`; runtime `SENTRY_DSN` wins. Desktop is always on when that DSN is present. CLI is not on sentry.io. |
+| Mobile web | Cloudflare Pages `SENTRY_DSN_MOBILE_WEB` forwarded as `EXPO_PUBLIC_SENTRY_DSN` at web export (`SENTRY_DSN_MOBILE` remains a fallback) |
+| Mobile iOS | GitHub `SENTRY_DSN_MOBILE_IOS` exported as `EXPO_PUBLIC_SENTRY_DSN` on the iOS store job so Metro inlines it while Fastlane bundles the Release binary |
+| Mobile Android | GitHub `SENTRY_DSN_MOBILE_ANDROID` exported as `EXPO_PUBLIC_SENTRY_DSN` on the Android store job |
 
-The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op.
+The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op. The web export only inlines `process.env.EXPO_PUBLIC_SENTRY_DSN` when that name is a static member access; a dynamic `env[name]` lookup leaves the Cloudflare bundle with no DSN.
 
-Local `.env` may set `SENTRY_DSN` or `EXPO_PUBLIC_SENTRY_DSN` to opt in.
+Local `.env` may set `SENTRY_DSN` or `EXPO_PUBLIC_SENTRY_DSN`. A set DSN always reports crashes.
 
 CI secret names are listed in [CI Configuration](./ci-configuration.md).
 Cluster project creation lives in the GitOps `sentry-configurator` app.

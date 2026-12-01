@@ -52,6 +52,13 @@ test('store jobs export the Mobile Sentry DSN for JavaScript bundling', () => {
   assert.match(android, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}"/);
 });
 
+test('store jobs bake a distinct Sentry DSN per Mobile deployment', () => {
+  const ci = readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.equal(ci.includes('sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE_ANDROID }}'), true);
+  assert.equal(ci.includes('sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE_IOS }}'), true);
+  assert.equal(ci.includes('sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE }}'), false);
+});
+
 test('Match and iOS CI use the same bundle id Expo bakes into the IPA', () => {
   const appfile = readFileSync(join(repoRoot, 'fastlane/Appfile'), 'utf8');
   const matchfile = readFileSync(join(repoRoot, 'fastlane/Matchfile'), 'utf8');

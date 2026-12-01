@@ -26,7 +26,7 @@ inputs:
     description: Upload key password.
     required: true
   sentry-dsn:
-    description: Optional Mobile Sentry DSN baked into the build.
+    description: Optional agent-up-mobile-android Sentry DSN baked into the Android store build.
     required: false
     default: ""
 

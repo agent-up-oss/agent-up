@@ -36,7 +36,7 @@ inputs:
     description: Read-only deploy key for the Match store.
     required: true
   sentry-dsn:
-    description: Optional Mobile Sentry DSN baked into the build.
+    description: Optional agent-up-mobile-ios Sentry DSN baked into the iOS store build.
     required: false
     default: ""
 
