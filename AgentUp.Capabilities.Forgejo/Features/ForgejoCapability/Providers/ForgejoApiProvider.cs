@@ -713,10 +713,12 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
     {
         using var client = CreateClient(request.Token, request.EndpointUrl);
         var listed = new List<ForgeEpic>();
-        listed.AddRange(Milestones(await GetJsonOrEmptyAsync(
-            client,
-            $"repos/{request.Owner}/{request.Repository}/milestones?state=open&limit=100",
-            cancellationToken)));
+        listed.AddRange(Milestones(
+            await GetJsonOrEmptyAsync(
+                client,
+                $"repos/{request.Owner}/{request.Repository}/milestones?state=open&limit=100",
+                cancellationToken),
+            request));
         var native = await TryGetJsonAsync(
             client,
             $"repos/{request.Owner}/{request.Repository}/issues?type=epics&state=open&limit=100",
@@ -819,25 +821,55 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
         }
     }
 
-    private static IReadOnlyList<ForgeEpic> Milestones(JsonElement milestones)
+    private IReadOnlyList<ForgeEpic> Milestones(JsonElement milestones, ForgeRequest request)
     {
         if (milestones.ValueKind != JsonValueKind.Array)
             return [];
         return milestones.EnumerateArray()
             .Where(item => item.ValueKind == JsonValueKind.Object)
-            .Select(item => new ForgeEpic(
-                "milestone:" + (item.TryGetProperty("id", out var id) ? id.GetRawText() : item.GetProperty("number").GetRawText()),
-                item.TryGetProperty("number", out var number) && number.ValueKind == JsonValueKind.Number
-                    ? number.GetInt32()
-                    : item.GetProperty("id").GetInt32(),
-                item.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
-                item.TryGetProperty("description", out var description) ? description.GetString() ?? "" : "",
-                item.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : "",
-                item.TryGetProperty("state", out var state) ? state.GetString() ?? "open" : "open",
-                item.TryGetProperty("open_issues", out var open) && open.ValueKind == JsonValueKind.Number ? open.GetInt32() : 0,
-                item.TryGetProperty("closed_issues", out var closed) && closed.ValueKind == JsonValueKind.Number ? closed.GetInt32() : 0,
-                item.TryGetProperty("due_on", out var due) && due.ValueKind == JsonValueKind.String ? due.GetDateTimeOffset() : null))
+            .Select(item =>
+            {
+                var number = item.TryGetProperty("number", out var numbered) && numbered.ValueKind == JsonValueKind.Number
+                    ? numbered.GetInt32()
+                    : item.GetProperty("id").GetInt32();
+                var url = item.TryGetProperty("html_url", out var html) ? html.GetString() ?? "" : "";
+                if (url.Length == 0)
+                    url = MilestoneUrl(request, number);
+                return new ForgeEpic(
+                    "milestone:" + (item.TryGetProperty("id", out var id) ? id.GetRawText() : $"{number}"),
+                    number,
+                    item.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
+                    item.TryGetProperty("description", out var description) ? description.GetString() ?? "" : "",
+                    url,
+                    item.TryGetProperty("state", out var state) ? state.GetString() ?? "open" : "open",
+                    item.TryGetProperty("open_issues", out var open) && open.ValueKind == JsonValueKind.Number ? open.GetInt32() : 0,
+                    item.TryGetProperty("closed_issues", out var closed) && closed.ValueKind == JsonValueKind.Number ? closed.GetInt32() : 0,
+                    item.TryGetProperty("due_on", out var due) && due.ValueKind == JsonValueKind.String ? due.GetDateTimeOffset() : null);
+            })
             .ToArray();
+    }
+
+    /// <summary>
+    /// Forgejo 11 milestones omit <c>html_url</c>. The web page is still
+    /// <c>/{owner}/{repo}/milestone/{n}</c> on that origin.
+    /// </summary>
+    private string MilestoneUrl(ForgeRequest request, int number)
+    {
+        var origin = string.IsNullOrWhiteSpace(request.EndpointUrl)
+            ? OriginFromApiBase()
+            : request.EndpointUrl.TrimEnd('/');
+        return origin.Length == 0
+            ? ""
+            : $"{origin}/{request.Owner}/{request.Repository}/milestone/{number}";
+    }
+
+    private string OriginFromApiBase()
+    {
+        var api = _apiBaseUrl.TrimEnd('/');
+        const string suffix = "/api/v1";
+        return api.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            ? api[..^suffix.Length]
+            : api;
     }
 
     private static IReadOnlyList<ForgeEpic> NativeEpics(JsonElement epics)
@@ -845,7 +877,7 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
         if (epics.ValueKind != JsonValueKind.Array)
             return [];
         return epics.EnumerateArray()
-            .Where(item => item.ValueKind == JsonValueKind.Object)
+            .Where(item => item.ValueKind == JsonValueKind.Object && !LooksLikeOrdinaryIssue(item))
             .Select(item => new ForgeEpic(
                 "epic:" + item.GetProperty("id").GetRawText(),
                 item.GetProperty("number").GetInt32(),
@@ -858,6 +890,13 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
                 Kind: "epic"))
             .ToArray();
     }
+
+    /// <summary>
+    /// Forgejo 11 ignores <c>type=epics</c> and returns ordinary issues. Those carry a
+    /// <c>milestone</c> object; a native epic does not.
+    /// </summary>
+    private static bool LooksLikeOrdinaryIssue(JsonElement item)
+        => item.TryGetProperty("milestone", out var milestone) && milestone.ValueKind == JsonValueKind.Object;
 
     private static ForgeMergedPullRequest? MergedPull(JsonElement pull)
     {

@@ -1067,6 +1067,30 @@ public sealed class ForgejoApiProviderTests
     }
 
     [Test]
+    public async Task ListEpicsAsync_skipsTypeEpicsWhenTheHostReturnsOrdinaryIssues()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100", ForgejoMilestones),
+            ("GET /repos/acme/widgets/issues?type=epics&state=open&limit=100",
+             """[{"id":1,"number":1,"title":"Cart badge lags behind the cart","body":"Open ticket.","html_url":"https://git.example.test/acme/widgets/issues/1","state":"open","milestone":{"id":8,"number":3,"title":"Checkout"}}]""")))
+            .ListEpicsAsync(Request());
+
+        Assert.That(epics.Select(epic => epic.Kind).ToArray(), Is.EqualTo(new[] { "milestone" }));
+        Assert.That(epics.Select(epic => epic.Title), Does.Not.Contain("Cart badge lags behind the cart"));
+    }
+
+    [Test]
+    public async Task ListEpicsAsync_fillsAHostUrlWhenTheMilestoneOmitsHtmlUrl()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100",
+             """[{"id":8,"number":3,"title":"Checkout","description":"Never forget.","state":"open","open_issues":2,"closed_issues":1}]""")))
+            .ListEpicsAsync(new ForgeRequest("token", "acme", "widgets", "topic", "https://git.company.test"));
+
+        Assert.That(epics.Single().Url, Is.EqualTo("https://git.company.test/acme/widgets/milestone/3"));
+    }
+
+    [Test]
     public async Task ListEpicTicketsAsync_readsIssuesOnThatMilestone()
     {
         var tickets = await new ForgejoForgeCapability(Recorded(

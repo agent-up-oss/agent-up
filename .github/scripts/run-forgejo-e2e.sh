@@ -2,10 +2,11 @@
 set -euo pipefail
 
 # Starts no Forgejo itself: the NUnit fixture hosts a digest-pinned Forgejo
-# container and runs Category=ForgejoE2E against the first-party module and the
-# Server Forge slice. This is the slow ciOnly forgejo-e2e check. It is not part
-# of the test-kind watchdog or the fast Server / capabilities-forgejo suites.
-# Missing Docker is a failure, not a skip.
+# container and runs Category=ForgejoE2E against the first-party module, the
+# Server Forge slice, and task-source epics and tickets. This is the slow
+# ciOnly forgejo-e2e check. It is not part of the test-kind watchdog or the
+# fast Server / capabilities-forgejo suites. Missing Docker is a failure, not
+# a skip.
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"

@@ -131,22 +131,67 @@ public sealed class ForgejoLiveHost : IAsyncDisposable
             topicSha);
     }
 
-    public async Task<int> CreateIssueAsync(
+    public async Task<int> CreateMilestoneAsync(
+        string repository,
+        string title,
+        string description,
+        CancellationToken cancellationToken)
+    {
+        using var response = await _client.PostAsJsonAsync(
+            $"repos/{Owner}/{repository}/milestones",
+            new { title, description, state = "open" },
+            cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException($"Create milestone failed {(int)response.StatusCode}: {body}");
+        using var document = JsonDocument.Parse(body);
+        var milestone = document.RootElement;
+        if (milestone.TryGetProperty("number", out var number) && number.ValueKind == JsonValueKind.Number)
+            return number.GetInt32();
+        if (milestone.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number)
+            return id.GetInt32();
+        throw new InvalidOperationException($"Forgejo milestone had no number: {body}");
+    }
+
+    public Task<int> CreateIssueAsync(
         string repository,
         string title,
         string body,
         string? assignee,
         CancellationToken cancellationToken)
+        => CreateIssueAsync(repository, title, body, assignee, null, cancellationToken);
+
+    public async Task<int> CreateIssueAsync(
+        string repository,
+        string title,
+        string body,
+        string? assignee,
+        int? milestone,
+        CancellationToken cancellationToken)
     {
+        object payload = assignee is null
+            ? milestone is null
+                ? new { title, body }
+                : new { title, body, milestone }
+            : milestone is null
+                ? new { title, body, assignees = new[] { assignee } }
+                : new { title, body, assignees = new[] { assignee }, milestone };
         using var response = await _client.PostAsJsonAsync(
             $"repos/{Owner}/{repository}/issues",
-            assignee is null
-                ? new { title, body }
-                : (object)new { title, body, assignees = new[] { assignee } },
+            payload,
             cancellationToken);
         response.EnsureSuccessStatusCode();
         var issue = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
         return issue.GetProperty("number").GetInt32();
+    }
+
+    public async Task CloseIssueAsync(string repository, int number, CancellationToken cancellationToken)
+    {
+        using var response = await _client.PatchAsJsonAsync(
+            $"repos/{Owner}/{repository}/issues/{number}",
+            new { state = "closed" },
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
     }
 
     public async Task CreateCommitStatusAsync(

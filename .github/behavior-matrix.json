@@ -88,7 +88,7 @@
           "id": "forgejo",
           "title": "Forgejo host",
           "dependency": "Forgejo 11 container",
-          "proves": "The forgejo module and the Forge slice against a digest-pinned Forgejo."
+          "proves": "The forgejo module, the Forge slice, and task-source epics and tickets against a digest-pinned Forgejo."
         },
         {
           "id": "team-forgejo",

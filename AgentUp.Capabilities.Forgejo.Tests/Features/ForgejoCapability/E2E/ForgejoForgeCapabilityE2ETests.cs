@@ -66,6 +66,62 @@ public sealed class ForgejoForgeCapabilityE2ETests
     }
 
     [Test]
+    public async Task ListEpicsAsync_returnsTheOpenMilestoneOnTheRepository()
+    {
+        var host = await ForgejoLiveHost.SharedAsync(CancellationToken.None);
+        var repo = await host.CreateRepositoryAsync(UniqueName("epics"), CancellationToken.None);
+        var number = await host.CreateMilestoneAsync(
+            repo.Name,
+            "Checkout that never forgets",
+            "A shopper can leave and come back.",
+            CancellationToken.None);
+        await host.CreateIssueAsync(repo.Name, "Cart badge", "lags", null, number, CancellationToken.None);
+
+        var epics = await host.Capability().ListEpicsAsync(host.Request(repo, "main"));
+
+        var epic = epics.Single(item => item.Title == "Checkout that never forgets");
+        Assert.Multiple(() =>
+        {
+            Assert.That(epic.Number, Is.EqualTo(number));
+            Assert.That(epic.Kind, Is.EqualTo("milestone"));
+            Assert.That(epic.OpenTickets, Is.EqualTo(1));
+            Assert.That(epic.Url, Does.Contain($"/{repo.Owner}/{repo.Name}"));
+            Assert.That(epics.Select(item => item.Title), Does.Not.Contain("Cart badge"));
+        });
+    }
+
+    [Test]
+    public async Task ListEpicTicketsAsync_returnsOpenAndClosedIssuesOnThatMilestone()
+    {
+        var host = await ForgejoLiveHost.SharedAsync(CancellationToken.None);
+        var repo = await host.CreateRepositoryAsync(UniqueName("tickets"), CancellationToken.None);
+        var number = await host.CreateMilestoneAsync(
+            repo.Name,
+            "Checkout that never forgets",
+            "A shopper can leave and come back.",
+            CancellationToken.None);
+        await host.CreateIssueAsync(repo.Name, "Cart badge", "lags", ForgejoLiveHost.Owner, number, CancellationToken.None);
+        var closed = await host.CreateIssueAsync(
+            repo.Name,
+            "Remember the cart",
+            "already done",
+            null,
+            number,
+            CancellationToken.None);
+        await host.CreateIssueAsync(repo.Name, "Not on the epic", "elsewhere", null, CancellationToken.None);
+        await host.CloseIssueAsync(repo.Name, closed, CancellationToken.None);
+
+        var tickets = await host.Capability().ListEpicTicketsAsync(host.Request(repo, "main"), number);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tickets.Select(ticket => ticket.Title), Is.EquivalentTo(new[] { "Cart badge", "Remember the cart" }));
+            Assert.That(tickets.Single(ticket => ticket.Title == "Cart badge").AssigneeLogin, Is.EqualTo(ForgejoLiveHost.Owner));
+            Assert.That(tickets.Select(ticket => ticket.Url), Has.All.Contain($"/{repo.Owner}/{repo.Name}/issues/"));
+        });
+    }
+
+    [Test]
     public async Task ListIssuesAsync_returnsEveryOpenIssueOnTheRepository()
     {
         var host = await ForgejoLiveHost.SharedAsync(CancellationToken.None);
