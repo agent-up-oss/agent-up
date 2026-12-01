@@ -66,7 +66,7 @@ public sealed class TaskSheetView : UserControl
             body.Children.Add(Tickets(detail.Tickets));
         }
 
-        if (detail.Markdown.Length > 0)
+        if (!string.IsNullOrWhiteSpace(detail.Markdown))
             body.Children.Add(Text(detail.Markdown, ["au-muted"]));
 
         var column = new StackPanel
@@ -89,7 +89,9 @@ public sealed class TaskSheetView : UserControl
         var button = QuietButton(
             DesktopAutomationIds.TaskSheetEpic,
             $"Open epic #{epic.Number}",
-            Column($"#{epic.Number} · {epic.Title}", "Epic"));
+            Row(
+                Text("Epic", ["au-field-label"]),
+                Text($"#{epic.Number} · {epic.Title}", ["au-workspace-name"])));
         button.Click += (_, _) => OpenTask?.Invoke(epic.Id);
         return button;
     }
@@ -111,7 +113,7 @@ public sealed class TaskSheetView : UserControl
             var button = QuietButton(
                 DesktopAutomationIds.TaskSheetManager(manager.WorkspaceId),
                 $"Open {manager.DisplayName}",
-                Row(Avatar(manager.Initials), Column(manager.DisplayName, "Epic manager")));
+                Row(Avatar(manager.Initials), Text(manager.DisplayName, ["au-workspace-name"])));
             var workspaceId = manager.WorkspaceId;
             button.Click += (_, _) => OpenMember?.Invoke(workspaceId);
             block.Children.Add(button);
@@ -153,7 +155,10 @@ public sealed class TaskSheetView : UserControl
             row.Children.Add(openInApp);
             if (Uri.TryCreate(ticket.Url, UriKind.Absolute, out var host))
             {
-                var onHost = HostLink(DesktopAutomationIds.TaskSheetTicketHost(id), host, $"Open ticket #{ticket.Number} on the host");
+                var onHost = HostLink(
+                    DesktopAutomationIds.TaskSheetTicketHost(id),
+                    host,
+                    $"Open ticket #{ticket.Number} on the host");
                 Grid.SetColumn(onHost, 1);
                 row.Children.Add(onHost);
             }
@@ -188,6 +193,7 @@ public sealed class TaskSheetView : UserControl
             BorderThickness = new Thickness(1),
             BorderBrush = Brush("AgentUpColorBorderSubtleBrush"),
             Background = Brush("AgentUpColorCanvasBrush"),
+            ClipToBounds = true,
         };
         border.Classes.Add("au-quiet");
         return border;
@@ -240,7 +246,7 @@ public sealed class TaskSheetView : UserControl
             Spacing = 2,
             Children =
             {
-                Text(title, ["au-heading"]),
+                Text(title, ["au-workspace-name"]),
                 Text(meta, ["au-muted"]),
             },
         };

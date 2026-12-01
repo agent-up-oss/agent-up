@@ -543,6 +543,8 @@ public sealed class AgentWorkspacePaneTests
 
         var sheet = window.GetVisualDescendants().OfType<TaskSheetView>().Single();
         var words = SheetWords(window);
+        var hostLinks = sheet.GetVisualDescendants().OfType<Button>()
+            .Count(button => (AutomationProperties.GetAutomationId(button) ?? "").StartsWith("task.sheet.ticket-host.", StringComparison.Ordinal));
         await window.ClickControlAsync(sheet.GetVisualDescendants().OfType<Button>()
             .First(button => AutomationProperties.GetAutomationId(button) == DesktopAutomationIds.TaskSheetTicket("I-57")));
         await WaitAsync(() => sheet.GetVisualDescendants().OfType<Button>().Any(button =>
@@ -553,6 +555,7 @@ public sealed class AgentWorkspacePaneTests
             Assert.That(words, Does.Contain("Tickets · 2 open / 1 closed"));
             Assert.That(words, Does.Contain("#57 · Cart badge lags behind the cart"));
             Assert.That(words, Does.Contain("Mia"));
+            Assert.That(hostLinks, Is.EqualTo(3));
             Assert.That(sheet.GetVisualDescendants().OfType<Button>().Any(button =>
                 AutomationProperties.GetAutomationId(button) == DesktopAutomationIds.TaskSheetEpic), Is.True);
         });

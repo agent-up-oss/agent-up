@@ -130,7 +130,6 @@ function Managers({ managers, onOpen }: { managers: EpicManagerLink[]; onOpen?: 
           <Avatar name={manager.displayName} initials={manager.initials} />
           <View style={styles.rowBody}>
             <Text style={styles.rowTitle}>{manager.displayName}</Text>
-            <Text style={styles.rowMeta}>Epic manager</Text>
           </View>
         </Pressable>
       ))}
