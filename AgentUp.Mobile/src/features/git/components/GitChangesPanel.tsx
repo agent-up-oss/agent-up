@@ -354,7 +354,7 @@ export function GitChangesPanel({
 
       {layer && diffPath !== null ? (
         <PageSheet
-          key={diffPath}
+          // Switching files keeps this sheet and swaps the diff, so it does not slide up again.
           placement="docked"
           testID="git-diff-sheet"
           closeRequest={closeDiff}

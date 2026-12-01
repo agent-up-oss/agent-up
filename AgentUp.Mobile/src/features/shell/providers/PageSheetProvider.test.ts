@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   pageSheetDraggedOffset,
+  pageSheetFocuses,
   pageSheetHandleFallback,
   pageSheetHandleReach,
+  pageSheetRestOffset,
   pageSheetTakesDrag,
   settlePageSheet,
 } from './PageSheetProvider';
@@ -51,4 +53,15 @@ test('a slow release closes the sheet past a short pull, however tall the sheet'
 
 test('a flick back up reopens a sheet dragged far down', () => {
   assert.equal(settlePageSheet({ offset: 500, velocity: -1.2, height: 800 }), 'open');
+});
+
+test('a replace starts open; a first presentation starts off-screen', () => {
+  assert.equal(pageSheetRestOffset('open', 800), 0);
+  assert.equal(pageSheetRestOffset('animated', 800), 800);
+});
+
+test('a full-screen sheet does not steal focus on web', () => {
+  assert.equal(pageSheetFocuses('web'), false);
+  assert.equal(pageSheetFocuses('ios'), true);
+  assert.equal(pageSheetFocuses('android'), true);
 });

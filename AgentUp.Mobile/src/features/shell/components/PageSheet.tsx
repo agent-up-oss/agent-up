@@ -16,8 +16,11 @@ import { auBox } from '@agent-up/design-system/native';
 import { SheetLayer, useSheetLayer } from './SheetLayer';
 import {
   pageSheetDraggedOffset,
+  pageSheetFocuses,
+  pageSheetRestOffset,
   pageSheetTakesDrag,
   settlePageSheet,
+  type PageSheetAppear,
 } from '../providers/PageSheetProvider';
 
 const nativeDriver = Platform.OS !== 'web';
@@ -37,12 +40,16 @@ const spring = { damping: 30, stiffness: 320, mass: 1, overshootClamping: true, 
  * `onDismiss` answers a drag down, the Android back button and the grabber's own request: return
  * true to close now, or false to stay open (a file with an unsaved edit asks first, and changes
  * `closeRequest` once it may go). A changed `closeRequest` slides the sheet down; `onClosed` follows.
+ *
+ * `appear` is how the sheet first arrives. A push slides up from off-screen. A replace — switching
+ * this covering sheet to another page, or inserting the stack under it — is already open.
  */
-export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID, children }: {
+export function PageSheet({ placement, closeRequest, onDismiss, onClosed, appear = 'animated', testID, children }: {
   placement: 'screen' | 'docked';
   closeRequest: number;
   onDismiss: () => boolean;
   onClosed: () => void;
+  appear?: PageSheetAppear;
   testID?: string;
   children: ReactNode;
 }) {
@@ -52,7 +59,7 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
   const topInset = placement === 'screen' ? insets.top : 0;
   const [height, setHeight] = useState(window.height);
   const [key] = useState(() => `page-sheet-${++sheetKeys}`);
-  const offset = useRef(new Animated.Value(window.height)).current;
+  const offset = useRef(new Animated.Value(pageSheetRestOffset(appear, window.height))).current;
   const sheet = useRef<ViewInstance>(null);
   const live = useRef({
     height,
@@ -72,6 +79,7 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
 
   const measure = () => sheet.current?.measureInWindow((_x, y) => { live.current.top = y; });
   const focusSheet = () => {
+    if (!pageSheetFocuses(Platform.OS)) return;
     const node = sheet.current ? findNodeHandle(sheet.current) : null;
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
   };
@@ -100,6 +108,11 @@ export function PageSheet({ placement, closeRequest, onDismiss, onClosed, testID
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
+    if (appear === 'open') {
+      measure();
+      if (placement === 'screen') focusSheet();
+      return;
+    }
     settle('open');
   });
 
