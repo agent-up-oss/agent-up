@@ -9,6 +9,7 @@ import test from 'node:test';
 const require = createRequire(import.meta.url);
 const { VOID_PATCHED_MARKER } = require('../plugins/withIosLaunchAbortGuards.js');
 const {
+  bootLogShowCommand,
   bootLogStreamCommand,
   createIos27Simulator,
   evaluateLaunchObservation,
@@ -16,14 +17,18 @@ const {
   inspectIosApp,
   isNoSuchProcessLaunchError,
   launchIosAppProcess,
+  logStreamDroppedEvents,
+  mergeBootLogs,
   openSimulatorForDevice,
   parseSimctlLaunchPid,
   pidIsAlive,
   pickIos27LaunchTarget,
   pickIos27Runtime,
   pickIphoneDeviceType,
+  readBootShowLogs,
   resolveIosXcode,
   resolveSimulatorUiApp,
+  shouldRefreshBootShowLogs,
   waitFor,
   NeverGoingToHappen,
 } = await import('./ios-boot-smoke.mjs');
@@ -179,6 +184,22 @@ test('streams unified logs through host log, not a simctl spawn that blocks laun
   assert.equal(stream.args.includes('simctl'), false);
   assert.equal(stream.args.includes('spawn'), false);
   assert.ok(stream.args.includes('agent-up.ios.boot-ready') || stream.args.some(arg => arg.includes('agent-up.ios.boot-ready')));
+});
+
+test('recovers first paint from log show when live streaming drops events', async () => {
+  const show = bootLogShowCommand();
+  assert.equal(show.command, 'log');
+  assert.equal(show.args.includes('show'), true);
+  assert.equal(show.args.includes('--info'), true);
+  assert.equal(show.args.includes('--debug'), true);
+  assert.equal(logStreamDroppedEvents('=== Messages dropped during live streaming (use `log show` to see what they were)'), true);
+  assert.equal(shouldRefreshBootShowLogs(0, 1), true);
+  assert.equal(shouldRefreshBootShowLogs(10, 100), false);
+  const shown = await readBootShowLogs({
+    exec: async () => ({ stdout: 'Agent-Up[1] agent-up.ios.boot-ready view=pending\n', stderr: '' }),
+  });
+  const logs = mergeBootLogs('=== Messages dropped during live streaming', shown);
+  assert.deepEqual(evaluateLaunchObservation({ logs, pidAlive: true, crashes: [] }), { ok: true, view: 'pending' });
 });
 
 test('retries simctl launch after No such process instead of attaching stdout pipes', async () => {
