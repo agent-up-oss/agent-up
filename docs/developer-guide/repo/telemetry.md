@@ -9,8 +9,11 @@ Product telemetry is Agent-Up reporting its own crashes. Workspace and applicati
 </DocWhat>
 
 The cluster Sentry chart uses the errors-only profile. SDKs send exceptions,
-`ILogger` Error events, and Warning breadcrumbs. Traces, spans, session replay,
-and Sentry metrics stay off (`TracesSampleRate = 0`).
+`ILogger` Error events, and Warning breadcrumbs. Traces, spans, and Sentry
+metrics stay off (`TracesSampleRate = 0`). Mobile Session Replay is on when
+that client's DSN is present: 10% of sessions and 100% of sessions with an
+error, with text and media masked. Desktop is Avalonia and has no Sentry
+Session Replay recorder, so that project stays errors-only.
 
 ## Projects
 
@@ -55,7 +58,7 @@ Do not mint Sentry auth tokens at runtime.
 | Mobile iOS | GitHub `SENTRY_DSN_MOBILE_IOS` exported as `EXPO_PUBLIC_SENTRY_DSN` on the iOS store job so Metro inlines it while Fastlane bundles the Release binary |
 | Mobile Android | GitHub `SENTRY_DSN_MOBILE_ANDROID` exported as `EXPO_PUBLIC_SENTRY_DSN` on the Android store job |
 
-The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op. The web export only inlines `process.env.EXPO_PUBLIC_SENTRY_DSN` when that name is a static member access; a dynamic `env[name]` lookup leaves the Cloudflare bundle with no DSN.
+The Mobile Expo config appends `@sentry/react-native/expo` with `disableAutoUpload: true` so the native SDK is linked without a `sentry-cli` upload (store jobs have no org token). It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Unset DSN keeps `Sentry.init` a no-op. The web export only inlines `process.env.EXPO_PUBLIC_SENTRY_DSN` when that name is a static member access; a dynamic `env[name]` lookup leaves the Cloudflare bundle with no DSN. Session Replay uses that same SDK: `browserReplayIntegration` on web and `mobileReplayIntegration` on iOS and Android. Do not add a second `@sentry/react` package.
 
 Local Desktop `.env` may set `SENTRY_DSN`. Local Mobile may set `EXPO_PUBLIC_SENTRY_DSN`. A set DSN always reports crashes for that product.
 
