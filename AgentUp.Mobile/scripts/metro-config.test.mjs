@@ -9,10 +9,9 @@ const metroConfig = readFileSync(
   'utf8',
 );
 
-test('Metro wraps the Expo config with Sentry debug ids after the singleton resolver', () => {
-  assert.match(metroConfig, /require\('@sentry\/react-native\/metro'\)/);
-  assert.match(metroConfig, /withSentryConfig/);
+test('Metro keeps the singleton resolver and does not wrap with Sentry debug ids', () => {
   assert.match(metroConfig, /const SINGLETONS = new Set\(/);
   assert.match(metroConfig, /originModulePath: appEntry/);
-  assert.match(metroConfig, /module\.exports = withSentryConfig\(config\);/);
+  assert.match(metroConfig, /module\.exports = config;/);
+  assert.equal(/require\(['"]@sentry\/react-native\/metro['"]\)/.test(metroConfig), false);
 });
