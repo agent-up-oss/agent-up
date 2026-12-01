@@ -24,7 +24,8 @@ const components = Object.fromEntries(
 const allowed = new Set([...css.matchAll(/\.((?:au-[a-z0-9-]+))/g)].map(match => match[1]));
 const requiredViews = {
   desktop: ['sign-in', 'workspaces', 'applications', 'console', 'git', 'files', 'file', 'history', 'agents', 'diagnostics', 'metrics', 'validation', 'database', 'capabilities', 'file-viewer'],
-  mobile: ['sign-in', 'workspaces', 'apps', 'git', 'files', 'file', 'review', 'history', 'agents', 'settings', 'file-viewer', 'agent', 'agent-sheet', 'application', 'database', 'workspace-list'],
+  // The phone's classic shell is gone; its connect page is the one Old UI screen it still draws.
+  mobile: ['sign-in'],
 };
 
 test('assembled screens pair every scene for the showcase', () => {
@@ -124,18 +125,8 @@ test('assembled Demo scenes insert Harbor Shop catalog HTML', () => {
   assert.ok(signIn.html.includes('http://127.0.0.1:9'));
   assert.ok(signIn.html.includes(components['chrome-connect'].html));
   assert.ok(!signIn.html.includes('☰'));
-  const mobileViewer = assembled.scenes.find(scene => scene.id === 'mobile-file-viewer');
-  assert.ok(mobileViewer.html.includes(components['file-viewer-mobile'].html));
-  assert.ok(!mobileViewer.html.includes('>Go</button>'));
-  const workspaces = assembled.scenes.find(scene => scene.id === 'mobile-workspaces');
-  assert.ok(workspaces.html.includes(components['app-list'].html));
-  assert.ok(workspaces.html.includes(components.drawer.html));
-  assert.ok(!workspaces.html.includes(components['capability-settings'].html));
   const mobileSignIn = assembled.scenes.find(scene => scene.id === 'mobile-sign-in');
   assert.ok(!mobileSignIn.html.includes('autofocus'));
-  const mobileGit = assembled.scenes.find(scene => scene.id === 'mobile-git');
-  assert.ok(mobileGit.html.includes('<textarea class="au-input au-quiet"'));
-  assert.ok(!mobileGit.html.includes('autofocus'));
   const validation = assembled.scenes.find(scene => scene.id === 'desktop-validation');
   assert.ok(validation.html.includes(components.storefront.html));
   assert.ok(validation.html.includes(components['validation-sidebar'].html));

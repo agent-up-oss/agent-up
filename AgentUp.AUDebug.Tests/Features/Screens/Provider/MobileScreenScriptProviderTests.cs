@@ -64,8 +64,10 @@ public sealed class MobileScreenScriptProviderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(script, Does.Contain("innermost.find(shown)"));
+            Assert.That(script, Does.Contain("[...innermost.filter(shown), ...matches.filter(shown)]"));
             Assert.That(script, Does.Contain("rect.width > 0 && rect.height > 0"));
+            // A covered match with the same name is skipped for the next one a tap reaches.
+            Assert.That(script, Does.Contain("for (const target of candidates)"));
         });
     }
 

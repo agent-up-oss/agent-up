@@ -9,7 +9,7 @@ title: Git
 <DocWhat>
 Git is the human working-tree review surface. Every workspace has a view of uncommitted changes, per-file diffs, a chosen-path commit, branch fetch/pull/push, and a bounded history.
 
-Desktop chrome is the **Git** tab, heading **Git changes**. Mobile chrome is the **Git** tab, with inner **Review** and **History** pages.
+Desktop chrome is the **Git** tab, heading **Git changes**. On Mobile it is a team member's **Git** tab.
 </DocWhat>
 
 <DocCallout>
@@ -26,7 +26,7 @@ Agents still enqueue through the commit queue. This slice does not replace `enqu
 
 <DocSurfaces>
 <DocSurface desktop>Open it from the Git tab of the selected workspace. Branch switching, fetch, pull, and push live at the top of that tab. History is an inner page from the History button. Those write controls stay hidden when the Server does not allow `git.write`.</DocSurface>
-<DocSurface mobile>Open it from the Git tab. The overview lists uncommitted changes; a filename opens its changes. History sits next to Push. Inner Review and History pages return through the nav-bar back button. Fetch, pull, push, discard, and commit stay hidden when the Server does not allow `git.write`.</DocSurface>
+<DocSurface mobile>Open a team member, then its Git tab. The overview lists uncommitted changes; a filename opens its changes. Commit history and the agent proposal queue are on Desktop. Fetch, pull, push, discard, and commit stay hidden when the Server does not allow `git.write`.</DocSurface>
 </DocSurfaces>
 
 The **Files** tab next to Git shows the whole clone, not only what changed, and lets you open and edit a file. See [Files](./files).
@@ -49,7 +49,7 @@ The callback URL displayed by GitHub must reach the same Server URL used to star
 For an organization-owned repository, GitHub creates the private app under that organization, so the person completing setup must be allowed to register and install GitHub Apps there. For a personal repository, GitHub creates it under that user account. You do not create an OAuth app or copy a client secret into Agent-Up in either case.
 
 <p><img src="/desktop-git.png" alt="Desktop Git changes showing ProductGrid.tsx" /></p>
-<p><img src="/mobile-git.png" alt="Mobile Git tab showing ProductGrid.tsx" /></p>
+<p><img src="/mobile/agent-git.png" alt="Mobile team member Git tab showing ProductGrid.tsx" /></p>
 
 <DocNext href="/docs/git/review" title="Review">
 Choose paths and commit them.

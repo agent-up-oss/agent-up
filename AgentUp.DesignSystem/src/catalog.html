@@ -1016,32 +1016,6 @@ Storefront listening on WEB_PORT</pre>
   </section>
 
   <section data-au-surface="mobile" data-au-title="Mobile" data-au-intro="Mobile uses the same catalog components as Desktop. Primary actions stay 44px; compact chrome keeps catalog size.">
-    <article data-au-component="mobile-bar" data-au-title="Top bar" data-au-note="The PWA and native chrome stay on the canonical canvas with a subtle divider, not a floating card. A screen names the title it shows and which controls it carries; AppNavBar takes the same title as a prop." data-au-avalonia="Border" data-au-class="au-mobile-bar" data-au-parts="menu title reload" data-au-props-examples="title=Git; parts=menu title|Git top bar|Inner Git pages keep the hamburger and the Git title.;;title=Changes; parts=back title|Back bar|Inner Git Review and History return through the nav-bar back control.;;title=History; parts=back title|History back bar|History is an inner page. Back returns to Git.;;parts=menu|Agents top bar|The picker chrome is the hamburger only until a session is open.;;title=Settings; parts=menu title reload|Settings top bar|Settings keeps Reload next to the title.;;title=Storefront; parts=back title|Application bar|HTTP application pages keep Back and the application title. Validation lives in the dock under the webview.">
-      <div class="au-mobile-bar">
-        <span class="au-title-tool au-chrome-icon" data-au-part="menu"><span data-au-icon="menu"></span></span>
-        <span class="au-title-tool au-chrome-icon" data-au-part="back">‹</span>
-        <strong data-au-part="title" data-au-text="title">Harbor Shop</strong>
-        <button class="au-button au-button--secondary au-button--compact" type="button" data-au-part="reload">Reload</button>
-        <button class="au-title-tool au-chrome-icon" type="button" data-au-part="check">✓</button>
-      </div>
-    </article>
-    <article data-au-component="drawer" data-au-title="Navigation drawer" data-au-note="The Mobile overlay rail uses the same canvas as the Desktop rail. Contrast comes from the selected workspace row and a hairline edge, not a raised grey panel. Server shows only the signed-in host plus Logout." data-au-avalonia="Border" data-au-class="au-drawer">
-      <div class="au-drawer">
-        <span class="au-field-label">Workspaces</span>
-        <div class="au-workspace au-workspace--selected">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Harbor Shop</strong>
-            <small class="au-workspace-branch">main</small>
-          </span>
-        </div>
-        <div class="au-drawer-server au-stack">
-          <span class="au-field-label">Server</span>
-          <strong class="au-workspace-name">Demo</strong>
-          <button class="au-session-logout" type="button">Logout</button>
-        </div>
-      </div>
-    </article>
     <article data-au-component="mobile-tab-bar" data-au-title="Bottom tabs" data-au-note="Workspace chrome is Apps, Git, Files, Agents, then Settings. Each tab has a 20px outline icon plus label. Selected uses the catalog subtab selected state, which is neutral." data-au-avalonia="Border" data-au-class="au-mobile-tab-bar" data-au-states="selected=au-nav-tab/au-subtab--selected" data-au-state-examples="selected:1|Git bottom tab|Git is the selected workspace tab.;selected:2|Files bottom tab|Files is the selected workspace tab.;selected:3|Agents bottom tab|Agents is the selected workspace tab.;selected:4|Settings bottom tab|Settings is the selected workspace tab.">
       <div class="au-mobile-tab-bar au-cluster" role="tablist">
         <button class="au-subtab au-nav-tab au-subtab--selected" aria-selected="true">

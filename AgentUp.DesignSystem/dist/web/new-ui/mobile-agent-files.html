@@ -17,7 +17,18 @@
       <header class="aun-phone__head"><div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to the team"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
-        <div class="aun-phone__head-copy" data-au-demo="member"><h1 class="au-page-title">Bob</h1><span class="aun-phone__subtitle">feat/45-deliver</span></div>
+        <div class="aun-phone__head-copy" data-au-demo="member" data-au-slot="memberHead" data-au-repeat="member-identity">
+    <div class="aun-member-identity">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--md aun-hue-2">B</span>
+        <h1 class="au-page-title aun-member-identity__name">Bob</h1>
+        <span class="aun-repo-card__host">Author</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Implementing</span></span>
+        <button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">example/repository</span><span class="aun-repo-count__value">#44</span></button>
+      </div>
+    </div></div>
         <button type="button" class="aun-agent-reload" data-au-action="reload">Reload</button>
         </div>
       </div></header>
@@ -100,7 +111,7 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9"></path><path d="M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"></path></svg>
           Chat
         </button>
-        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" data-au-selection="section:4:au-subtab--selected">
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" aria-label="Member settings" data-au-selection="section:4:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
         </button>

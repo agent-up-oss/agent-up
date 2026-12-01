@@ -888,9 +888,16 @@ export class FakeBackendService {
     return json({ found: true, succeeded: true, error: null });
   }
 
+  /** Until a kind is chosen, a Demo member is the kind its role's review says it supplies. */
+  private definedMemberKind(workspaceId: string): string {
+    const role = (this.state.agents?.[workspaceId]?.session as { role?: { review?: string | null } } | undefined)?.role;
+    const review = (role?.review ?? '').toLowerCase();
+    return review === 'dev' ? 'DevReviewer' : review === 'pm' ? 'PmReviewer' : 'Author';
+  }
+
   private memberKind(workspaceId: string) {
     if (!this.findWorkspace(workspaceId)) return notFound();
-    return json(this.memberDocument(workspaceId, this.memberKinds.get(workspaceId) ?? 'Author'));
+    return json(this.memberDocument(workspaceId, this.memberKinds.get(workspaceId) ?? this.definedMemberKind(workspaceId)));
   }
 
   private setMemberKind(workspaceId: string, body: string | null) {
@@ -899,7 +906,7 @@ export class FakeBackendService {
     if (kind !== 'Author' && kind !== 'DevReviewer' && kind !== 'PmReviewer') {
       return { status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'Choose Author, Dev reviewer, or PM reviewer.' }) };
     }
-    const previous = this.memberKinds.get(workspaceId) ?? 'Author';
+    const previous = this.memberKinds.get(workspaceId) ?? this.definedMemberKind(workspaceId);
     this.memberKinds.set(workspaceId, kind);
     if (previous !== kind) this.memberSystemPrompts.delete(workspaceId);
     else {

@@ -63,9 +63,9 @@ test('the catalog renders the declared drawing for each reference', () => {
   const menu = icons.find(icon => icon.id === 'menu');
   const component = catalog.surfaces
     .flatMap(surface => surface.components)
-    .find(entry => entry.id === 'mobile-bar');
+    .find(entry => entry.id === 'chrome');
 
-  assert.ok(component.html.includes(iconSvg(menu)), 'the mobile bar does not carry the declared menu icon');
+  assert.ok(component.html.includes(iconSvg(menu)), 'the Desktop chrome does not carry the declared menu icon');
 });
 
 test('every declared icon carries the copy the catalog documents it with', () => {

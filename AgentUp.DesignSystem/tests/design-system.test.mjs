@@ -850,10 +850,24 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.doesNotMatch(teamScene.html, /In progress/);
   assert.doesNotMatch(teamScene.html, /Task source/);
   const phoneTeam = scenes.find(item => item.id === 'mobile-team');
-  assert.match(phoneTeam.html, /aun-state-map--mobile/);
-  assert.match(phoneTeam.html, /aun-state-map__branch--working/);
-  assert.match(phoneTeam.html, /aun-state-map__branch--idle/);
+  // The phone lists the team as cards: initials, name and kind, a status in that kind's words, and the task held.
+  assert.doesNotMatch(phoneTeam.html, /aun-state-map/);
+  assert.equal(phoneTeam.html.match(/class="aun-repo-card"/g).length, 5);
+  assert.match(phoneTeam.html, /aun-avatar aun-avatar--sm aun-hue-\d">B</);
+  assert.match(phoneTeam.html, />Dev reviewer</);
+  assert.match(phoneTeam.html, />PM reviewer</);
+  assert.match(phoneTeam.html, />Implementing</);
+  assert.match(phoneTeam.html, />Error</);
+  assert.match(phoneTeam.html, />Waiting</);
+  assert.match(phoneTeam.html, /aun-member-task[^>]*><span class="aun-repo-count__label">example\/repository<\/span><span class="aun-repo-count__value">#44</);
   assert.match(phoneTeam.html, /5 agents · 1 working · 2 idle · 1 waiting for approval · 1 error/);
+  // An open member's head shows them as their Team card does, and Apps is cards with a Workspace card first.
+  const memberPage = scenes.find(item => item.id === 'mobile-agent-overview').html;
+  assert.match(memberPage, /aun-member-identity/);
+  assert.match(memberPage, /aun-avatar aun-avatar--md aun-hue-\d">B</);
+  assert.match(memberPage, />Implementing</);
+  assert.match(memberPage, /aun-repo-card__name aun-grow">Workspace</);
+  assert.doesNotMatch(memberPage, /au-workspace-name/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /Reading the team/);
   assert.doesNotMatch(scenes.find(item => item.id === 'team').html, /Harbor Shop/);
   assert.match(scenes.find(item => item.id === 'agent-overview').html, />Bob</);
@@ -882,11 +896,12 @@ test('new UI screens pair desktop and mobile instead of a chip per surface', asy
   assert.match(phoneApp.html, /aria-label="Run"/);
   assert.doesNotMatch(phoneApp.html, /au-mobile-tab-bar/);
   assert.doesNotMatch(phoneApp.html, /au-validation-glyph/);
-  assert.match(scenes.find(item => item.id === 'settings').html, />Interface</);
+  // The classic switch is Desktop's alone, gated on a state its client sets; the showcase leaves it out.
+  assert.doesNotMatch(scenes.find(item => item.id === 'settings').html, />Interface</);
   assert.match(scenes.find(item => item.id === 'settings').html, />Capabilities</);
   assert.doesNotMatch(scenes.find(item => item.id === 'settings').html, />Auth</);
   assert.doesNotMatch(scenes.find(item => item.id === 'settings').html, />Login</);
-  assert.match(scenes.find(item => item.id === 'mobile-settings').html, />Interface</);
+  assert.doesNotMatch(scenes.find(item => item.id === 'mobile-settings').html, /Use classic/);
   assert.match(scenes.find(item => item.id === 'mobile-settings').html, />Capabilities</);
   assert.doesNotMatch(scenes.find(item => item.id === 'mobile-settings').html, />Auth</);
   assert.doesNotMatch(scenes.find(item => item.id === 'mobile-settings').html, />Login</);
@@ -1077,6 +1092,31 @@ test('reading a long tag that is not a scene stays linear', () => {
   assert.ok(Date.now() - started < 2000, 'parsing a long non-scene tag must not blow up');
 });
 
+test('a repeated setting control is announced by its own row, not by the shared button word', async () => {
+  const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
+  const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
+  const Scene = createNewUiScene({ createElement: h }, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
+  const expand = node => (node && typeof node.type === 'function' ? expand(node.type(node.props)) : node);
+  const field = (id, title, action) => ({ id, action: 'toggle', parts: ['control'], text: { title, detail: 'Off', action, label: `${action} ${title}` } });
+  const tree = expand(Scene({
+    scene: 'mobile-agent-settings',
+    items: { chatFields: [field('autonomy', 'Autonomous', 'Enable'), field('codex', 'Codex', 'Enable')] },
+    state: { chatSettings: '1', sheeted: '1' },
+    onAction: () => {},
+  }));
+  const labels = [];
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'Pressable' && node.props.accessibilityLabel) labels.push(node.props.accessibilityLabel);
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(tree);
+
+  assert.ok(labels.includes('Enable Autonomous'));
+  assert.ok(labels.includes('Enable Codex'));
+  assert.equal(labels.includes('Enable'), false);
+});
+
 test('the scene owns the board: groups, labels, grips, tones, and the empty copy', async () => {
   const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
   const { newUiTheme } = await import(new URL('./dist/native/new-ui.js', root));
@@ -1144,6 +1184,23 @@ test('a member avatar is filled with the hue its initials pick, on both renderer
   assert.ok(fills.includes(newUiTheme.components.aunHue2.backgroundColor));
   assert.match(avalonia, /hash \* 31 \+ unit/);
   assert.match(avalonia, /"aun-hue-" \+ \(hash % 8\)/);
+});
+
+test('only a client that sets classicSwitch offers the way back to a classic shell', async () => {
+  const { createNewUiScene } = await import(new URL('./dist/native/new-ui-scene.js', root));
+  const h = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() });
+  const Scene = createNewUiScene({ createElement: h }, { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView' });
+  const words = state => {
+    const found = [];
+    const walk = node => {
+      if (typeof node === 'string') found.push(node);
+      else if (node && typeof node === 'object') (node.children ?? []).forEach(walk);
+    };
+    walk(Scene({ scene: 'mobile-settings', items: {}, state, text: {}, onAction: () => {} }));
+    return found.join(' ');
+  };
+  assert.doesNotMatch(words({ nav: '2' }), /Use classic/);
+  assert.match(words({ nav: '2', classicSwitch: '1' }), /Use classic/);
 });
 
 test('tapping a task row opens the task while its button keeps the row\'s own action', async () => {

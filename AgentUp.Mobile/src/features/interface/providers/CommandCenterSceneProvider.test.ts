@@ -37,6 +37,7 @@ function standing(patch: Partial<TeamStanding> & Pick<TeamStanding, 'workspaceId
     identity: null,
     reviews: null,
     slots: [],
+    memberKind: null,
     ...patch,
   };
 }
@@ -53,12 +54,12 @@ test('the phone scene follows the catalog nav and the open agent', () => {
   assert.equal(commandCenterSceneId({ nav: 0, section: 'settings', agentOpen: true }), 'mobile-agent-settings');
 });
 
-test('the fleet headline and lanes use the catalog copy and omit an empty lane', () => {
+test('the fleet headline counts the team and the Team page lists one card per member', () => {
   const team = [
     standing({ workspaceId: 'bob', displayName: 'Bob', kind: 'working', branch: 'feat/45-deliver', taskNumber: 45, taskTitle: 'Deliver' }),
     standing({ workspaceId: 'lucy', displayName: 'Lucy', kind: 'waiting', reason: 'Wait for approval' }),
   ];
-  const scene = commandCenterScene({
+  const input: Parameters<typeof commandCenterScene>[0] = {
     surface: 'mobile',
     nav: 0,
     section: 'overview',
@@ -75,14 +76,16 @@ test('the fleet headline and lanes use the catalog copy and omit an empty lane',
     validationRunning: false,
     validationPassed: false,
     validationSummary: 'No check selected',
-  });
+  };
+  const scene = commandCenterScene(input);
 
   assert.equal(fleetHeadline(team), '2 agents · 1 working · 1 waiting for approval');
   assert.equal(scene.text.headline, '2 agents · 1 working · 1 waiting for approval');
-  assert.deepEqual(scene.items.fleet.map(lane => lane.text?.title), ['Wait for approval', 'Working']);
-  assert.equal(scene.items.fleet[0]?.text?.meta, 'Needs your decision');
-  assert.equal(scene.items.fleet[0]?.items?.hosts[0]?.text?.name, 'Lucy');
-  assert.equal(scene.items.fleet[0]?.items?.hosts[0]?.parts?.includes('messages'), true);
+  assert.deepEqual(scene.items.members.map(card => card.text?.name), ['Bob', 'Lucy']);
+  assert.deepEqual(scene.items.members.map(card => card.text?.status), ['Working', 'Waiting']);
+  assert.deepEqual(scene.items.memberHead, []);
+  const open = commandCenterScene({ ...input, agentOpen: true, openWorkspaceId: 'lucy' });
+  assert.deepEqual(open.items.memberHead.map(card => [card.text?.initials, card.text?.name, card.text?.kind, card.text?.status]), [['L', 'Lucy', 'Author', 'Waiting']]);
 });
 
 test('a task row names dequeue and the dock reports a run without a timer', () => {

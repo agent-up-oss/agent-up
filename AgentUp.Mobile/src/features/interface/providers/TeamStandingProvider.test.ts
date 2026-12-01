@@ -31,6 +31,20 @@ test('readStanding composes the agent session and the forge read', async () => {
   assert.equal(standing.forge.mergeState, 'clean');
 });
 
+test('readStanding reads the member kind the Server holds', async () => {
+  const standing = await readStanding(server, member, respond({
+    '/agent/member': { kind: 'DevReviewer', systemPrompt: '', defaultSystemPrompt: '' },
+  }));
+
+  assert.equal(standing.memberKind, 'DevReviewer');
+});
+
+test('readStanding leaves the member kind unread when the Server names none it defines', async () => {
+  const standing = await readStanding(server, member, respond({ '/agent/member': { kind: 'Owner' } }));
+
+  assert.equal(standing.memberKind, null);
+});
+
 test('readStanding keeps the agent when the forge read fails', async () => {
   const standing = await readStanding(server, member, respond({
     '/agent': { workspaceId: 'shop', agent: 'Claude', state: 'ready', sessionId: null, error: null, agents: [] },

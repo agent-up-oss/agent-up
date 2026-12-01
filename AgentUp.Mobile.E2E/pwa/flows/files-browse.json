@@ -2,7 +2,7 @@
   "id": "files-browse",
   "application": "Mobile",
   "name": "Browse the workspace files and open one",
-  "description": "A person opens the Files tab, sees the whole clone folded at the top level, opens a file as its own page with the editor, and goes back to the tree. Fixture: isolated Server whose registered workspace is this repository, so README.md is at the top level.",
+  "description": "A person opens a team member's Files tab, sees the whole clone folded at the top level, opens a file over it with the editor, and goes back to the tree. Fixture: isolated Server whose registered workspace is this repository, so README.md is at the top level.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -21,20 +21,31 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
-        { "kind": "Visible", "value": "true", "target": { "role": "tab", "name": "Files" } }
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
+        { "kind": "Text", "value": "{workspaceName}" }
+      ]
+    },
+    {
+      "id": "open-member",
+      "description": "Open the workspace's team member",
+      "action": "Click",
+      "target": { "text": "{workspaceName}" },
+      "expectations": [
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Back to the team" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Apps" } }
       ]
     },
     {
       "id": "open-files",
-      "description": "Open the Files tab",
+      "description": "Open the member's Files tab",
       "action": "Click",
-      "target": { "role": "tab", "name": "Files" },
+      "target": { "role": "button", "name": "Files" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/files" },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Reload files" } },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Open README.md" } },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Expand docs" } }
@@ -56,7 +67,6 @@
       "action": "Click",
       "target": { "role": "button", "name": "Open README.md" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/files/file" },
         { "kind": "Visible", "value": "true", "target": { "label": "Contents of README.md" } },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Save" } },
         { "kind": "Text", "value": "Ln 1, Col 1" }
@@ -68,7 +78,6 @@
       "action": "Click",
       "target": { "role": "button", "name": "Back to files" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/files" },
         { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Open README.md" } }
       ]
     }

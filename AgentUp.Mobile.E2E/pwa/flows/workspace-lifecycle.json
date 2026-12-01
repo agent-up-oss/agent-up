@@ -2,7 +2,7 @@
   "id": "workspace-lifecycle",
   "application": "Mobile",
   "name": "Start a workspace and stop it",
-  "description": "A person connects, starts the registered agent-up.json workspace from the Apps dashboard, and sees it leave Stopped. Fixture: isolated Server, workspace registered and stopped. Stop stays disabled until Running or Degraded; applications reaching Running is the Runtime capability E2E job.",
+  "description": "A person connects, opens the registered agent-up.json workspace from the team, and starts it from the member's Apps overview, then sees it leave Stopped. Fixture: isolated Server, workspace registered and stopped. Stop stays disabled until Running or Degraded; applications reaching Running is the Runtime capability E2E job.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -21,12 +21,24 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
-        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Start workspace" } },
-        { "kind": "Text", "value": "Applications" }
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
+        { "kind": "Text", "value": "{workspaceName}" }
+      ]
+    },
+    {
+      "id": "open-member",
+      "description": "Open the workspace's team member",
+      "action": "Click",
+      "target": { "text": "{workspaceName}" },
+      "expectations": [
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Back to the team" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Apps" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Start workspace" } }
       ]
     },
     {

@@ -236,7 +236,7 @@
     {
       "id": "mobile",
       "title": "Mobile",
-      "question": "Does Mobile and its chat module, in each shell, behave against every backend and on every native platform, and do its store binaries build?",
+      "question": "Does Mobile, its command center and its chat module behave against every backend and on every native platform, and do its store binaries build?",
       "matrixJob": "mobile",
       "axes": {
         "rows": [
@@ -346,7 +346,7 @@
         {
           "leg": "showcase",
           "kind": "gap",
-          "reason": "15 of 15 Mobile screens diverge from the copy the design-system showcase documents (au-debug screens compare). The comparison is reported on every run but does not gate until the showcase is re-authored from the real screens."
+          "reason": "Mobile is the command center, which the New UI documents; au-debug screens compare reads only the Old UI manifest, so of the Mobile screens only the connect page is compared, and it diverges. The comparison is reported on every run but does not gate until it reads the New UI scenes too."
         },
         {
           "row": "Command center",

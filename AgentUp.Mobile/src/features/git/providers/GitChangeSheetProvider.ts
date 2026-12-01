@@ -19,7 +19,14 @@ export const changeSheetPeekMinimum = 168;
 /** How far a drag must move before it counts as one, so a tap on a checkbox stays a tap. */
 export const changeSheetDragSlop = 6;
 /** Release speed, in points per millisecond, that reads as a flick rather than a placement. */
-export const changeSheetFlickVelocity = 0.9;
+export const changeSheetFlickVelocity = 0.45;
+/**
+ * How far a slow drag must carry the sheet from where it rested before it settles at the other
+ * detent: a fifth of the way, or this many points, whichever is less - the same pull that closes a
+ * page sheet.
+ */
+export const changeSheetSwitchDistance = 96;
+export const changeSheetSwitchShare = 0.2;
 /** How far past either detent the sheet follows the finger, as a fraction of the overshoot. */
 export const changeSheetOvershootResistance = 0.2;
 
@@ -85,12 +92,19 @@ export function gitChangeSheetDraggedHeight(start: number, dy: number, detents: 
   return raw;
 }
 
-/** Where a released sheet comes to rest: a flick goes its way, a slow release to the nearer detent. */
-export function settleGitChangeSheet(input: { height: number; velocity: number; detents: GitChangeSheetDetents }): GitChangeSheetDetent {
-  const { height, velocity, detents } = input;
+/**
+ * Where a released sheet comes to rest: a flick goes its way; a slow release moves to the other
+ * detent once it has been carried a short pull from the detent it rested at (`from`), and otherwise
+ * goes back.
+ */
+export function settleGitChangeSheet(input: { height: number; velocity: number; detents: GitChangeSheetDetents; from: GitChangeSheetDetent }): GitChangeSheetDetent {
+  const { height, velocity, detents, from } = input;
   if (velocity >= changeSheetFlickVelocity) return 'peek';
   if (velocity <= -changeSheetFlickVelocity) return 'full';
-  return Math.abs(detents.full - height) < Math.abs(height - detents.peek) ? 'full' : 'peek';
+  const travel = from === 'full' ? detents.full - height : height - detents.peek;
+  const needed = Math.min((detents.full - detents.peek) * changeSheetSwitchShare, changeSheetSwitchDistance);
+  if (travel > needed) return from === 'full' ? 'peek' : 'full';
+  return from;
 }
 
 /** The count under the sheet's heading: how many changed files the next commit takes. */

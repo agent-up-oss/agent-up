@@ -17,6 +17,7 @@ test('keeps any other URL as a self-hosted preset', () => {
 });
 
 test('deep-links a Cloud workspace after connect', () => {
-  assert.equal(workspaceHref('ws-a'), '/(main)/workspace/ws-a');
+  assert.equal(workspaceHref('ws-a'), '/(main)/workspace?open=ws-a');
+  assert.equal(workspaceHref('a b'), '/(main)/workspace?open=a%20b');
   assert.equal(workspaceHref(), '/(main)/workspace');
 });

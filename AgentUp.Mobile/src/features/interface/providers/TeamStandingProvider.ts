@@ -20,11 +20,12 @@ export async function readStanding(
   member: TeamMember,
   request: typeof fetch = fetch,
 ): Promise<TeamStanding> {
-  const [session, hosting] = await Promise.all([
+  const [session, hosting, kind] = await Promise.all([
     orNull(() => readAgentSession(server, member.workspaceId, request)),
     orNull(() => getForgeHosting(server, member.workspaceId, request)),
+    orNull(() => readMemberKind(server, member.workspaceId, request)),
   ]);
-  return composeStanding(member, session, hosting);
+  return composeStanding(member, session, hosting, kind);
 }
 
 export async function readStandings(
@@ -88,6 +89,18 @@ function readAgentSession(
     undefined,
     request,
   );
+}
+
+/** The member's kind, read the same way: Author, DevReviewer or PmReviewer. */
+async function readMemberKind(server: ServerSession, workspaceId: string, request: typeof fetch): Promise<string | null> {
+  const member = await requestServerJson<{ kind?: string } | null>(
+    server,
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/agent/member`,
+    { method: 'GET' },
+    undefined,
+    request,
+  );
+  return member?.kind ?? null;
 }
 
 async function orNull<T>(read: () => Promise<T>): Promise<T | null> {

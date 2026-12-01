@@ -420,6 +420,8 @@ public sealed class CommandCenterSceneTests
             Assert.That(binding.Items["repos"].Single().Text["host"], Is.EqualTo("GitHub"));
             Assert.That(binding.State["forgeConnected"], Is.EqualTo("1"));
             Assert.That(binding.State["forgeTab"], Is.EqualTo("forgejo"));
+            // Desktop keeps its classic shell, so its Settings keeps the way back to it.
+            Assert.That(binding.State["classicSwitch"], Is.EqualTo("1"));
         });
     }
 

@@ -2,7 +2,7 @@
   "id": "agents",
   "application": "Mobile",
   "name": "See agent availability and start a session",
-  "description": "A person opens the Agents tab, creates the workspace's bound agent from the list of agents and whether each is ready, and lands in the conversation with test-agent-scripted. Fixture: isolated Development Server with test-agent-scripted on PATH, listed as Available; the vendor agents are not enabled. Enable is not clicked.",
+  "description": "A person opens a team member's Chat tab, sees the agents the Server offers and whether each is ready, and chooses test-agent-scripted, which the session line then names. Whether the agent process stays up is the sandbox suites' job, not this journey's. Fixture: isolated Development Server with test-agent-scripted and bubblewrap on PATH, the agent listed as Available; the vendor agents are not enabled. Enable is not clicked.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -21,42 +21,45 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
-        { "kind": "Visible", "value": "true", "target": { "role": "tab", "name": "Agents" } }
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
+        { "kind": "Text", "value": "{workspaceName}" }
       ]
     },
     {
-      "id": "open-agents",
-      "description": "Open the Agents tab",
+      "id": "open-member",
+      "description": "Open the workspace's team member",
       "action": "Click",
-      "target": { "role": "tab", "name": "Agents" },
+      "target": { "text": "{workspaceName}" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/agents" },
-        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Create bound agent" } }
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Back to the team" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Apps" } }
       ]
     },
     {
-      "id": "choose-agent",
-      "description": "Choose which agent the workspace binds",
+      "id": "open-chat",
+      "description": "Open the member's Chat tab",
       "action": "Click",
-      "target": { "role": "button", "name": "Create bound agent" },
+      "target": { "role": "button", "name": "Chat" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/agent-create" },
+        { "kind": "Visible", "value": "true", "target": { "testId": "agent-picker-prompt" } },
+        { "kind": "Visible", "value": "true", "target": { "testId": "agent-picker-test-agent-scripted" } },
         { "kind": "Text", "value": "Scripted test agent" },
-        { "kind": "Text", "value": "Ready" },
-        { "kind": "Text", "value": "Disabled" }
+        { "kind": "Text", "value": "Available" }
       ]
     },
     {
       "id": "start-scripted",
-      "description": "Create the test-agent-scripted agent and open its conversation",
+      "description": "Choose test-agent-scripted, so the session names it instead of the picker",
       "action": "Click",
-      "target": { "testId": "agent-create-test-agent-scripted" },
+      "target": { "testId": "agent-picker-test-agent-scripted" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}/agent" }
+        { "kind": "Visible", "value": "false", "target": { "testId": "agent-picker-prompt" } },
+        { "kind": "Text", "value": "Scripted test agent ·" }
       ]
     }
   ]

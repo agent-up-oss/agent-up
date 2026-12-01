@@ -9,7 +9,7 @@ title: Agents
 <DocWhat>
 Each workspace keeps its own saved ACP sessions and has one active session at a time. Sign in with that agent's subscription, never an API key.
 
-Desktop chrome for the live session is the **Agent** tab. Mobile chrome for the picker is the **Agents** tab. Agent-Up does not collect API keys.
+Desktop chrome for the live session is the **Agent** tab. On Mobile the session and its agent picker are a team member's **Chat** tab. Agent-Up does not collect API keys.
 </DocWhat>
 
 <DocSpine>
@@ -18,7 +18,7 @@ Desktop chrome for the live session is the **Agent** tab. Mobile chrome for the 
 <DocBeat>Prompt in the live session, or watch an unattended loop</DocBeat>
 </DocSpine>
 
-<DocContract label="Chrome">Desktop Chat · Mobile Agents</DocContract>
+<DocContract label="Chrome">Desktop Chat · Mobile Chat</DocContract>
 
 <DocSurfaces>
 <DocSurface desktop>The Agent tab lists saved sessions and streams the selected workspace session. The live session is labeled Current; every other row is Resume. Once an agent is bound, the picker hides and the tab shows that agent. When a pasted-code sign-in is waiting, the tab collects the code and sends it to the Server. The agent picker, saved sessions, and the unattended loop checklist, Enable autonomy, Activate, Cancel, and typed terminal are on the workspace **Settings** tab; the Agent tab keeps one summary line with a **Settings** button. A message sent while the agent is working steers its next turn instead of stopping it, and is marked **Steering · next turn**. Replies are formatted text with tables and highlighted code blocks you can copy, and each tool the agent used is one line you can open to see what went in and what came back. An edit opens to the lines it changed and shows how many it added and removed. Each turn says how long the agent worked.</DocSurface>
@@ -26,7 +26,7 @@ Desktop chrome for the live session is the **Agent** tab. Mobile chrome for the 
 </DocSurfaces>
 
 <p><img src="/desktop-agents.png" alt="Desktop Agent tab showing the agent bound to Bob's workspace" /></p>
-<p><img src="/mobile-agents.png" alt="Mobile Agents tab showing Codex" /></p>
+<p><img src="/mobile/chat.png" alt="Mobile team member Chat tab talking to Codex" /></p>
 
 ## Workspace agent CLIs
 

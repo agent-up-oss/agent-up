@@ -135,7 +135,7 @@ test('a sequence naming an unused component or an undeclared state fails the bui
 test('every declared sequence resolves and names a state the component has', () => {
   const sequenced = assembled.scenes.filter(scene => scene.sequence.length);
 
-  assert.ok(sequenced.length >= 2, 'no scene demonstrates a sequence');
+  assert.ok(sequenced.length >= 1, 'no scene demonstrates a sequence');
   for (const scene of sequenced) {
     for (const frame of scene.sequence) {
       assert.ok(scene.components.includes(frame.component));

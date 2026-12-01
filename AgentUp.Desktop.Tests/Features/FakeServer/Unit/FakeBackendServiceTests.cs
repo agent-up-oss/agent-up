@@ -955,6 +955,41 @@ public sealed class FakeBackendServiceTests
     }
 
     [Test]
+    public void Handle_memberKindDefaultsToTheReviewItsRoleSupplies()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Json(backend, Get("/api/workspaces/hector/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("DevReviewer"));
+            Assert.That(Json(backend, Get("/api/workspaces/lucy/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("PmReviewer"));
+            Assert.That(Json(backend, Get("/api/workspaces/frank/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("Author"));
+        });
+    }
+
+    [Test]
+    public void Handle_memberKindIsAuthorWhenTheDefinitionNamesNoReview()
+    {
+        var definition = FakeServerTestComposition.Definition();
+        var agents = definition.Root["agents"]!.AsObject();
+        agents.Remove("mia");
+        agents["frank"]!.AsObject().Remove("session");
+        agents["lucy"]!["session"]!.AsObject().Remove("role");
+        agents["hector"]!["session"]!["role"]!.AsObject().Remove("review");
+        var backend = new FakeBackendService(definition);
+        var withoutAgents = FakeServerTestComposition.Definition();
+        withoutAgents.Root.AsObject().Remove("agents");
+        var bare = new FakeBackendService(withoutAgents);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var workspace in new[] { "mia", "frank", "lucy", "hector" })
+                Assert.That(Json(backend, Get($"/api/workspaces/{workspace}/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("Author"), workspace);
+            Assert.That(Json(bare, Get("/api/workspaces/hector/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("Author"));
+        });
+    }
+
+    [Test]
     public void Handle_memberPromptsKeepCustomizationWhenTheKindChanges()
     {
         var backend = FakeServerTestComposition.Backend();

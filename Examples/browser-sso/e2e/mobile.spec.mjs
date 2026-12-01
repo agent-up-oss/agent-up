@@ -7,7 +7,7 @@ import { startStaticServer } from './staticServer.mjs';
 const EXPORT_DIR = process.env.AGENTUP_MOBILE_WEB_EXPORT
   ?? resolve(import.meta.dirname, '../../../AgentUp.Mobile/dist');
 
-test('Mobile signs in through browser SSO and hides create when the document forbids it', async ({ page }) => {
+test('Mobile signs in through browser SSO and lands on the command center', async ({ page }) => {
   test.skip(!existsSync(EXPORT_DIR), `Mobile web export is missing at ${EXPORT_DIR}`);
 
   const example = await startBrowserSsoExample();
@@ -20,16 +20,11 @@ test('Mobile signs in through browser SSO and hides create when the document for
     await expect(page.getByRole('heading', { name: 'Sign in to Shared Server' })).toBeVisible();
     await page.locator('#sso-continue').click();
 
-    await expect(page.getByTestId('plan-card')).toBeVisible();
-    await expect(page.getByText('Shared Server')).toBeVisible();
-    await expect(page.getByText('12 of 15 operations available')).toBeVisible();
-    await expect(page.getByText('Unavailable')).toBeVisible();
-    await expect(page.getByText('workspace.create', { exact: true })).toBeVisible();
-    await expect(page.getByText('workspace.delete', { exact: true })).toBeVisible();
-    await expect(page.getByText('git.write', { exact: true })).toBeVisible();
-    await expect(page.getByText('agent.prompt', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('This Server does not allow adding workspaces from the client.')).toBeVisible();
-    await expect(page.getByTestId('shell-right-action')).toHaveCount(0);
+    // Signed in, Mobile is the command center: its Team tab, the Server it reached, and Logout.
+    // Mobile has no Add workspace; that is Desktop's.
+    await expect(page.getByRole('button', { name: 'Team', exact: true })).toBeVisible();
+    await expect(page.getByText(example.origin)).toBeVisible();
+    await expect(page.getByText('Logout', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Add workspace')).toHaveCount(0);
   } finally {
     await site.dispose();

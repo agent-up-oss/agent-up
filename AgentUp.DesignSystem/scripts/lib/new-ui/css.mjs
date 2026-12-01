@@ -167,7 +167,7 @@ export const layoutOnly = new Set([
   'au-feature-modal__panel', 'au-feature-modal__head', 'au-feature-modal__pair',
   'au-feature-modal__shot',
   'au-git-heading', 'au-git-branch-row', 'au-git-actions', 'au-git-branch', 'au-git-history',
-  'au-git-review', 'au-git-review-head', 'au-overlay-header', 'au-drawer-server',
+  'au-git-review', 'au-git-review-head', 'au-overlay-header',
   'au-file-viewer-footer', 'au-file-viewer-heading', 'au-git-log--flush',
   'au-git-commit--mobile', 'au-file-viewer--mobile', 'au-agent-picker',
 ]);

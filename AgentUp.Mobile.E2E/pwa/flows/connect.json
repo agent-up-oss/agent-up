@@ -1,8 +1,8 @@
 {
   "id": "connect",
   "application": "Mobile",
-  "name": "Connect to a Server and reach a workspace",
-  "description": "A person types a real Server URL, saves it, and lands in that Server's registered workspace. Fixture: isolated Development Server with authentication disabled and the repository-root agent-up.json workspace already registered.",
+  "name": "Connect to a Server and reach its team",
+  "description": "A person types a real Server URL, saves it, and lands on the command center's Team page with that Server's registered workspace as a team member. Fixture: isolated Development Server with authentication disabled and the repository-root agent-up.json workspace already registered.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -23,12 +23,12 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
-        { "kind": "Url", "value": "/workspace/{workspaceId}" },
-        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Start workspace" } },
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
         { "kind": "Text", "value": "{workspaceName}" }
       ]
     }

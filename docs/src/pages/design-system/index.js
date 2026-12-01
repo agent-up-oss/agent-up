@@ -2,10 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import catalog from '@agent-up/design-system/catalog';
-import screenshots from '@agent-up/design-system/screenshots';
 import newUi from '@agent-up/design-system/new-ui';
 import '@agent-up/design-system/new-ui-embed.css';
-import { playSequence } from '@agent-up/design-system/sequence';
 import { applyProps } from '@agent-up/design-system/slots';
 import { agentUpTheme } from '@agent-up/design-system/native';
 import voice from '@agent-up/design-system/brand/voice.json';
@@ -204,64 +202,6 @@ function useShowcaseDisplayHeight() {
   return height;
 }
 
-function ScenePreview({ scene, label }) {
-  const mounted = useRef(null);
-  const displayHeight = useShowcaseDisplayHeight();
-  const scale = displayHeight / scene.height;
-
-  // A scene that declares a sequence plays it here. The player only moves a modifier class on
-  // the markup already mounted, so the elements keep their identity and the CSS transition on
-  // the component does the tweening; this is the same mechanism a frame grabber steps by hand.
-  useEffect(() => {
-    const root = mounted.current;
-    if (!root || !scene?.sequence?.length) return undefined;
-    return playSequence(root, scene.sequence);
-  }, [scene?.id, scene?.sequence]);
-
-  if (!scene?.html) return null;
-  return <figure className="au-screenshot-preview">
-    <div
-      className="au-product-frame au-screenshot-embed"
-      style={{
-        '--au-screenshot-width': String(scene.width),
-        '--au-screenshot-height': String(scene.height),
-        width: scene.width * scale,
-        height: displayHeight,
-        overflow: 'hidden',
-        position: 'relative',
-      }}
-      aria-label={label}
-    >
-      <div
-        className="au-screenshot-embed__scale"
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: scene.width,
-          height: scene.height,
-          transform: `scale(${scale})`,
-          transformOrigin: '0 0',
-        }}
-        ref={node => {
-          mounted.current = node;
-          if (node) node.inert = true;
-        }}
-        dangerouslySetInnerHTML={{ __html: scene.html }}
-      />
-    </div>
-    <figcaption className="au-field-label">{label}</figcaption>
-  </figure>;
-}
-
-/**
- * One New UI scene, scaled into the showcase the same way an assembled screen is.
- *
- * The New UI space is a second arrangement of the same tokens. It is rendered from its own
- * manifest and its own `aun-` stylesheet, so nothing here can alter how the old UI above
- * is defined or drawn.
- */
 function NewUiPreview({ scene }) {
   const displayHeight = useShowcaseDisplayHeight();
   const scale = displayHeight / scene.height;
@@ -336,13 +276,6 @@ function NewUiSpace({ screens, scenes, activeId, onSelect }) {
 }
 
 export default function DesignSystemPage() {
-  const screens = screenshots.screens;
-  const screenIds = useMemo(() => screens.map(item => item.id), [screens]);
-  const scenes = useMemo(
-    () => Object.fromEntries(screenshots.scenes.map(scene => [scene.id, scene])),
-    [],
-  );
-  const [activeScreen, setActiveScreen] = useState(screenIds.includes('applications') ? 'applications' : screenIds[0]);
   const newUiScreens = newUi.screens;
   const newUiScenes = useMemo(
     () => Object.fromEntries(newUi.scenes.map(scene => [scene.id, scene])),
@@ -352,35 +285,9 @@ export default function DesignSystemPage() {
     () => Object.fromEntries((newUi.components ?? []).map(component => [component.id, component])),
     [],
   );
-  const [space, setSpace] = useState('old');
   const [activeNewUi, setActiveNewUi] = useState(newUiScreens[0].id);
 
-  useEffect(() => {
-    const sync = () => {
-      const selected = new URLSearchParams(window.location.search).get('screen');
-      if (selected && screenIds.includes(selected)) setActiveScreen(selected);
-    };
-    sync();
-    window.addEventListener('hashchange', sync);
-    window.addEventListener('popstate', sync);
-    return () => {
-      window.removeEventListener('hashchange', sync);
-      window.removeEventListener('popstate', sync);
-    };
-  }, [screenIds]);
-
-  const selectScreen = id => {
-    setActiveScreen(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('screen', id);
-    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-  };
-
-  const screen = screens.find(item => item.id === activeScreen) ?? screens[0];
   const newUiScreen = newUiScreens.find(item => item.id === activeNewUi) ?? newUiScreens[0];
-  const desktop = screen.desktopId ? scenes[screen.desktopId] : null;
-  const mobile = screen.mobileId ? scenes[screen.mobileId] : null;
-
   return <Layout title="Design System" description="The canonical Agent-Up product, interface, and marketing design system.">
     <main className={`au-theme ${styles.page}`}>
       <header>
@@ -404,99 +311,21 @@ export default function DesignSystemPage() {
               <p className="au-eyebrow">Assembled screens</p>
               <h2 className={`au-title ${styles.overviewTitle}`}>One central definition.</h2>
               <p className="au-lede">Each screen is defined centrally and itself assembled from central component definitions.</p>
-              <div className="au-cluster" role="tablist" aria-label="Interface space">
-                <button
-                  type="button"
-                  role="tab"
-                  id="space-tab-old"
-                  aria-controls="space-panel-old"
-                  aria-selected={space === 'old'}
-                  className={`au-chip${space === 'old' ? ' au-chip--selected' : ''}`}
-                  onClick={() => setSpace('old')}
-                >
-                  Old UI
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id="space-tab-new"
-                  aria-controls="space-panel-new"
-                  aria-selected={space === 'new'}
-                  className={`au-chip${space === 'new' ? ' au-chip--selected' : ''}`}
-                  onClick={() => setSpace('new')}
-                >
-                  New UI
-                </button>
-              </div>
             </div>
 
-            <div
-              id="space-panel-new"
-              role="tabpanel"
-              aria-labelledby="space-tab-new"
-              hidden={space !== 'new'}
-            >
-              <NewUiSpace
-                screens={newUiScreens}
-                scenes={newUiScenes}
-                activeId={activeNewUi}
-                onSelect={setActiveNewUi}
-              />
-            </div>
-            <div
-              id="space-panel-old"
-              role="tabpanel"
-              aria-labelledby="space-tab-old"
-              hidden={space !== 'old'}
-            >
-              <div className={styles.screenNav}>
-                <nav aria-label="Assembled screens">
-                  <div className={styles.screenChipRow} role="tablist" aria-orientation="horizontal">
-                    {screens.map(item => (
-                      <button
-                        key={item.id}
-                        id={`screen-tab-${item.id}`}
-                        type="button"
-                        className={`au-chip${item.id === activeScreen ? ' au-chip--selected' : ''} ${styles.screenChip}`}
-                        role="tab"
-                        aria-selected={item.id === activeScreen}
-                        aria-controls={`screen-panel-${item.id}`}
-                        onClick={() => selectScreen(item.id)}
-                      >
-                        {item.title}
-                      </button>
-                    ))}
-                  </div>
-                </nav>
-
-                <section
-                  id={`screen-panel-${screen.id}`}
-                  className={styles.screenPanel}
-                  role="tabpanel"
-                  aria-labelledby={`screen-tab-${screen.id}`}
-                >
-                  <div className={styles.screenCopy}>
-                    <h3 className="au-page-title">{screen.title}</h3>
-                    <p className="au-muted">{screen.intro}</p>
-                  </div>
-                  <div className="au-screenshot-stage">
-                    <div className="au-screenshot-pair">
-                      {desktop ? <ScenePreview scene={desktop} label="Desktop" /> : null}
-                      {mobile ? <ScenePreview scene={mobile} label="Mobile" /> : null}
-                    </div>
-                  </div>
-                </section>
-              </div>
-            </div>
+            <NewUiSpace
+              screens={newUiScreens}
+              scenes={newUiScenes}
+              activeId={activeNewUi}
+              onSelect={setActiveNewUi}
+            />
           </div>
         </div>
       </section>
 
       <section className={`au-section ${styles.shell}`} id="components">
         <div className="au-container">
-          {space === 'new'
-            ? <ScreenComponents ids={newUiScreen.components ?? []} byId={newUiComponents} label={`${newUiScreen.title} components`} />
-            : <ScreenComponents ids={screen.components ?? []} byId={catalogById} label={`${screen.title} components`} />}
+          <ScreenComponents ids={newUiScreen.components ?? []} byId={newUiComponents} label={`${newUiScreen.title} components`} />
         </div>
       </section>
 

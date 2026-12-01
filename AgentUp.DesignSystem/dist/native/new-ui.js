@@ -561,18 +561,6 @@ export const newUiTheme = Object.freeze({
       borderRightWidth: 1,
       borderRightColor: "#ffffff14",
     }),
-    drawer: Object.freeze({
-      width: 280,
-      maxWidth: "82%",
-      paddingTop: 16,
-      paddingRight: 16,
-      paddingBottom: 16,
-      paddingLeft: 16,
-      color: "#f5fbf7",
-      backgroundColor: "#0a0b0c",
-      borderRightWidth: 1,
-      borderRightColor: "#ffffff14",
-    }),
     workspaceAvatar: Object.freeze({
       width: 32,
       height: 32,
@@ -1158,17 +1146,6 @@ export const newUiTheme = Object.freeze({
       borderBottomWidth: 1,
       borderBottomColor: "#ffffff14",
       fontSize: 11,
-    }),
-    mobileBar: Object.freeze({
-      minHeight: 56,
-      paddingTop: 8,
-      paddingRight: 12,
-      paddingBottom: 8,
-      paddingLeft: 12,
-      color: "#f5fbf7",
-      backgroundColor: "#0a0b0c",
-      borderBottomWidth: 1,
-      borderBottomColor: "#ffffff14",
     }),
     mobileTabBar: Object.freeze({
       paddingTop: 4,
@@ -2957,6 +2934,26 @@ export const newUiTheme = Object.freeze({
       fontSize: 11,
       fontWeight: '600',
     }),
+    aunMemberStatus: Object.freeze({
+      color: "#c2d2ca",
+      fontSize: 11,
+      fontWeight: '600',
+    }),
+    aunMemberTask: Object.freeze({
+
+    }),
+    aunMemberIdentity: Object.freeze({
+      minWidth: 0,
+    }),
+    aunMemberIdentityName: Object.freeze({
+      marginTop: 0,
+      marginRight: 0,
+      marginBottom: 0,
+      marginLeft: 0,
+    }),
+    aunGrow: Object.freeze({
+      minWidth: 0,
+    }),
     aunRepoQueues: Object.freeze({
 
     }),
@@ -3469,28 +3466,6 @@ export const newUiTheme = Object.freeze({
       fontSize: 20,
       lineHeight: 20,
     }),
-    aunStateMapMobile: Object.freeze({
-      paddingTop: 0,
-      paddingRight: 0,
-      paddingBottom: 0,
-      paddingLeft: 0,
-      borderWidth: 0,
-      borderColor: "#00000000",
-      borderRadius: 0,
-      backgroundColor: "transparent",
-    }),
-    aunStateMapMobile__aunStateMapRoot: Object.freeze({
-
-    }),
-    aunStateMapMobile__aunStateMapCrossbar: Object.freeze({
-
-    }),
-    aunStateMapMobile__aunStateMapLanes: Object.freeze({
-
-    }),
-    aunStateMapMobile__aunStateMapLane: Object.freeze({
-
-    }),
     aunTrainTiles: Object.freeze({
 
     }),
@@ -3542,6 +3517,7 @@ export const newUiTheme = Object.freeze({
       paddingRight: 8,
       paddingBottom: 6,
       paddingLeft: 8,
+      marginTop: 2,
     }),
     aunAgentHead: Object.freeze({
 

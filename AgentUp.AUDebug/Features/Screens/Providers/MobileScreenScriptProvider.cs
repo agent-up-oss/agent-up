@@ -62,26 +62,32 @@ public static class MobileScreenScriptProvider
               // Expo Router keeps the screens a route left mounted, only hidden, so the first match
               // in document order is often on a page nobody can see. Prefer one that has a box.
               const shown = node => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0; };
-              const target = innermost.find(shown) || matches.find(shown) || innermost[0] || matches[0];
-              if (!target) return null;
+              // A sheet can cover a control with the same name: the team's Settings tab sits
+              // under an open member, whose own Settings tab is the one a finger reaches. Every
+              // shown candidate is hit-tested in turn, and the first one a tap lands on wins.
+              const candidates = [...innermost.filter(shown), ...matches.filter(shown)]
+                .filter((node, index, list) => list.indexOf(node) === index);
+              if (candidates.length === 0) return null;
               // Fill leaves the composer focused. Headless mobile Chromium then keeps the
               // visual viewport on that field, so a control at the top of the shell — Go back
               // after the agent prompts — is on the page and still misses every hit-test.
-              if (document.activeElement && document.activeElement !== target && typeof document.activeElement.blur === 'function') {
+              if (document.activeElement && !candidates.includes(document.activeElement) && typeof document.activeElement.blur === 'function') {
                 document.activeElement.blur();
               }
-              if (typeof target.scrollIntoView === 'function') {
-                target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-              }
-              const box = target.getBoundingClientRect();
-              if (box.width === 0 || box.height === 0) return null;
               const fractions = [0.5, 0.25, 0.75, 0.1, 0.9];
-              for (const fy of fractions) {
-                for (const fx of fractions) {
-                  const x = Math.round(box.x + (box.width * fx));
-                  const y = Math.round(box.y + (box.height * fy));
-                  const hit = document.elementFromPoint(x, y);
-                  if (hit && (hit === target || target.contains(hit))) return { x, y };
+              for (const target of candidates) {
+                if (typeof target.scrollIntoView === 'function') {
+                  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }
+                const box = target.getBoundingClientRect();
+                if (box.width === 0 || box.height === 0) continue;
+                for (const fy of fractions) {
+                  for (const fx of fractions) {
+                    const x = Math.round(box.x + (box.width * fx));
+                    const y = Math.round(box.y + (box.height * fy));
+                    const hit = document.elementFromPoint(x, y);
+                    if (hit && (hit === target || target.contains(hit))) return { x, y };
+                  }
                 }
               }
               return null;

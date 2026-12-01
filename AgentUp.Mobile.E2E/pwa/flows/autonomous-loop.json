@@ -1,8 +1,8 @@
 {
   "id": "autonomous-loop",
   "application": "Mobile",
-  "name": "Read the unattended loop checklist",
-  "description": "A person opens the Agents tab, follows the one-line loop summary to the workspace Settings tab, and reads the unattended-loop preconditions there. Fixture: isolated Server with no forge module, so Forge capability is not ready. Enable and Activate are not clicked.",
+  "name": "Read whether a team member runs unattended",
+  "description": "A person opens a team member's Settings tab and reads its Autonomous row: off, with Enable offered. The preconditions stay on the Server. Fixture: isolated Server with no forge module. Enable is not clicked.",
   "surface": "Mobile",
   "initialPath": "/connect",
   "initialExpectations": [
@@ -21,31 +21,34 @@
     },
     {
       "id": "try-and-save",
-      "description": "Save the Server URL and open the workspace",
+      "description": "Save the Server URL and land on the team",
       "action": "Click",
       "target": { "role": "button", "name": "Try and save" },
       "expectations": [
-        { "kind": "Visible", "value": "true", "target": { "role": "tab", "name": "Agents" } }
+        { "kind": "Url", "value": "/workspace" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Team" } },
+        { "kind": "Text", "value": "{workspaceName}" }
       ]
     },
     {
-      "id": "open-agents",
-      "description": "Open the Agents tab and read the loop summary",
+      "id": "open-member",
+      "description": "Open the workspace's team member",
       "action": "Click",
-      "target": { "role": "tab", "name": "Agents" },
+      "target": { "text": "{workspaceName}" },
       "expectations": [
-        { "kind": "Visible", "value": "true", "target": { "testId": "agent-loop-summary" } }
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Back to the team" } },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Apps" } }
       ]
     },
     {
-      "id": "open-settings",
-      "description": "Open Settings from the summary",
+      "id": "open-member-settings",
+      "description": "Open the member's Member settings tab",
       "action": "Click",
-      "target": { "testId": "agent-loop-summary" },
+      "target": { "role": "button", "name": "Member settings" },
       "expectations": [
-        { "kind": "Text", "value": "Unattended loop" },
-        { "kind": "Text", "value": "Forge capability" },
-        { "kind": "Visible", "value": "true", "target": { "testId": "agent-loop-checklist" } }
+        { "kind": "Text", "value": "Autonomous" },
+        { "kind": "Text", "value": "Off" },
+        { "kind": "Visible", "value": "true", "target": { "role": "button", "name": "Enable Autonomous" } }
       ]
     }
   ]

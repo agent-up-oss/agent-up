@@ -36,7 +36,9 @@ export function projectDemo(definition) {
   const idleCount = standings.filter(item => item.kind === 'idle').length;
   const sourceTask = queue[0] ?? null;
   const fleet = { agents: standings.length, working: workingCount, idle: idleCount, attention: waitingCount + haltedCount };
+  const members = standings.map(item => memberStanding(item, queue));
   return {
+    members,
     workspaces,
     open: workspaces[0] ?? null,
     standings,
@@ -85,15 +87,14 @@ export function applyDemo(catalog, demo) {
   fill('mobile-head-team', 'headline', esc(demo.headline));
   const graph = fleetMap(demo);
   fill('agent-state-map', 'fleet', graph);
-  fill('mobile-state-map', 'fleet', graph);
   const lanes = Math.max(demo.lanes.length, 1);
-  for (const id of ['agent-state-map', 'mobile-state-map']) {
-    const component = byId.get(id);
-    component.html = component.html.replace(
-      /class="aun-state-map([^"]*)"/,
-      `class="aun-state-map$1" style="--aun-lanes: ${lanes}"`,
-    );
-  }
+  const stateMap = byId.get('agent-state-map');
+  stateMap.html = stateMap.html.replace(
+    /class="aun-state-map([^"]*)"/,
+    `class="aun-state-map$1" style="--aun-lanes: ${lanes}"`,
+  );
+  // The phone's Team page lists the same team as cards.
+  fill('mobile-team-list', 'members', demo.members.map(memberCard).join(''));
   write('agent-state-map', 'total', String(demo.fleet.agents));
   write('agent-state-map', 'totalLabel', demo.fleet.agents === 1 ? 'AGENT' : 'AGENTS');
   write('agent-state-map', 'meta', fleetMeta(demo.fleet));
@@ -107,6 +108,9 @@ export function applyDemo(catalog, demo) {
   // The showcase draws the board as it opens, on Issues; the review tabs are the clients' to switch to.
   const board = byId.get('task-board');
   board.html = withoutWhen(withoutWhen(withoutWhen(board.html, 'devTab'), 'pmTab'), 'repoList');
+  // The switch back to Desktop's classic shell is Desktop's to show; the showcase is the phone.
+  const settingsPanel = byId.get('settings-panel');
+  settingsPanel.html = withoutWhen(settingsPanel.html, 'classicSwitch');
   const memberSettings = byId.get('member-settings');
   memberSettings.html = withoutWhen(
     withoutWhen(
@@ -122,15 +126,15 @@ export function applyDemo(catalog, demo) {
   }
   fill('member-overview', 'overview', memberOverview(demo));
   const open = demo.open;
-  fill('mobile-agent-head', 'member', memberHead(open));
+  fill('mobile-agent-head', 'member', memberHead(open, demo.members.find(member => member.id === open?.id)));
   const application = open?.applications?.[0]?.name ?? '';
   fill('mobile-application-head', 'application-name', `<div data-au-use="page-title" data-au-props="title=${esc(application)}"></div>`);
   fill('application-validation', 'rail', validationRail(demo.flows));
   fill('application-dock', 'dock', validationDock(demo.flows));
   // An empty state is a client's to show when its read comes back empty; the Demo has a team and a board.
-  const empty = { fleet: demo.fleet.agents === 0, queue: !demo.working.length && !demo.waiting.length && !demo.offered.length, repos: false };
+  const empty = { fleet: demo.fleet.agents === 0, members: demo.members.length === 0, queue: !demo.working.length && !demo.waiting.length && !demo.offered.length, repos: false };
   for (const component of byId.values()) {
-    component.html = component.html.replace(/\s*<p\b[^>]*data-au-empty="(fleet|queue|repos)"[^>]*>[^<]*<\/p>/g, (match, slot) => (empty[slot] ? match : ''));
+    component.html = component.html.replace(/\s*<p\b[^>]*data-au-empty="(fleet|members|queue|repos)"[^>]*>[^<]*<\/p>/g, (match, slot) => (empty[slot] ? match : ''));
   }
 }
 
@@ -159,7 +163,50 @@ function standingFor(workspace, session) {
     taskTitle: loop?.taskTitle ?? null,
     messages: agentMessages(loop),
     role: classifyRole(session?.role),
+    memberKind: memberKindOf(session?.role),
   };
+}
+
+/** Until somebody chooses a kind, a Demo member is the kind its role's review says it supplies. */
+function memberKindOf(role) {
+  const review = String(role?.review ?? '').toLowerCase();
+  return review === 'dev' ? 'DevReviewer' : review === 'pm' ? 'PmReviewer' : 'Author';
+}
+
+const memberKindLabel = { Author: 'Author', DevReviewer: 'Dev reviewer', PmReviewer: 'PM reviewer' };
+
+/**
+ * One member as the phone's Team page lists it, read the way the Mobile client reads it: the task
+ * it holds - an author's own, a reviewer's kept review until approval - and where it stands in its
+ * kind's own words, with an error or a wait for you over either.
+ */
+function memberStanding(standing, queue) {
+  const kind = standing.memberKind;
+  const keeps = task => (kind === 'DevReviewer' ? task.devReviewerWorkspaceId : task.pmReviewerWorkspaceId) === standing.id;
+  const task = kind === 'Author'
+    ? queue.find(item => item.heldByWorkspaceId === standing.id) ?? null
+    : queue.find(item => keeps(item) && item.stage !== 'approved') ?? queue.find(item => item.heldByWorkspaceId === standing.id) ?? null;
+  return { ...standing, kindLabel: memberKindLabel[kind], task, status: memberStatus(standing, kind, task) };
+}
+
+function memberStatus(standing, kind, task) {
+  if (standing.kind === 'halted') return { label: 'Error', tone: 'danger' };
+  if (standing.kind === 'waiting') return { label: 'Waiting', tone: 'warning' };
+  if (task && kind === 'Author') {
+    if (task.stage === 'inReview') return { label: 'In review', tone: 'info' };
+    if (task.stage === 'changesRequested') return { label: 'Changes requested', tone: 'warning' };
+    if (task.stage === 'approved') return { label: 'Approved', tone: 'healthy' };
+    return { label: 'Implementing', tone: 'healthy' };
+  }
+  if (task) {
+    const revision = task.proposal?.revision ?? null;
+    const own = (task.reviews ?? []).find(review => review.workspaceId === standing.id && (revision === null || review.revision === revision));
+    if (own?.verdict === 'approve') return { label: 'Approved', tone: 'healthy' };
+    if (own?.verdict === 'requestChanges') return { label: 'Changes requested', tone: 'warning' };
+    return { label: kind === 'PmReviewer' ? 'Testing' : 'Reviewing', tone: 'healthy' };
+  }
+  if (standing.kind === 'working') return { label: 'Working', tone: 'healthy' };
+  return { label: 'Idle', tone: null };
 }
 
 function classify(session, loop) {
@@ -337,6 +384,26 @@ function queuedRow(task, names, action, buttonClass, grip) {
         <span class="aun-task-row__repo">${esc(`${task.owner}/${task.repository}`)}</span>
       </span>
       <button class="${buttonClass}" type="button">${esc(action)}</button>
+    </div>`;
+}
+
+/** One Demo member as the phone's Team page draws it. */
+function memberCard(member) {
+  const dot = member.status.tone ? `au-status-dot au-status-dot--${member.status.tone}` : 'au-status-dot';
+  const task = member.task
+    ? `<button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">${esc(`${member.task.owner}/${member.task.repository}`)}</span><span class="aun-repo-count__value">${esc(`#${member.task.number}`)}</span></button>`
+    : '';
+  return `
+    <div class="aun-repo-card">
+      <div class="aun-repo-card__head">
+        ${avatar(member.displayName)}
+        <span class="aun-repo-card__name">${esc(member.displayName)}</span>
+        <span class="aun-repo-card__host">${esc(member.kindLabel)}</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="${dot}"></span><span class="aun-member-status">${esc(member.status.label)}</span></span>
+        ${task}
+      </div>
     </div>`;
 }
 
@@ -563,9 +630,26 @@ function validationDock(flows) {
     </div>`;
 }
 
-function memberHead(workspace) {
-  if (!workspace) return '';
-  return `<div data-au-use="page-title" data-au-props="title=${esc(workspace.displayName)}"></div><span class="aun-phone__subtitle">${esc(workspace.branch)}</span>`;
+/** The open member's head: who they are, as their Team card says it. */
+function memberHead(workspace, member) {
+  if (!workspace || !member) return '';
+  const dot = member.status.tone ? `au-status-dot au-status-dot--${member.status.tone}` : 'au-status-dot';
+  const task = member.task
+    ? `<button class="aun-repo-count aun-member-task" type="button"><span class="aun-repo-count__label">${esc(`${member.task.owner}/${member.task.repository}`)}</span><span class="aun-repo-count__value">${esc(`#${member.task.number}`)}</span></button>`
+    : '';
+  const initials = initialsOf(member.displayName);
+  return `
+    <div class="aun-member-identity">
+      <div class="aun-repo-card__head">
+        <span class="aun-avatar aun-avatar--md ${hueClass(initials)}">${esc(initials)}</span>
+        <h1 class="au-page-title aun-member-identity__name">${esc(member.displayName)}</h1>
+        <span class="aun-repo-card__host">${esc(member.kindLabel)}</span>
+      </div>
+      <div class="aun-repo-card__counts">
+        <span class="aun-repo-count"><span class="${dot}"></span><span class="aun-member-status">${esc(member.status.label)}</span></span>
+        ${task}
+      </div>
+    </div>`;
 }
 
 function percent(value) {

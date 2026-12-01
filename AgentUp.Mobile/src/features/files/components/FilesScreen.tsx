@@ -118,7 +118,7 @@ export function FilesScreen({ workspaceId }: { workspaceId: string }) {
     );
 
   return (
-    <WorkspacePage workspaceId={workspaceId} active="files">
+    <WorkspacePage>
       <View style={styles.body}>
         <View style={[styles.toolbar, auBox('filesToolbar')]}>
           <Text style={auText('fieldLabel')}>Files</Text>

@@ -926,20 +926,6 @@
   <Style Selector="TextBlock.au-rail">
     <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
   </Style>
-  <Style Selector="Border.au-drawer">
-    <Setter Property="Width" Value="280"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="BorderThickness" Value="0,0,1,0"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderSubtleBrush}"/>
-    <Setter Property="Padding" Value="16,16,16,16"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
-  </Style>
-  <Style Selector="TextBlock.au-drawer">
-    <Setter Property="Width" Value="280"/>
-    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="Padding" Value="16,16,16,16"/>
-  </Style>
   <Style Selector="Border.au-workspace-avatar">
     <Setter Property="Width" Value="32"/>
     <Setter Property="Height" Value="32"/>
@@ -2392,20 +2378,6 @@
     <Setter Property="FontFamily" Value="{DynamicResource AgentUpFontMono}"/>
     <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
     <Setter Property="Padding" Value="8,4,8,4"/>
-  </Style>
-  <Style Selector="Border.au-mobile-bar">
-    <Setter Property="MinHeight" Value="56"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="BorderThickness" Value="0,0,0,1"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderSubtleBrush}"/>
-    <Setter Property="Padding" Value="12,8,12,8"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
-  </Style>
-  <Style Selector="TextBlock.au-mobile-bar">
-    <Setter Property="MinHeight" Value="56"/>
-    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
-    <Setter Property="Padding" Value="12,8,12,8"/>
   </Style>
   <Style Selector="Border.au-mobile-tab-bar">
     <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
@@ -5083,6 +5055,18 @@
     <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
     <Setter Property="Padding" Value="8,3,8,3"/>
   </Style>
+  <Style Selector="Button.aun-repo-count">
+    <Setter Property="CornerRadius" Value="999"/>
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderSubtleBrush}"/>
+    <Setter Property="Padding" Value="8,3,8,3"/>
+  </Style>
+  <Style Selector="Button.aun-repo-count /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorCanvasBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorBorderSubtleBrush}"/>
+    <Setter Property="Padding" Value="8,3,8,3"/>
+  </Style>
   <Style Selector="TextBlock.aun-repo-count__label">
     <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextMutedBrush}"/>
     <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
@@ -5101,6 +5085,46 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextPrimaryBrush}"/>
     <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
     <Setter Property="TextElement.FontWeight" Value="{DynamicResource AgentUpWeightUiStrong}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-member-status">
+    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextSecondaryBrush}"/>
+    <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
+    <Setter Property="FontWeight" Value="{DynamicResource AgentUpWeightUiStrong}"/>
+  </Style>
+  <Style Selector="Border.aun-member-status">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorTextSecondaryBrush}"/>
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
+    <Setter Property="TextElement.FontWeight" Value="{DynamicResource AgentUpWeightUiStrong}"/>
+  </Style>
+  <Style Selector="Border.aun-member-task:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorStateHoverBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.aun-member-task:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorStateHoverBrush}"/>
+  </Style>
+  <Style Selector="Button.aun-member-task:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorStateHoverBrush}"/>
+  </Style>
+  <Style Selector="Button.aun-member-task:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AgentUpColorStateHoverBrush}"/>
+  </Style>
+  <Style Selector="Border.aun-member-identity">
+    <Setter Property="MinWidth" Value="0"/>
+  </Style>
+  <Style Selector="TextBlock.aun-member-identity">
+    <Setter Property="MinWidth" Value="0"/>
+  </Style>
+  <Style Selector="Border.aun-member-identity__name">
+    <Setter Property="Margin" Value="0,0,0,0"/>
+  </Style>
+  <Style Selector="TextBlock.aun-member-identity__name">
+    <Setter Property="Margin" Value="0,0,0,0"/>
+  </Style>
+  <Style Selector="Border.aun-grow">
+    <Setter Property="MinWidth" Value="0"/>
+  </Style>
+  <Style Selector="TextBlock.aun-grow">
+    <Setter Property="MinWidth" Value="0"/>
   </Style>
   <Style Selector="Border.aun-settings__list">
     <Setter Property="CornerRadius" Value="{DynamicResource AgentUpCornerRadiusXl}"/>
@@ -5879,17 +5903,6 @@
   <Style Selector="Border.aun-tabbar__icon">
     <Setter Property="TextElement.FontSize" Value="20"/>
   </Style>
-  <Style Selector="Border.aun-state-map--mobile">
-    <Setter Property="CornerRadius" Value="0"/>
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorTransparentBrush}"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorTransparentBrush}"/>
-    <Setter Property="Padding" Value="0,0,0,0"/>
-  </Style>
-  <Style Selector="TextBlock.aun-state-map--mobile">
-    <Setter Property="Background" Value="{DynamicResource AgentUpColorTransparentBrush}"/>
-    <Setter Property="Padding" Value="0,0,0,0"/>
-  </Style>
   <Style Selector="Border.aun-train-tile">
     <Setter Property="MinHeight" Value="92"/>
   </Style>
@@ -5972,6 +5985,7 @@
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorTransparentBrush}"/>
     <Setter Property="Padding" Value="8,6,8,6"/>
+    <Setter Property="Margin" Value="0,2,0,0"/>
   </Style>
   <Style Selector="Button.aun-agent-reload /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AgentUpColorTransparentBrush}"/>
@@ -5984,6 +5998,7 @@
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="BorderBrush" Value="{DynamicResource AgentUpColorTransparentBrush}"/>
     <Setter Property="Padding" Value="8,6,8,6"/>
+    <Setter Property="Margin" Value="0,2,0,0"/>
     <Setter Property="TextElement.Foreground" Value="{DynamicResource AgentUpColorAccentBrightBrush}"/>
     <Setter Property="TextElement.FontSize" Value="13"/>
     <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
@@ -5994,6 +6009,7 @@
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Padding" Value="8,6,8,6"/>
+    <Setter Property="Margin" Value="0,2,0,0"/>
   </Style>
   <Style Selector="Border.aun-sheet-dock">
     <Setter Property="Height" Value="0"/>

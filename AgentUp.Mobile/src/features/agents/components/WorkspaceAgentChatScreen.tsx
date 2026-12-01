@@ -3,7 +3,6 @@ import { AgentChatScreen } from '@agent-up/chat';
 import { ReadingContent } from '@/features/shell/components/ReadingContent';
 import { useShellConfig } from '@/features/shell/hooks/useShellConfig';
 import { useWorkspaceInnerShell } from '@/features/shell/hooks/useWorkspaceInnerShell';
-import { useWorkspaceHost } from '@/features/workspaces/controllers/WorkspaceHostContext';
 import type { ServerSession } from '@/features/servers/providers/ServerRequestProvider';
 
 /**
@@ -22,7 +21,6 @@ export function WorkspaceAgentChatScreen({
   /** The unattended loop lives in the workspace Settings tab, not above the conversation. */
   loopControls?: boolean;
 }) {
-  const host = useWorkspaceHost(workspaceId);
   const [title, setTitle] = useState('Workspace agent');
   const present = useCallback((value: { title: string }) => setTitle(value.title), []);
   const inner = useWorkspaceInnerShell(workspaceId, title, AGENTS);
@@ -35,7 +33,6 @@ export function WorkspaceAgentChatScreen({
         workspace={{ id: workspaceId, displayName }}
         server={server}
         onPresent={present}
-        onConfigurePolicy={() => host.open({ kind: 'agentPolicy' })}
         loopControls={loopControls}
       />
     </ReadingContent>

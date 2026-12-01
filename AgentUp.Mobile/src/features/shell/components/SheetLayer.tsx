@@ -22,11 +22,16 @@ export type SheetLayerHandle = {
   topInset: number;
   /**
    * How far below the layer's top the head above the page ends, once a `SheetDockMark` under that
-   * head has been measured. A sheet opened in the page docks there, so the head stays in view.
+   * head has been measured. It is how far the sheet's own drag handle reaches.
    */
   dock: number | null;
   /** Called by the `SheetDockMark` under the head when it is laid out. */
   markDock: (mark: ViewInstance | null) => void;
+  /**
+   * A page sheet opened in this layer covers the whole sheet the layer belongs to, head included,
+   * so the sheet below stops taking drags until it is uncovered.
+   */
+  cover: (key: string, covering: boolean) => void;
 };
 
 const SheetLayerContext = createContext<SheetLayerHandle | null>(null);
@@ -38,22 +43,34 @@ export function useSheetLayer(): SheetLayerHandle | null {
 
 /**
  * A surface whose sheets open over its page and tab bar. A page inside it still decides where its
- * sheet rests, but the sheet is drawn here, above the surface's tab bar, and docks right below the
- * head - the surface's title bar - so what the sheet belongs to stays in view. A sheet opened inside
- * a sheet is drawn in that sheet's own layer.
+ * sheet rests, but the sheet is drawn here, above the surface's tab bar. A page sheet opened here
+ * covers the whole surface, head included, so only one full sheet shows at a time; the Git change
+ * list rests on the page instead. A sheet opened inside a sheet is drawn in that sheet's own layer.
  *
  * `onDockChange` reports where the head ends, which is how far down the surface its own handle reaches.
  */
-export function SheetLayer({ children, topInset = 0, onDockChange }: {
+export function SheetLayer({ children, topInset = 0, onDockChange, onCoverChange }: {
   children: ReactNode;
   topInset?: number;
   onDockChange?: (dock: number) => void;
+  /** Reports whether a page sheet now covers this layer's sheet. */
+  onCoverChange?: (covered: boolean) => void;
 }) {
   const [nodes, setNodes] = useState<Record<string, ReactNode>>({});
   const [dock, setDock] = useState<number | null>(null);
   const frame = useRef<ViewInstance>(null);
   const report = useRef(onDockChange);
   report.current = onDockChange;
+  const reportCover = useRef(onCoverChange);
+  reportCover.current = onCoverChange;
+  const covers = useRef(new Set<string>());
+  const cover = useCallback((key: string, covering: boolean) => {
+    const had = covers.current.size > 0;
+    if (covering) covers.current.add(key);
+    else covers.current.delete(key);
+    const has = covers.current.size > 0;
+    if (has !== had) reportCover.current?.(has);
+  }, []);
 
   const markDock = useCallback((mark: ViewInstance | null) => {
     if (!mark) return;
@@ -78,7 +95,8 @@ export function SheetLayer({ children, topInset = 0, onDockChange }: {
     topInset,
     dock,
     markDock,
-  }), [topInset, dock, markDock]);
+    cover,
+  }), [topInset, dock, markDock, cover]);
 
   return (
     <SheetLayerContext.Provider value={handle}>

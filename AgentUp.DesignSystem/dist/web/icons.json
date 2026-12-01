@@ -4,7 +4,7 @@
     {
       "id": "menu",
       "title": "Menu",
-      "note": "The Mobile top-bar drawer control and the Desktop sidebar toggle.",
+      "note": "The Desktop sidebar toggle.",
       "geometry": "<path d=\"M4 7h16M4 12h16M4 17h16\"></path>",
       "paths": [
         "M4 7h16M4 12h16M4 17h16"

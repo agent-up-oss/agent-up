@@ -152,6 +152,8 @@ public static class CommandCenterScene
         binding.Text["forgeDetail"] = input.ForgeDetail;
         binding.Text["forgeEndpoint"] = input.ForgeEndpoint;
         binding.State["forgeTab"] = input.ForgeTab;
+        // Desktop still has its classic shell, so its Settings offers the way back to it.
+        binding.State["classicSwitch"] = "1";
         if (input.ForgeConnected)
             binding.State["forgeConnected"] = "1";
         if (authTab.Length > 0)

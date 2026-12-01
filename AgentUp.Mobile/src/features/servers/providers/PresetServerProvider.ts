@@ -31,7 +31,8 @@ export function takePendingWorkspace(): string | null {
   return value;
 }
 
+/** Where signing in lands: the command center, opened on that team member when a link named one. */
 export function workspaceHref(workspaceId?: string | null): Href {
   const id = workspaceId?.trim();
-  return (id ? `/(main)/workspace/${encodeURIComponent(id)}` : '/(main)/workspace') as Href;
+  return (id ? `/(main)/workspace?open=${encodeURIComponent(id)}` : '/(main)/workspace') as Href;
 }

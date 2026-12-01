@@ -30,11 +30,11 @@ Non-Git paths still work and display as `not on a git branch`. Agent-Up can also
 <DocSurfaces>
 <DocSurface cli>From the directory that contains `agent-up.json`.</DocSurface>
 <DocSurface desktop>The workspace list `+` control clones a repository at a branch and registers it. The plan card at the bottom of that list names unavailable operations when the Server withholds them, and the `+` and remove controls follow `workspace.create` and `workspace.delete`. Under it, the connected Server and **Logout** close the sidebar.</DocSurface>
-<DocSurface mobile>The same `+` control lives on the sidebar workspace list. There is no Workspaces tab. Remove follows `workspace.delete` the same way. Opened in a desktop browser, the installable web app keeps the top and bottom bars across the window and centers only the page body in a 4:3 reading column, including Team and Tasks.</DocSurface>
+<DocSurface mobile>Mobile opens on the command center's Team page, where each workspace is a team member. Adding and removing workspaces is on Desktop. Opened in a desktop browser, the installable web app keeps the top and bottom bars across the window and centers only the page body in a 4:3 reading column, including Team and Tasks.</DocSurface>
 </DocSurfaces>
 
 <p><img src="/desktop-workspaces.png" alt="Desktop workspaces showing Bob on his feature branch" /></p>
-<p><img src="/mobile-workspaces.png" alt="Mobile workspaces showing the Demo team" /></p>
+<p><img src="/mobile/team.png" alt="Mobile Team page showing the Demo team" /></p>
 
 ## Worktree model
 
@@ -53,7 +53,7 @@ Agent-Up can manage the clone itself instead of only registering a checkout you 
 
 <DocSteps>
 <DocStep title="Ask for a repository and branch">
-Both the Desktop workspace list and the Mobile sidebar have a `+` button, and it stays available after the first workspace exists. Tick **Start a review workspace at this revision** to clone a disposable copy at a branch, tag, or commit without touching your own checkout. Each row can be removed.
+The Desktop workspace list has a `+` button, and it stays available after the first workspace exists. Tick **Start a review workspace at this revision** to clone a disposable copy at a branch, tag, or commit without touching your own checkout. Each row can be removed.
 </DocStep>
 <DocStep title="Clone into the source clones directory">
 The result is registered so it appears in the workspace list on every connected client. Review workspaces are labelled separately from your own workspaces. Refresh keeps the same workspace and can move it onto a different branch, tag, or commit.
@@ -103,7 +103,7 @@ Switching servers drops that client's local workspace state.
 </DocSteps>
 
 <DocSurfaces>
-<DocSurface mobile>After connect, the sidebar lists workspaces for the signed-in Server and that Server URL with Logout. In the command center, the Server and Logout sit above the Team, Tasks, and Settings tabs. Each workspace has a bottom bar with Apps, Git, Agents, and Settings. Settings lists capability modules. The Apps tab start/stop control requests the Server-owned lifecycle and shows live health.</DocSurface>
+<DocSurface mobile>After connect, the command center lists the signed-in Server's workspaces as team members on the Team page. Each card shows the member's kind, where they stand, and the task they hold; tapping the task opens it. The Server and Logout sit above the Team, Tasks, and Settings tabs. Settings lists capability modules. An open team member has Apps, Git, Files, Chat, and Settings tabs, under a head that shows the member as their Team card does. The Apps tab shows the workspace's health with its start/stop control, then each application's state.</DocSurface>
 </DocSurfaces>
 
 ## CLI workspace commands

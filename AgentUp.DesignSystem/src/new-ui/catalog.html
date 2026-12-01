@@ -54,9 +54,9 @@
       </aside>
     </article>
 
-    <article data-au-component="settings-panel" data-au-title="Settings panel" data-au-note="Instance settings: the interface switch and capability modules. Each team member's own settings live on that member's Settings tab." data-au-avalonia="Border" data-au-class="aun-settings">
+    <article data-au-component="settings-panel" data-au-title="Settings panel" data-au-note="Instance settings: capability modules, and on Desktop the switch back to its classic shell. Mobile has no classic shell, so its Settings has no Interface section. Each team member's own settings live on that member's Settings tab." data-au-avalonia="Border" data-au-class="aun-settings">
       <div class="aun-settings">
-        <div class="aun-group">
+        <div class="aun-group" data-au-when="classicSwitch">
           <div data-au-use="section-label" data-au-props="label=Interface"></div>
           <div class="aun-settings__list">
             <div class="aun-settings__row">
@@ -217,14 +217,14 @@
       <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
     </article>
 
-    <article data-au-component="settings-field" data-au-title="Settings field" data-au-note="One member setting: the autonomous toggle or one agent. Nested rows are that property's own fields." data-au-avalonia="Border" data-au-class="aun-settings__field" data-au-parts="control">
+    <article data-au-component="settings-field" data-au-title="Settings field" data-au-note="One member setting: the autonomous toggle or one agent. Its control is announced as the action and the setting together - Enable Autonomous, Use Claude - so rows of this template stay apart. Nested rows are that property's own fields." data-au-avalonia="Border" data-au-class="aun-settings__field" data-au-parts="control">
       <div class="aun-settings__field">
         <div class="aun-settings__row">
           <span class="aun-settings__id">
             <span class="aun-settings__name" data-au-text="title"></span>
             <span class="aun-settings__state" data-au-text="detail"></span>
           </span>
-          <button class="aun-btn" type="button" data-au-part="control" data-au-action="setting" data-au-text="action"></button>
+          <button class="aun-btn" type="button" data-au-part="control" data-au-action="setting" data-au-text="action" data-au-label="label"></button>
         </div>
         <div class="aun-settings__subs" data-au-slot="fields" data-au-repeat="settings-field"></div>
       </div>
@@ -297,7 +297,7 @@
       </div>
     </article>
 
-    <article data-au-component="mobile-application-head" data-au-title="Mobile application head" data-au-note="An open application sits over its member. On a phone it is a sheet docked under the member's head: the grabber, then the application name, and a drag down or a tap on the grabber returns to Apps. Wider than a phone it is an inner page with a chevron back to Apps. No tab bar and no reload." data-au-avalonia="Border" data-au-class="aun-agent-head">
+    <article data-au-component="mobile-application-head" data-au-title="Mobile application head" data-au-note="An open application sits over its member. On a phone it is a sheet that covers the member's sheet: the grabber, then the application name, and a drag down or a tap on the grabber returns to Apps. Wider than a phone it is an inner page with a chevron back to Apps. No tab bar and no reload." data-au-avalonia="Border" data-au-class="aun-agent-head">
       <div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to the apps"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
@@ -307,7 +307,7 @@
       </div>
     </article>
 
-    <article data-au-component="mobile-file-head" data-au-title="Mobile file head" data-au-note="An open file sits over Files. On a phone it is a sheet docked under the member's head: the grabber, then the file name, and a drag down or a tap on the grabber returns to Files once any edit is saved or let go. Wider than a phone it is an inner page with a chevron back to Files. No tabs; the page under it carries the path, status, and Save." data-au-avalonia="Border" data-au-class="aun-agent-head">
+    <article data-au-component="mobile-file-head" data-au-title="Mobile file head" data-au-note="An open file sits over Files. On a phone it is a sheet that covers the member's sheet: the grabber, then the file name, and a drag down or a tap on the grabber returns to Files once any edit is saved or let go. Wider than a phone it is an inner page with a chevron back to Files. No tabs; the page under it carries the path, status, and Save." data-au-avalonia="Border" data-au-class="aun-agent-head">
       <div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to files"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
@@ -317,17 +317,31 @@
       </div>
     </article>
 
-    <article data-au-component="sheet-dock" data-au-title="Sheet dock" data-au-note="Mobile only. A mark with no height under a head. On a phone a sheet opened in the page below - the Git change list, an open application or file - docks right here, so the head above it stays in view. A client fills it with whatever measures where the head ends." data-au-avalonia="Border" data-au-class="aun-sheet-dock">
+    <article data-au-component="sheet-dock" data-au-title="Sheet dock" data-au-note="Mobile only. A mark with no height under a head: it measures where the head ends, which is how far the sheet's drag handle reaches. On a phone every sheet opened in the page below - an open application or file, the Git change list drawn up - covers the whole sheet, head included, so one full sheet shows at a time." data-au-avalonia="Border" data-au-class="aun-sheet-dock">
       <div class="aun-sheet-dock" data-au-slot="sheetDock"></div>
     </article>
 
-    <article data-au-component="mobile-agent-head" data-au-title="Mobile agent head" data-au-note="On a phone a team member opens as a sheet over the team that covers the whole screen: its head is the sheet's grabber, then the workspace name above its branch and Reload as accent text, and dragging the head down or tapping the grabber returns to the team. Wider than a phone nothing overlaps: the member is a page, and a back chevron replaces the grabber. No boxed control." data-au-avalonia="Border" data-au-class="aun-agent-head">
+    <article data-au-component="mobile-agent-head" data-au-title="Mobile agent head" data-au-note="On a phone a team member opens as a sheet over the team that covers the whole screen: its head is the sheet's grabber, then the member as their Team card shows them - initials, name and kind, their status and the task they hold - and Reload as accent text. Dragging the head down or tapping the grabber returns to the team. Wider than a phone nothing overlaps: the member is a page, and a back chevron replaces the grabber. No boxed control." data-au-avalonia="Border" data-au-class="aun-agent-head">
       <div class="aun-agent-sheet-head">
         <button type="button" class="au-sheet-grabber-row aun-agent-grabber" data-au-when="sheeted" data-au-action="back" aria-label="Back to the team"><span class="au-sheet-grabber"></span></button>
         <div class="aun-agent-head">
         <button type="button" class="aun-agent-back" data-au-when="stacked" data-au-action="back" aria-label="Back to the team">‹</button>
-        <div class="aun-phone__head-copy" data-au-demo="member"><h1 class="au-page-title aun-phone__line" data-au-text="member"></h1><span class="aun-phone__subtitle aun-phone__line" data-au-text="branch"></span></div>
+        <div class="aun-phone__head-copy" data-au-demo="member" data-au-slot="memberHead" data-au-repeat="member-identity"></div>
         <button type="button" class="aun-agent-reload" data-au-action="reload">Reload</button>
+        </div>
+      </div>
+    </article>
+
+    <article data-au-component="member-identity" data-au-title="Member identity" data-au-note="An open member's head says who they are the way their Team card does: initials on their fill, the name as the page title with the kind faint beside it, then the status pill and the held task as a link that opens it." data-au-avalonia="Border" data-au-class="aun-member-identity" data-au-parts="task" data-au-actions="open-member-task">
+      <div class="aun-member-identity">
+        <div class="aun-repo-card__head">
+          <span class="aun-avatar aun-avatar--md" data-au-text="initials" data-au-hue="initials">B</span>
+          <h1 class="au-page-title aun-member-identity__name" data-au-text="name">Bob</h1>
+          <span class="aun-repo-card__host" data-au-text="kind">Author</span>
+        </div>
+        <div class="aun-repo-card__counts">
+          <span class="aun-repo-count"><span class="au-status-dot"></span><span class="aun-member-status" data-au-text="status">Implementing</span></span>
+          <button class="aun-repo-count aun-member-task" type="button" data-au-part="task" data-au-action="open-member-task" data-au-for="open-member-task"><span class="aun-repo-count__label" data-au-text="repo">example/repository</span><span class="aun-repo-count__value" data-au-text="task">#44</span></button>
         </div>
       </div>
     </article>
@@ -350,7 +364,7 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9"></path><path d="M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"></path></svg>
           Chat
         </button>
-        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" data-au-selection="section:4:au-subtab--selected">
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" aria-label="Member settings" data-au-selection="section:4:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
         </button>
@@ -375,7 +389,7 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9"></path><path d="M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"></path></svg>
           Chat
         </button>
-        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" data-au-selection="section:4:au-subtab--selected">
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" aria-label="Member settings" data-au-selection="section:4:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
         </button>
@@ -400,7 +414,7 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9"></path><path d="M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"></path></svg>
           Chat
         </button>
-        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" data-au-selection="section:4:au-subtab--selected">
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" aria-label="Member settings" data-au-selection="section:4:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
         </button>
@@ -425,7 +439,7 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9"></path><path d="M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"></path></svg>
           Chat
         </button>
-        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" data-au-selection="section:4:au-subtab--selected">
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tab-settings" aria-label="Member settings" data-au-selection="section:4:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
         </button>
@@ -450,7 +464,7 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-1.4 1.9"></path><path d="M18 12H7a2 2 0 0 0-2 2v6l3-2h10a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"></path></svg>
           Chat
         </button>
-        <button class="au-subtab au-nav-tab au-subtab--selected" type="button" aria-selected="true" data-au-action="tab-settings" data-au-selection="section:4:au-subtab--selected">
+        <button class="au-subtab au-nav-tab au-subtab--selected" type="button" aria-selected="true" data-au-action="tab-settings" aria-label="Member settings" data-au-selection="section:4:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
         </button>
@@ -474,11 +488,24 @@
       </div>
     </article>
 
-    <article data-au-component="mobile-state-map" data-au-title="Mobile state map" data-au-note="The same fleet graph, stacked for the phone." data-au-avalonia="Border" data-au-class="aun-state-map">
-      <div class="aun-state-map aun-state-map--mobile">
-        <div class="aun-state-map__head"><div><p class="aun-state-map__kicker">AGENT STATE MAP</p><p class="aun-state-map__dek">Live fleet topology</p></div><span class="aun-live">LIVE</span></div>
-        <div class="aun-state-map__lanes" data-au-demo="fleet" data-au-repeat="fleet-lane"></div>
-        <p class="aun-state-map__empty" data-au-empty="fleet">No agents on this Server yet. Add a workspace to give the team its first member.</p>
+    <article data-au-component="mobile-team-list" data-au-title="Mobile team" data-au-note="The phone's Team page: every team member as a card, in the same canvas, hairline and radius as the Tasks page's repository cards. No prose under the cards: each one carries its own words. Choosing a card opens that member as a sheet." data-au-avalonia="Border" data-au-class="aun-repo-list">
+      <div class="aun-repo-list">
+        <div class="aun-group" data-au-demo="members" data-au-slot="members" data-au-repeat="team-member-card"></div>
+        <p class="aun-faint" data-au-empty="members">No team members</p>
+      </div>
+    </article>
+
+    <article data-au-component="team-member-card" data-au-title="Team member card" data-au-note="One team member on the phone's Team page. Their initials lead on the fill those initials pick, as on a task row, then their name and their kind - Author, Dev reviewer or PM reviewer - faint beside it. Under it, one quiet pill with where they stand in their kind's own words: an author's task stage, a reviewer's verdict or that they are reviewing (dev) or testing (PM), and Error or Waiting over either. When they hold a task, a second pill names its repository and number and opens that task; the rest of the card opens the member." data-au-avalonia="Border" data-au-class="aun-repo-card" data-au-parts="task" data-au-actions="open-member-task">
+      <div class="aun-repo-card" data-au-open="open-workspace">
+        <div class="aun-repo-card__head">
+          <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
+          <span class="aun-repo-card__name" data-au-text="name">Bob</span>
+          <span class="aun-repo-card__host" data-au-text="kind">Author</span>
+        </div>
+        <div class="aun-repo-card__counts">
+          <span class="aun-repo-count"><span class="au-status-dot"></span><span class="aun-member-status" data-au-text="status">Implementing</span></span>
+          <button class="aun-repo-count aun-member-task" type="button" data-au-part="task" data-au-action="open-member-task" data-au-for="open-member-task"><span class="aun-repo-count__label" data-au-text="repo">example/repository</span><span class="aun-repo-count__value" data-au-text="task">#44</span></button>
+        </div>
       </div>
     </article>
 
@@ -1139,38 +1166,30 @@
       </div>
     </article>
 
-    <article data-au-component="app-list" data-au-title="Application list" data-au-note="Mobile Apps lists running applications under the workspace identity. Health is a LED plus label." data-au-avalonia="Border" data-au-class="au-app-list">
-      <div class="au-app-list">
-        <div class="au-workspace">
-          <button class="au-lifecycle-button" type="button">■</button>
-          <button class="au-lifecycle-button" type="button"><span data-au-icon="download"></span></button>
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Harbor Shop</strong>
-            <small class="au-workspace-branch">Healthy</small>
-          </span>
+    <article data-au-component="app-list" data-au-title="Application list" data-au-note="A member's Apps page, in the Team card style. The workspace is one card: Workspace, Stop or Start and Export Report, and its health as a status pill. Under Applications each application is a card of its own: its name and its state as a status pill." data-au-avalonia="Border" data-au-class="aun-repo-list">
+      <div class="aun-repo-list">
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head">
+            <span class="aun-repo-card__name aun-grow">Workspace</span>
+            <button class="au-lifecycle-button" type="button">■</button>
+            <button class="au-lifecycle-button" type="button"><span data-au-icon="download"></span></button>
+          </div>
+          <div class="aun-repo-card__counts">
+            <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Healthy</span></span>
+          </div>
         </div>
         <span class="au-field-label">Applications</span>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Storefront</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Storefront</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Orders API</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Orders API</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
-        <div class="au-workspace">
-          <span class="au-status-dot au-status-dot--healthy"></span>
-          <span>
-            <strong class="au-workspace-name">Inventory</strong>
-            <small class="au-workspace-branch">Running</small>
-          </span>
+        <div class="aun-repo-card">
+          <div class="aun-repo-card__head"><span class="aun-repo-card__name">Inventory</span></div>
+          <div class="aun-repo-card__counts"><span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Running</span></span></div>
         </div>
       </div>
     </article>
