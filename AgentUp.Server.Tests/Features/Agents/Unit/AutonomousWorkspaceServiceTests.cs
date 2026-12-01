@@ -460,25 +460,27 @@ public sealed class AutonomousWorkspaceServiceTests
     }
 
     [Test]
-    public async Task ActivateAsync_promptsWithThePipelinesPlanInAFreshSessionAndBlocksOnItsOutcome()
+    public async Task ActivateAsync_promptsWithThePipelinesPlanOnTheLiveSessionAndBlocksOnItsOutcome()
     {
         var pipeline = new RecordingTaskPipeline { Outcome = TaskTurnOutcome.Blocked("nothing_to_propose", "No file changed.") };
         var host = await HostAsync(pipeline: pipeline);
-        await ReadyAsync(host);
-        host.Issues.Replace(host.WorkspaceId, [ServerDomain.Issue().Build()]);
-
-        await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
-        await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Phase == "blocked");
-        var status = host.Autonomy.Status(host.WorkspaceId);
-
-        Assert.Multiple(() =>
+        await using (host)
         {
-            Assert.That(host.Process.Prompts.Single(), Does.Contain("planned prompt"));
-            Assert.That(host.Process.Methods.Count(method => method == "session/new"), Is.EqualTo(2), "the task starts in a session of its own");
-            Assert.That(status.StopReason, Is.EqualTo("nothing_to_propose"));
-            Assert.That(status.BlockReason, Is.EqualTo("No file changed."));
-        });
-        await host.DisposeAsync();
+            await ReadyAsync(host);
+            host.Issues.Replace(host.WorkspaceId, [ServerDomain.Issue().Build()]);
+
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Phase == "blocked");
+            var status = host.Autonomy.Status(host.WorkspaceId);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(host.Process.Prompts.Single(), Does.Contain("planned prompt"));
+                Assert.That(host.Process.Methods.Count(method => method == "session/new"), Is.EqualTo(1), "the first activation keeps the live session");
+                Assert.That(status.StopReason, Is.EqualTo("nothing_to_propose"));
+                Assert.That(status.BlockReason, Is.EqualTo("No file changed."));
+            });
+        }
     }
 
     [Test]
