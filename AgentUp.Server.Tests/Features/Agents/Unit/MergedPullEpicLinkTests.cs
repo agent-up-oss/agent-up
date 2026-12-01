@@ -32,4 +32,10 @@ public sealed class MergedPullEpicLinkTests
     {
         Assert.That(MergedPullEpicLink.ClosedTicketNumber("No ticket here.", "topic"), Is.Null);
     }
+
+    [Test]
+    public void ClosedTicketNumber_isNullWhenTheBodyIsBlank()
+    {
+        Assert.That(MergedPullEpicLink.ClosedTicketNumber("  ", "topic"), Is.Null);
+    }
 }

@@ -326,6 +326,46 @@ public sealed class TaskPipelineServiceTests
     }
 
     [Test]
+    public async Task PrepareAsync_refusesWhenTheProductDoesNotStartForAnEpicManager()
+    {
+        var team = await TaskTeamComposition.ComposeAsync("did not start");
+        team.Epics.Seed(Epic);
+        await team.Epics.TryTakeAsync(team.Mia, Epic.Id, CancellationToken.None);
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+
+        var plan = await team.Pipeline.PrepareAsync(team.Mia, manager, Epic, CancellationToken.None);
+
+        Assert.That(plan.Refusal, Does.Contain("did not start"));
+    }
+
+    [Test]
+    public async Task FinishAsync_blocksWhenTheEpicManagerDoesNotAssess()
+    {
+        var team = await HoldingEpicAsync();
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+
+        var outcome = await team.Pipeline.FinishAsync(team.Mia, manager, Epic, Turn("looks covered"), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Published, Is.False);
+            Assert.That(outcome.StopReason, Is.EqualTo("no_assessment"));
+            Assert.That(team.Epics.Completed, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task FinishAsync_blocksWhenTheEpicManagerReplyIsBlank()
+    {
+        var team = await HoldingEpicAsync();
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+
+        var outcome = await team.Pipeline.FinishAsync(team.Mia, manager, Epic, Turn(""), CancellationToken.None);
+
+        Assert.That(outcome.StopReason, Is.EqualTo("no_assessment"));
+    }
+
+    [Test]
     public async Task FinishAsync_recordsAnEpicAssessmentFromTheReplyAndStopsTheManager()
     {
         var team = await HoldingEpicAsync();

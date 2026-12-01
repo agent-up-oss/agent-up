@@ -42,6 +42,25 @@ public sealed class ForgeCapabilityDefaultsTests
     }
 
     [Test]
+    public async Task A_host_without_epics_lists_none_and_cannot_open_a_ticket()
+    {
+        IForgeCapability forge = new MinimalForge();
+        var request = new ForgeRequest("token", "acme", "widgets", "main");
+        var epics = await forge.ListEpicsAsync(request);
+        var tickets = await forge.ListEpicTicketsAsync(request, 3);
+        var created = await forge.CreateIssueAsync(request, new ForgeCreateIssueCommand("Follow-up", ""));
+        var pulls = await forge.ListMergedPullRequestsAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics, Is.Empty);
+            Assert.That(tickets, Is.Empty);
+            Assert.That(created, Is.Null);
+            Assert.That(pulls, Is.Empty);
+        });
+    }
+
+    [Test]
     public async Task A_host_that_cannot_list_comments_answers_with_an_empty_conversation()
     {
         IForgeCapability forge = new MinimalForge();

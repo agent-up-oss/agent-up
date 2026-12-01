@@ -48,6 +48,28 @@ public sealed class FileInProcessTranscriptStoreTests
     }
 
     [Test]
+    public void Load_isNullWhenTheFileIsNotJson()
+    {
+        var (directory, store) = Repository();
+        store.Save("mia", "session-1", [new InProcessChatMessage("user", "Judge the epic.")]);
+        File.WriteAllText(Directory.GetFiles(Path.Join(directory, "in-process-sessions"), "*.json").Single(), "{not json");
+
+        Assert.That(store.Load("mia", "session-1"), Is.Null);
+    }
+
+    [Test]
+    public void Save_refusesABlankWorkspaceOrSession()
+    {
+        var store = Store();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => store.Save(" ", "session-1", []), Throws.ArgumentException);
+            Assert.That(() => store.Save("mia", " ", []), Throws.ArgumentException);
+        });
+    }
+
+    [Test]
     public void Save_keepsAWorkspaceIdFromLeavingTheStore()
     {
         var (directory, store) = Repository();

@@ -103,6 +103,15 @@ public sealed class FakeBackendTaskSourceTests
     }
 
     [Test]
+    public void EpicsAreEmptyOnceEveryMemberIsForgotten()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        Json(backend, Delete("/api/task-source/bob"));
+
+        Assert.That(Json(backend, Get("/api/task-source/epics")).AsArray(), Is.Empty);
+    }
+
+    [Test]
     public void SavingATokenConnectsThatMember()
     {
         var backend = FakeServerTestComposition.Backend();

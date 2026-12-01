@@ -493,6 +493,7 @@ public sealed class TaskSourceServiceTests
         var offline = Service(new StubForgeCapability
         {
             ListEpicsFailure = new HttpRequestException("offline"),
+            ListEpicTicketsFailure = new HttpRequestException("offline"),
             ListMergedPullsFailure = new HttpRequestException("offline"),
             CreateIssueFailure = new HttpRequestException("offline"),
         });
@@ -500,6 +501,7 @@ public sealed class TaskSourceServiceTests
 
         Assert.That(await Service().ListEpicsAsync("github", "acme", "widgets", CancellationToken.None), Is.Empty);
         Assert.That(await offline.ListEpicsAsync("github", "acme", "widgets", CancellationToken.None), Is.Empty);
+        Assert.That(await offline.ListEpicTicketsAsync("github", "acme", "widgets", 3, CancellationToken.None), Is.Empty);
         Assert.That(await offline.ListMergedPullsAsync("github", "acme", "widgets", CancellationToken.None), Is.Empty);
         Assert.That(await offline.CreateIssueAsync("github", "acme", "widgets", new ForgeCreateIssueCommand("Follow-up", ""), CancellationToken.None), Is.Null);
     }

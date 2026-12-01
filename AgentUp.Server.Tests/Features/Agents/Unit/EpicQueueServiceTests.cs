@@ -105,6 +105,50 @@ public sealed class EpicQueueServiceTests
     }
 
     [Test]
+    public async Task Complete_ignoresAnEpicThatIsNotQueued()
+    {
+        var host = await HostAsync(TeamMemberKind.EpicManager, []);
+
+        host.Queue.Complete("missing");
+
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+    }
+
+    [Test]
+    public async Task ListAwaiting_isEmptyWhenTheHostCannotListRepositories()
+    {
+        var host = await HostAsync(
+            TeamMemberKind.EpicManager,
+            [Landed(3)],
+            repositoriesFailure: new HttpRequestException("offline"));
+
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+    }
+
+    [Test]
+    public async Task ListAwaiting_skipsARepositoryWhoseEpicsCannotBeRead()
+    {
+        var host = await HostAsync(
+            TeamMemberKind.EpicManager,
+            [Landed(3)],
+            epicsFailure: new HttpRequestException("offline"));
+
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+    }
+
+    [Test]
+    public async Task ListAwaiting_skipsAClosedTicketWhenIssuesCannotBeRead()
+    {
+        var host = await HostAsync(
+            TeamMemberKind.EpicManager,
+            [Landed(null, "Fixes #7", "agent-up/issue-7")],
+            [Ticket(7, 3)],
+            issuesFailure: new HttpRequestException("offline"));
+
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+    }
+
+    [Test]
     public async Task Replace_dropsThisManagersWorkAndKeepsAnotherHolders()
     {
         var host = await HostAsync(TeamMemberKind.EpicManager, []);
@@ -127,7 +171,10 @@ public sealed class EpicQueueServiceTests
         TeamMemberKind kind,
         IReadOnlyList<ForgeMergedPullRequest> pulls,
         IReadOnlyList<ForgeIssue>? issues = null,
-        bool connect = true)
+        bool connect = true,
+        Exception? repositoriesFailure = null,
+        Exception? epicsFailure = null,
+        Exception? issuesFailure = null)
     {
         var workspaces = new WorkspaceQueryController(ServerTestComposition.CreateRegistry());
         var workspace = await workspaces.RegisterAsync(ServerDomain.Workspace().Build());
@@ -139,6 +186,9 @@ public sealed class EpicQueueServiceTests
             Epics = [new ForgeEpic("M-3", 3, "Checkout", "Never forget.", "https://example.test/3", "open", 2, 1)],
             MergedPulls = pulls,
             Issues = issues ?? [],
+            ListRepositoriesFailure = repositoriesFailure,
+            ListEpicsFailure = epicsFailure,
+            ListIssuesFailure = issuesFailure,
         };
         var packages = new FakeEnabledCapabilityPackages().WithForges(forge);
         var source = new TaskSourceService(

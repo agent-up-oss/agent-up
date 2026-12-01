@@ -32,6 +32,7 @@ public sealed class AgentLifecycleKeysTests
             Assert.That(AgentLifecycleKeys.ParseEpic("epic:acme/widgets#3"), Is.EqualTo(("acme", "widgets", 3)));
             Assert.That(AgentLifecycleKeys.ParseEpic("ticket:acme/widgets#3"), Is.Null);
             Assert.That(AgentLifecycleKeys.ParseEpic("epic:"), Is.Null);
+            Assert.That(AgentLifecycleKeys.ParseEpic("epic:acme/widgets#x"), Is.Null);
         });
     }
 }

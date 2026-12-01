@@ -562,6 +562,61 @@ public sealed class AgentSchedulingServiceTests
     }
 
     [Test]
+    public async Task EnsureLifecycleSession_loadsTheSavedSessionWhenTheLiveOneIsDifferent()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _sessions.Upsert(new PersistedAgentSession(
+            _workspace.Id,
+            "prior-session",
+            "codex",
+            "Checkout",
+            "main",
+            DateTimeOffset.UtcNow,
+            "ticket:acme/widgets#1"));
+
+        var loaded = await _service.EnsureLifecycleSessionAsync(
+            _workspace.Id,
+            "ticket:acme/widgets#1",
+            "#1 Say Ahoy",
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.Error, Is.Null);
+            Assert.That(_process.Methods, Does.Contain("session/load"));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("prior-session"));
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_keepsTheLiveSessionWhenTheSavedOneCannotLoad()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _sessions.Upsert(new PersistedAgentSession(
+            _workspace.Id,
+            "prior-session",
+            "codex",
+            "Checkout",
+            "main",
+            DateTimeOffset.UtcNow,
+            "ticket:acme/widgets#1"));
+        _process.SessionLoadFailure = new InvalidOperationException("The session is gone.");
+
+        var kept = await _service.EnsureLifecycleSessionAsync(
+            _workspace.Id,
+            "ticket:acme/widgets#1",
+            "#1 Say Ahoy",
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept.Error, Is.Null);
+            Assert.That(_process.Methods, Does.Contain("session/load"));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("session-1"));
+        });
+    }
+
+    [Test]
     public async Task Resume_releasesTheWorkspaceWhenLoadingTheSessionFails()
     {
         await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);

@@ -61,9 +61,11 @@ internal sealed class StubForgeCapability : IForgeCapability
 
     public Exception? ListEpicsFailure { get; init; }
 
+    public Exception? ListEpicTicketsFailure { get; set; }
+
     public Exception? ListMergedPullsFailure { get; init; }
 
-    public Exception? CreateIssueFailure { get; init; }
+    public Exception? CreateIssueFailure { get; set; }
 
     public int? LastCommentNumber { get; private set; }
 
@@ -173,9 +175,11 @@ internal sealed class StubForgeCapability : IForgeCapability
     {
         LastToken = request.Token;
         LastEndpointUrl = request.EndpointUrl;
-        return Task.FromResult<IReadOnlyList<ForgeIssue>>(Issues
-            .Where(issue => issue.MilestoneNumber == epicNumber)
-            .ToArray());
+        return ListEpicTicketsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeIssue>>(ListEpicTicketsFailure)
+            : Task.FromResult<IReadOnlyList<ForgeIssue>>(Issues
+                .Where(issue => issue.MilestoneNumber == epicNumber)
+                .ToArray());
     }
 
     public Task<ForgeIssue?> CreateIssueAsync(

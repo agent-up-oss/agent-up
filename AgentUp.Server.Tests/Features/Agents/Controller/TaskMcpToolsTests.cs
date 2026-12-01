@@ -248,6 +248,45 @@ public sealed class TaskMcpToolsTests
     }
 
     [Test]
+    public async Task CreateTicket_isRefusedWhenTheManagerHoldsNoEpic()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+        await ConnectAsync(team);
+
+        var result = await Tools(team).CreateTicket(team.Mia, "Follow-up", "Do the rest.");
+
+        Assert.That(result.Message, Does.Contain("You hold no epic"));
+    }
+
+    [Test]
+    public async Task CreateTicket_isRefusedWhenTheHostDoesNotOpenTheTicket()
+    {
+        var team = await HoldingEpicAsync();
+        await ConnectAsync(team);
+
+        var result = await Tools(team).CreateTicket(team.Mia, "Follow-up", "Do the rest.");
+
+        Assert.That(result.Message, Does.Contain("did not open the ticket"));
+    }
+
+    [Test]
+    public async Task GetEpic_listsNoTicketsWhenTheHostCannotBeReached()
+    {
+        var team = await HoldingEpicAsync();
+        await ConnectAsync(team);
+        team.Forge.ListEpicTicketsFailure = new HttpRequestException("offline");
+
+        var result = await Tools(team).GetEpic(team.Mia);
+        var epic = (EpicBriefDto)result.Data!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(epic.Tickets, Is.Empty);
+        });
+    }
+
+    [Test]
     public async Task GetEpic_listsTicketsHangingOffTheEpic()
     {
         var team = await HoldingEpicAsync();
@@ -336,6 +375,16 @@ public sealed class TaskMcpToolsTests
         var result = await Tools(team).SubmitEpicAssessment(team.Mia, "SHIP_IT");
 
         Assert.That(result.Message, Does.Contain("COMPLETE or MORE_TICKETS"));
+    }
+
+    [Test]
+    public async Task SubmitEpicAssessment_isRefusedWhenTheManagerHoldsNoEpic()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+
+        var result = await Tools(team).SubmitEpicAssessment(team.Mia, "COMPLETE");
+
+        Assert.That(result.Message, Does.Contain("You hold no epic"));
     }
 
     private static readonly AgentRoleDefinition Author = TeamRoles.For(TeamMemberKind.Author, null);

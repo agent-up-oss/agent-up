@@ -1025,6 +1025,38 @@ public sealed class ForgejoApiProviderTests
     }
 
     [Test]
+    public async Task ListEpicsAsync_isEmptyWhenMilestonesCannotBeRead()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100", HttpStatusCode.InternalServerError, "{}")))
+            .ListEpicsAsync(Request());
+
+        Assert.That(epics, Is.Empty);
+    }
+
+    [Test]
+    public async Task ListEpicsAsync_skipsNativeEpicsWhenTheHostErrors()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100", HttpStatusCode.OK, ForgejoMilestones),
+            ("GET /repos/acme/widgets/issues?type=epics&state=open&limit=100", HttpStatusCode.InternalServerError, "{}")))
+            .ListEpicsAsync(Request());
+
+        Assert.That(epics.Single().Kind, Is.EqualTo("milestone"));
+    }
+
+    [Test]
+    public async Task ListEpicsAsync_skipsNativeEpicsWhenThePayloadIsNotAnArray()
+    {
+        var epics = await new ForgejoForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&limit=100", ForgejoMilestones),
+            ("GET /repos/acme/widgets/issues?type=epics&state=open&limit=100", "{}")))
+            .ListEpicsAsync(Request());
+
+        Assert.That(epics.Single().Kind, Is.EqualTo("milestone"));
+    }
+
+    [Test]
     public async Task ListEpicsAsync_skipsNativeEpicsWhenTheHostDoesNotOfferThem()
     {
         var epics = await new ForgejoForgeCapability(Recorded(
@@ -1166,7 +1198,8 @@ public sealed class ForgejoApiProviderTests
 
     private const string ClosedPulls = """
         [{"id":9,"number":9,"title":"Landed","html_url":"https://git.example.test/acme/widgets/pulls/9","merged_at":"2026-01-02T00:00:00Z","body":"Closes #3","head":{"ref":"agent-up/issue-3"},"base":{"ref":"main"},"milestone":{"number":3}},
-         {"id":8,"number":8,"title":"Closed without merge","html_url":"https://git.example.test/acme/widgets/pulls/8","merged_at":null,"head":{"ref":"topic"},"base":{"ref":"main"}}]
+         {"id":8,"number":8,"title":"Closed without merge","html_url":"https://git.example.test/acme/widgets/pulls/8","merged_at":null,"head":{"ref":"topic"},"base":{"ref":"main"}},
+         {"id":7,"number":7,"title":"Bad merge date","html_url":"https://git.example.test/acme/widgets/pulls/7","merged_at":"soon","head":{"ref":"topic"},"base":{"ref":"main"}}]
         """;
 
     private const string Reviews = """

@@ -102,6 +102,52 @@ public sealed class InProcessAgentProcessProviderTests
         Assert.That(result.GetProperty("stopReason").GetString(), Is.EqualTo("max_turn_requests"));
     }
 
+    [Test]
+    public async Task Load_restoresTheSavedConversation()
+    {
+        var store = new MemoryTranscripts();
+        store.Save("pm-1", "kept", [new InProcessChatMessage("user", "Judge the epic.")]);
+        var model = new ScriptedModel(Reply(null));
+        await using var agent = Agent(model, new RecordingTools(), transcripts: store);
+        await agent.StartAsync("ollama", "/checkout", new Dictionary<string, string>(), CancellationToken.None);
+
+        var loaded = await agent.CallAsync("session/load", new { sessionId = "kept" }, CancellationToken.None);
+        await agent.CallAsync("session/prompt", new
+        {
+            sessionId = "kept",
+            prompt = new[] { new { type = "text", text = "again" } }
+        }, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.GetProperty("sessionId").GetString(), Is.EqualTo("kept"));
+            Assert.That(model.Seen.Single()[0].Content, Is.EqualTo("Judge the epic."));
+        });
+    }
+
+    [Test]
+    public async Task Load_startsBlankWhenThatSessionHasNoFile()
+    {
+        var model = new ScriptedModel(Reply(null));
+        await using var agent = Agent(model, new RecordingTools(), transcripts: new MemoryTranscripts());
+        await agent.StartAsync("ollama", "/checkout", new Dictionary<string, string>(), CancellationToken.None);
+
+        var loaded = await agent.CallAsync("session/load", new { sessionId = "missing" }, CancellationToken.None);
+
+        Assert.That(loaded.GetProperty("sessionId").GetString(), Is.EqualTo("missing"));
+    }
+
+    [Test]
+    public async Task Load_refusesACallWithoutASessionId()
+    {
+        await using var agent = Agent(new ScriptedModel(), new RecordingTools());
+        await agent.StartAsync("ollama", "/checkout", new Dictionary<string, string>(), CancellationToken.None);
+
+        Assert.That(
+            async () => await agent.CallAsync("session/load", new { cwd = "/checkout" }, CancellationToken.None),
+            Throws.InvalidOperationException);
+    }
+
     private static async Task<JsonElement> PromptAsync(InProcessAgentProcessProvider agent, string text)
     {
         await agent.StartAsync("ollama", "/checkout", new Dictionary<string, string>(), CancellationToken.None);
@@ -113,8 +159,23 @@ public sealed class InProcessAgentProcessProviderTests
         }, CancellationToken.None);
     }
 
-    private static InProcessAgentProcessProvider Agent(ScriptedModel model, RecordingTools tools, int maxToolRounds = 24) =>
-        new("pm-1", model, tools, NullLogger<InProcessAgentProcessProvider>.Instance, maxToolRounds);
+    private static InProcessAgentProcessProvider Agent(
+        ScriptedModel model,
+        RecordingTools tools,
+        int maxToolRounds = 24,
+        IInProcessTranscriptStore? transcripts = null) =>
+        new("pm-1", model, tools, NullLogger<InProcessAgentProcessProvider>.Instance, maxToolRounds, transcripts: transcripts);
+
+    private sealed class MemoryTranscripts : IInProcessTranscriptStore
+    {
+        private readonly Dictionary<string, IReadOnlyList<InProcessChatMessage>> _saved = [];
+
+        public IReadOnlyList<InProcessChatMessage>? Load(string workspaceId, string sessionId) =>
+            _saved.TryGetValue(workspaceId + "\0" + sessionId, out var history) ? history : null;
+
+        public void Save(string workspaceId, string sessionId, IReadOnlyList<InProcessChatMessage> history) =>
+            _saved[workspaceId + "\0" + sessionId] = history;
+    }
 
     private static InProcessChatMessage Reply(InProcessToolCall? call) =>
         new("assistant", call is null ? "Looks fine." : "", call is null ? null : [call]);
