@@ -383,6 +383,52 @@ public sealed class TaskPipelineServiceTests
     }
 
     [Test]
+    public async Task FinishAsync_isDoneWhenTheManagerAlreadyAssessedThroughTheTool()
+    {
+        var team = await HoldingEpicAsync();
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+        team.Progress.Record(team.Mia, RoleTerminationKind.EpicAssessed);
+
+        var outcome = await team.Pipeline.FinishAsync(team.Mia, manager, Epic, Turn("already submitted"), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Published, Is.True);
+            Assert.That(team.Epics.Completed, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task FinishAsync_recordsFollowUpTicketsFromTheReply()
+    {
+        var team = await HoldingEpicAsync();
+        var manager = TeamRoles.For(TeamMemberKind.EpicManager, null);
+        await team.Pipeline.PrepareAsync(team.Mia, manager, Epic, CancellationToken.None);
+
+        var outcome = await team.Pipeline.FinishAsync(
+            team.Mia,
+            manager,
+            Epic,
+            Turn("Opened two tickets.\nASSESSMENT: MORE_TICKETS"),
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Published, Is.True, outcome.Cause);
+            Assert.That(team.Epics.Completed, Is.EqualTo(new[] { Epic.Id }));
+        });
+    }
+
+    [Test]
+    public async Task LifecycleKey_fallsBackWhenTheHeldWorkIsNotAnEpicId()
+    {
+        var team = await HoldingEpicAsync();
+        var untitled = ServerDomain.Issue().Numbered(3).Identified("not-an-epic").Build();
+
+        Assert.That(team.Pipeline.LifecycleKey(team.Mia, untitled), Is.EqualTo("epic:/#3"));
+    }
+
+    [Test]
     public async Task LifecycleKey_bindsAnAuthorToItsTicketAReviewerToItsProposalAndAManagerToItsEpic()
     {
         var team = await InReviewAsync();

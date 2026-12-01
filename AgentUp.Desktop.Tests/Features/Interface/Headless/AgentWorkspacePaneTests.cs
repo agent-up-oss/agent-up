@@ -489,6 +489,7 @@ public sealed class AgentWorkspacePaneTests
         await page.RefreshTasksAsync(center);
         await window.ClickControlAsync(VisibleButtonNamed(window, "Dev review"));
         await window.ClickControlAsync(VisibleButtonNamed(window, "PM review"));
+        await window.ClickControlAsync(VisibleButtonNamed(window, "Epics"));
         var queue = window.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.IsVisible && ButtonText(button) == "Queue");
         if (queue is not null)
             await window.ClickControlAsync(queue);

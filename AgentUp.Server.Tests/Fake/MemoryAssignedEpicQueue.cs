@@ -11,6 +11,8 @@ internal sealed class MemoryAssignedEpicQueue : IAssignedEpicQueue
 
     public List<string> Completed { get; } = [];
 
+    public bool RefuseTake { get; set; }
+
     public void Seed(AssignedIssue issue) => _items.Add(issue);
 
     public Task<IReadOnlyList<AssignedIssue>> ListAwaitingAsync(string workspaceId, CancellationToken cancellationToken)
@@ -21,6 +23,11 @@ internal sealed class MemoryAssignedEpicQueue : IAssignedEpicQueue
 
     public Task<bool> TryTakeAsync(string workspaceId, string id, CancellationToken cancellationToken)
     {
+        if (RefuseTake)
+        {
+            _items.RemoveAll(item => item.Id == id);
+            return Task.FromResult(false);
+        }
         if (_items.All(item => item.Id != id))
             return Task.FromResult(false);
         if (_holders.TryGetValue(id, out var holder)

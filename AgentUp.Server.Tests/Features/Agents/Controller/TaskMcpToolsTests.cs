@@ -192,6 +192,16 @@ public sealed class TaskMcpToolsTests
     }
 
     [Test]
+    public async Task GetEpic_isEmptyForAnAuthor()
+    {
+        var team = await HoldingEpicAsync();
+
+        var result = await Tools(team).GetEpic(team.Bob);
+
+        Assert.That(result.Succeeded, Is.False);
+    }
+
+    [Test]
     public async Task CreateTicket_isRefusedToAnAuthor()
     {
         var team = await HoldingEpicAsync();
@@ -259,6 +269,19 @@ public sealed class TaskMcpToolsTests
     }
 
     [Test]
+    public async Task CreateTicket_isRefusedWhenTheHeldWorkIsNotAnEpic()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+        team.Epics.Seed(ServerDomain.Issue().Numbered(3).Identified("ticket:acme/widgets#3").Build());
+        await team.Epics.TryTakeAsync(team.Mia, "ticket:acme/widgets#3", CancellationToken.None);
+        await ConnectAsync(team);
+
+        var result = await Tools(team).CreateTicket(team.Mia, "Follow-up", "Do the rest.");
+
+        Assert.That(result.Message, Does.Contain("no connected host token"));
+    }
+
+    [Test]
     public async Task CreateTicket_isRefusedWhenTheHostDoesNotOpenTheTicket()
     {
         var team = await HoldingEpicAsync();
@@ -323,6 +346,22 @@ public sealed class TaskMcpToolsTests
             Assert.That(brief.Number, Is.EqualTo(3));
             Assert.That(brief.Next, Does.Contain("create_ticket"));
         });
+    }
+
+    [Test]
+    public async Task GetTask_listsTicketsHangingOffTheEpic()
+    {
+        var team = await HoldingEpicAsync();
+        await ConnectAsync(team);
+        team.Forge.Issues =
+        [
+            new ForgeIssue("I-7", 7, "Say Ahoy", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://example.test/7", MilestoneNumber: 3),
+        ];
+
+        var result = await Tools(team).GetTask(team.Mia);
+        var brief = (TaskBriefDto)result.Data!;
+
+        Assert.That(brief.Body, Does.Contain("#7 Say Ahoy"));
     }
 
     [Test]

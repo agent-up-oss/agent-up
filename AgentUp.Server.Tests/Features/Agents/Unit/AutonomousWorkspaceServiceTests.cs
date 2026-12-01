@@ -403,6 +403,17 @@ public sealed class AutonomousWorkspaceServiceTests
         host.Process.PromptResult = JsonSerializer.SerializeToElement(new { stopReason = "end_turn", completed = true });
     }
 
+    private static async Task ReadyEpicManagerAsync(Host host)
+    {
+        await ReadyAsync(host);
+        await host.Workspaces.UpdateBoundAgentAsync(host.WorkspaceId, InProcessAgents.Ollama);
+        host.Settings.Save(host.Settings.Get(host.WorkspaceId) with
+        {
+            Member = TeamMemberKind.EpicManager,
+            PolicyRules = [new PermissionRuleBuilder("browse", PermissionRuleKind.Network).Build()]
+        });
+    }
+
     [Test]
     public async Task ActivateAsync_waitsForWorkInsteadOfStoppingWhenTheTeamPipelineIsOn()
     {
@@ -557,6 +568,102 @@ public sealed class AutonomousWorkspaceServiceTests
         await host.DisposeAsync();
     }
 
+    [Test]
+    public async Task ActivateAsync_assessesAMergedEpicAndRetiresIt()
+    {
+        var epics = new MemoryAssignedEpicQueue();
+        var host = await HostAsync(epics: epics);
+        await using (host)
+        {
+            await ReadyEpicManagerAsync(host);
+            epics.Seed(ServerDomain.Issue()
+                .Numbered(3)
+                .Identified("epic:acme/widgets#3:pr:9")
+                .Titled("Checkout")
+                .Build());
+
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Terminal == LoopTerminal.Idle);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(host.Process.Prompts.Single(), Does.Contain("Assess epic #3"));
+                Assert.That(epics.Completed, Has.Count.EqualTo(1));
+            });
+        }
+    }
+
+    [Test]
+    public async Task ActivateAsync_preparesAnEpicManagerThroughThePipeline()
+    {
+        var pipeline = new RecordingTaskPipeline();
+        var epics = new MemoryAssignedEpicQueue();
+        var waits = 0;
+        var host = await HostAsync(
+            pipeline: pipeline,
+            epics: epics,
+            waitForWork: async token =>
+            {
+                waits++;
+                await Task.Delay(Timeout.Infinite, token);
+            });
+        await using (host)
+        {
+            await ReadyEpicManagerAsync(host);
+            epics.Seed(ServerDomain.Issue()
+                .Numbered(3)
+                .Identified("epic:acme/widgets#3:pr:9")
+                .Titled("Checkout")
+                .Build());
+
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => pipeline.Prepared.Count == 1);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(host.Process.Prompts.Single(), Does.Contain("planned prompt"));
+                Assert.That(epics.Held(host.WorkspaceId)!.Number, Is.EqualTo(3));
+            });
+            host.Autonomy.Deactivate(host.WorkspaceId);
+        }
+    }
+
+    [Test]
+    public async Task ActivateAsync_idlesWhenAnEpicManagerHasNoEpicQueue()
+    {
+        var host = await HostAsync();
+        await using (host)
+        {
+            await ReadyEpicManagerAsync(host);
+
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Terminal == LoopTerminal.Idle);
+
+            Assert.That(host.Process.Prompts, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task ActivateAsync_skipsAnEpicAnotherManagerAlreadyTook()
+    {
+        var epics = new MemoryAssignedEpicQueue { RefuseTake = true };
+        var host = await HostAsync(epics: epics);
+        await using (host)
+        {
+            await ReadyEpicManagerAsync(host);
+            epics.Seed(ServerDomain.Issue()
+                .Numbered(3)
+                .Identified("epic:acme/widgets#3:pr:9")
+                .Titled("Checkout")
+                .Build());
+
+            await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+            await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Terminal == LoopTerminal.Idle);
+
+            Assert.That(host.Process.Prompts, Is.Empty);
+        }
+    }
+
     private static async Task<Host> HostAsync(
         IAssignedIssueQueue? issues = null,
         InMemoryAgentWorkspaceSettingsRepository? settings = null,
@@ -564,7 +671,8 @@ public sealed class AutonomousWorkspaceServiceTests
         IHostConnectionPresence? hostPresence = null,
         ITaskPipeline? pipeline = null,
         Func<CancellationToken, Task>? waitForWork = null,
-        IHostReviewSync? hostReviews = null)
+        IHostReviewSync? hostReviews = null,
+        IAssignedEpicQueue? epics = null)
     {
         var registry = new WorkspaceRegistry(
             new InMemoryWorkspaceRepository(),
@@ -579,7 +687,11 @@ public sealed class AutonomousWorkspaceServiceTests
         var process = new FakeAgentProcessProvider();
         var command = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh";
         var commands = new AgentCommandProvider(new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> { ["Agents:Codex:Command"] = command }).Build());
+            new Dictionary<string, string?>
+            {
+                ["Agents:Codex:Command"] = command,
+                [InProcessAgents.OllamaModelSetting] = "test"
+            }).Build());
         var events = new AgentEventService(new AgentEventFrameProvider());
         var scheduling = new AgentSchedulingService(
             workspaces,
@@ -620,7 +732,8 @@ public sealed class AutonomousWorkspaceServiceTests
             hostPresence,
             pipeline,
             waitForWork,
-            hostReviews);
+            hostReviews,
+            epics);
         return new Host(workspace.Id, workspaces, settings, process, issues, proposals, progress, autonomy, scheduling);
     }
 
