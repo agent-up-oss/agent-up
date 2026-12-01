@@ -50,16 +50,17 @@ public sealed class ForgejoTaskSourceE2ETests
             CancellationToken.None);
         await live.CloseIssueAsync(repo.Name, closed, CancellationToken.None);
         await using var host = await HostAsync(live);
+        using var client = new HttpClient { BaseAddress = host.Url };
 
-        var saved = await host.Client.PutAsJsonAsync(
+        var saved = await client.PutAsJsonAsync(
             "/api/task-source",
             new SaveTaskSourceTokenRequest("bob", ForgejoForgeCapability.PackageId, live.Origin, live.Token),
             Json);
         var savedBody = await saved.Content.ReadAsStringAsync();
-        var epics = await host.Client.GetFromJsonAsync<ForgeEpic[]>(
+        var epics = await client.GetFromJsonAsync<ForgeEpic[]>(
             $"/api/task-source/epics?moduleId=forgejo&owner={repo.Owner}&repository={repo.Name}",
             Json);
-        var tickets = await host.Client.GetFromJsonAsync<JsonElement[]>(
+        var tickets = await client.GetFromJsonAsync<JsonElement[]>(
             $"/api/task-source/epics/{milestone}/tickets?moduleId=forgejo&owner={repo.Owner}&repository={repo.Name}",
             Json);
 
@@ -93,17 +94,18 @@ public sealed class ForgejoTaskSourceE2ETests
         var app = builder.Build();
         app.MapControllers();
         await app.StartAsync();
-        return new Host(app, new HttpClient { BaseAddress = new Uri(app.Urls.First()) }, directory);
+        return new Host(app, directory);
     }
 
     private static string UniqueName(string prefix)
         => $"src-{prefix}-{Guid.NewGuid().ToString("N")[..8]}";
 
-    private sealed record Host(WebApplication App, HttpClient Client, string Directory) : IAsyncDisposable
+    private sealed record Host(WebApplication App, string Directory) : IAsyncDisposable
     {
+        public Uri Url => new(App.Urls.First());
+
         public async ValueTask DisposeAsync()
         {
-            Client.Dispose();
             await App.DisposeAsync();
             if (System.IO.Directory.Exists(Directory))
                 System.IO.Directory.Delete(Directory, recursive: true);
