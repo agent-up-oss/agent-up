@@ -81,6 +81,19 @@ Every tool call except Complete task is first sent as ACP `session/request_permi
 
 An epic manager is an autonomous workspace with role trigger `EpicTicketMerged` and termination `EpicAssessed`. Its ACP session is keyed to the epic, not to one loop attempt, so a later merge in the same epic resumes that conversation. `create_ticket` opens a follow-up issue on the epic and does not terminate; only `submit_epic_assessment` or `ASSESSMENT: COMPLETE` / `ASSESSMENT: MORE_TICKETS` does. The Server starts the workspace on the default branch so the manager can try the product, the way a PM reviewer tries a revision. Team cards and the Apps workspace both name that default branch and link the epic the manager holds.
 
+## Epic manager external access
+
+A deployed default branch, such as a staging environment on a cluster, lives outside the Server host. An epic manager may reach it, and only an epic manager. The Server's `ExternalAccess` slice owns the rule.
+
+- **Allowlist.** `epicManager.allowedDomains` in `agent-up.json`, read with `git cat-file` from the workspace's `HEAD`, never the working tree. An epic manager cannot write the repository, so the list is what was reviewed and merged. Entries are exact host names; a scheme, port, path, wildcard, IP address, or loopback name drops the entry and is reported.
+- **Browser.** `browser_navigate` accepts an allowlisted domain for an epic manager. The epic manager's Chromium launches behind a per-workspace loopback egress proxy with `--proxy-bypass-list=<-loopback>`, so page fetches, XHR, and WebSockets meet the same rule. The proxy admits the allowlisted domains plus this workspace's own HTTP application ports, and answers anything else `403`. A browser launched before the kind changed is relaunched on its next use.
+- **Addresses.** The proxy resolves the name on the Server host and refuses a domain that resolves to loopback, unspecified, link-local, or multicast addresses, then connects to exactly the addresses it checked. Private ranges stay allowed, because a cluster ingress usually lives there.
+- **Desktop applications.** Hosted desktop applications in an epic manager's workspace start with `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` (and lower-case forms) pointing at that proxy and `NO_PROXY` empty. This routes clients that honor proxy variables. It does not confine a process that ignores them: hosted applications run outside bubblewrap for every member kind.
+- **Prompt.** The epic manager's turn names its allowed domains, so it knows where the deployment is.
+- **Every other member kind** gets no proxy, no environment, and the loopback-only `browser_navigate`, exactly as before. bubblewrap is unchanged for every kind; the epic manager runs in process and was never inside it.
+
+`ExternalAccessE2E` proves this against a real nginx edge; see [Testing](/developer-guide/repo/testing).
+
 ## PM review loop
 
 A PM reviewer is an autonomous workspace with role trigger `ProposalAwaitingReview` and termination `ReviewSubmitted`. Its prompt names the proposal id, title, and URL. An unmet termination after `Completed` still stops as `blocked:awaiting-input`.

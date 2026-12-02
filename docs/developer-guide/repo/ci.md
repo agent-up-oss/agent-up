@@ -118,6 +118,7 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 | Agent team on Forgejo | Forgejo, bubblewrap, Chromium | `run-agent-e2e.sh TeamForgejoE2E` |
 | Agent sandbox | bubblewrap | `run-agent-e2e.sh AgentSandboxE2E` |
 | Agent over MCP | bubblewrap, Chromium | `run-agent-e2e.sh AgentMcpE2E` |
+| Epic manager external access | nginx edge, Chromium, Xvfb | `run-external-access-e2e.sh` |
 | Loop on CPU inference | pinned GGUF on llama.cpp, bubblewrap | `run-loop-inference.sh` |
 | OpenCode on CPU inference | opencode-ai, test-model-server | `run-opencode-inference.sh` |
 | Runtime capabilities | Nix, Docker, Postgres | `run-runtime-capability-e2e.sh` |

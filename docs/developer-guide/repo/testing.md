@@ -133,6 +133,14 @@ and drives it in the real headless browser, its session reaches only its own wor
 reviewer is refused orchestration writes, the browser, and the commit queue. `run-agent-e2e.sh`
 runs it beside the sandbox category. The OpenCode journeys hold the live CPU-model counterpart.
 
+`Category=ExternalAccessE2E` puts a real nginx edge in front of a staged frontend, its API, and
+an admin site, and points their host names at it through `/etc/hosts`. A published Server's epic
+manager must reach the two names its committed `agent-up.json` allowlists from the headless
+browser, the page's own fetches, and a hosted desktop application, and be refused the third.
+Every other member kind must be refused all three, and an allowlist edit that is not committed
+grants nothing. `run-external-access-e2e.sh` starts nginx and runs the category. It is `slow`
+and `ciOnly`, needs `docker` and `nix`, and is kept out of the same suites.
+
 `Category=AgentSandboxE2E` starts a shell through the agent sandbox with real bubblewrap and
 requires the kernel to refuse what the member may not do. `run-agent-e2e.sh` supplies
 bubblewrap from Nix. It is `slow`, needs `nix`, and is kept out of the same suites. The OpenCode
