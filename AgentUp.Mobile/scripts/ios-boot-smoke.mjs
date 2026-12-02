@@ -237,10 +237,11 @@ export async function openSimulatorForDevice(udid, {
 
 export async function launchIosAppProcess(udid, bundleId, {
   exec = execXcrun,
-  timeoutMs = 120_000,
+  timeoutMs = 180_000,
   attemptTimeoutMs = 45_000,
   wait = waitFor,
   attempts,
+  onRetry,
 } = {}) {
   const recorded = attempts ?? [];
   const launched = await wait('simctl launch to return a pid', async () => {
@@ -251,10 +252,12 @@ export async function launchIosAppProcess(udid, bundleId, {
       if (pid) return { pid, output };
       const missingPid = new Error(`simctl launch did not print a pid: ${output}`);
       recorded.push(formatLaunchAttempt(missingPid));
+      if (onRetry) await onRetry(missingPid);
       return false;
     } catch (cause) {
       recorded.push(formatLaunchAttempt(cause));
       if (isNoSuchProcessLaunchError(cause) || cause?.code === 'ETIMEDOUT' || cause?.killed) {
+        if (onRetry) await onRetry(cause);
         return false;
       }
       throw cause;
@@ -492,11 +495,14 @@ export async function launchIosApp(appDir, {
   let logProcess;
   try {
     await execXcrun(['simctl', 'boot', udid]);
-    // simctl boot leaves SpringBoard on a framebuffer. Hosted Xcode 27 does not return a
-    // process handle from simctl launch until Device Hub (not Simulator.app) is attached.
-    await openSimulatorForDevice(udid);
     await execXcrun(['simctl', 'bootstatus', udid, '-b']);
     await execXcrun(['simctl', 'install', udid, appDir]);
+    // simctl boot leaves SpringBoard on a framebuffer. Hosted Xcode 27 does not return a
+    // process handle from simctl launch until Device Hub (not Simulator.app) is attached
+    // to a booted device. Opening it before bootstatus races: Device Hub is running and
+    // the screenshot is a black status bar with no home screen.
+    await openSimulatorForDevice(udid);
+    await execXcrun(['simctl', 'bootstatus', udid, '-b']);
     const logStream = bootLogStreamCommand();
     logProcess = spawn(logStream.command, logStream.args, { stdio: ['ignore', 'pipe', 'pipe'] });
     logProcess.stdout.on('data', chunk => {
@@ -510,7 +516,10 @@ export async function launchIosApp(appDir, {
     // Do not pass --stdout/--stderr. On Xcode 27 that waits for a process handle that
     // never arrives (NSPOSIXErrorDomain 3 / No such process) while SpringBoard still
     // shows the home screen with the icon installed.
-    const launched = await launchIosAppProcess(udid, bundleId, { attempts });
+    const launched = await launchIosAppProcess(udid, bundleId, {
+      attempts,
+      onRetry: () => openSimulatorForDevice(udid),
+    });
     writeFileSync(launchLog, `${launched.output}\npid=${launched.pid}\n`);
 
     const crashDirs = [

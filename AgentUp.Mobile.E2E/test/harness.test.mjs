@@ -197,6 +197,8 @@ test('native fill types the whole value in one shot so IME cannot reorder chunks
   const fill = source.slice(source.indexOf('async function fill('), source.indexOf('async function waitUntilFieldHolds('));
   assert.match(fill, /await field\.typeText\(value\)/);
   assert.equal(fill.includes('chunk'), false);
+  assert.match(fill, /device\.getPlatform\(\) === 'ios'/);
+  assert.match(fill, /replaceText\(value\)/);
 });
 
 test('native Connect waits for the typed fields and dismisses the iOS keyboard', async () => {
