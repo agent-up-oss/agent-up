@@ -18,7 +18,11 @@ test('initializeSentry is a no-op without a DSN', () => {
 test('initializeSentry inits the SDK when EXPO_PUBLIC_SENTRY_DSN is set', () => {
   let options: Record<string, unknown> | undefined;
   const started = initializeSentry({
-    sentry: { init: (value) => { options = value; } },
+    sentry: {
+      init: (value) => { options = value; },
+      browserReplayIntegration: () => ({ name: 'Replay' }),
+      mobileReplayIntegration: () => ({ name: 'MobileReplay' }),
+    },
     env: {
       EXPO_PUBLIC_SENTRY_DSN: sampleDsn,
       NODE_ENV: 'production',
@@ -31,6 +35,9 @@ test('initializeSentry inits the SDK when EXPO_PUBLIC_SENTRY_DSN is set', () => 
   assert.equal(options?.dsn, sampleDsn);
   assert.equal(options?.tracesSampleRate, 0);
   assert.equal(options?.sendDefaultPii, false);
+  assert.equal(options?.replaysSessionSampleRate, 0.1);
+  assert.equal(options?.replaysOnErrorSampleRate, 1.0);
+  assert.deepEqual(options?.integrations, [{ name: 'Replay' }, { name: 'MobileReplay' }]);
 });
 
 test('initializeSentry does not throw when the SDK init fails', () => {

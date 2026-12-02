@@ -2,10 +2,12 @@ import {
   readProcessRequest,
   scrubSensitiveHeaders,
   sentryInitOptions,
+  sentryReplayIntegrations,
   tryCreateSentryTelemetry,
+  type SentryReplaySdk,
 } from './SentryTelemetryProvider';
 
-type SentryModule = {
+type SentryModule = SentryReplaySdk & {
   init: (options: Record<string, unknown>) => void;
 };
 
@@ -32,6 +34,7 @@ export function initializeSentry(options: InitializeSentryOptions = {}): boolean
   try {
     sdk.init({
       ...sentryInitOptions(settings),
+      integrations: sentryReplayIntegrations(sdk),
       beforeSend(event: { request?: { headers?: Record<string, string>; cookies?: string | null } }) {
         return scrubSensitiveHeaders(event);
       },

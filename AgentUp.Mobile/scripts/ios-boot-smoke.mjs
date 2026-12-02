@@ -121,6 +121,9 @@ export function isNoSuchProcessLaunchError(error) {
 }
 
 export const BOOT_LOG_PREDICATE = `eventMessage CONTAINS "${BOOT_READY}" OR eventMessage CONTAINS "RCTTurboModule" OR eventMessage CONTAINS "Exception thrown while invoking" OR eventMessage CONTAINS "SIGABRT"`;
+export const BOOT_LOG_SHOW_LAST = '5m';
+export const BOOT_LOG_SHOW_INTERVAL_MS = 5_000;
+export const LOG_STREAM_DROPPED = 'Messages dropped during live streaming';
 
 export function bootLogStreamCommand() {
   // Host `log stream`, not `simctl spawn log`. A long-running simctl spawn holds the
@@ -129,6 +132,52 @@ export function bootLogStreamCommand() {
     command: 'log',
     args: ['stream', '--level', 'debug', '--style', 'compact', '--predicate', BOOT_LOG_PREDICATE],
   };
+}
+
+export function bootLogShowCommand({ last = BOOT_LOG_SHOW_LAST } = {}) {
+  // Hosted macOS `log stream` drops events. Apple's own banner tells us to
+  // recover them with `log show`. Include info/debug so RCTLog console lines match
+  // the live stream's `--level debug`.
+  return {
+    command: 'log',
+    args: [
+      'show',
+      '--style',
+      'compact',
+      '--info',
+      '--debug',
+      '--last',
+      last,
+      '--predicate',
+      BOOT_LOG_PREDICATE,
+    ],
+  };
+}
+
+export function logStreamDroppedEvents(text) {
+  return String(text ?? '').includes(LOG_STREAM_DROPPED);
+}
+
+export function mergeBootLogs(...parts) {
+  return parts.map(part => String(part ?? '')).filter(part => part.length > 0).join('\n');
+}
+
+export function shouldRefreshBootShowLogs(lastShowAt, now, intervalMs = BOOT_LOG_SHOW_INTERVAL_MS) {
+  return lastShowAt === 0 || now - lastShowAt >= intervalMs;
+}
+
+export async function readBootShowLogs({ exec = execFile, last = BOOT_LOG_SHOW_LAST } = {}) {
+  const cmd = bootLogShowCommand({ last });
+  try {
+    const result = await exec(cmd.command, cmd.args, {
+      encoding: 'utf8',
+      timeout: 20_000,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    return `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+  } catch (cause) {
+    return `${cause?.stdout ?? ''}\n${cause?.stderr ?? ''}`;
+  }
 }
 
 export function simulatorUiCandidates(developerDir) {
@@ -468,12 +517,26 @@ export async function launchIosApp(appDir, {
       join(homedir(), 'Library', 'Logs', 'CoreSimulator', udid, 'DiagnosticReports'),
       join(homedir(), 'Library', 'Logs', 'DiagnosticReports'),
     ];
+    const showLogPath = join(artifactsDir, 'log-show.txt');
+    let lastShowAt = 0;
+    let shownLogs = '';
+    const refreshShownLogs = async () => {
+      const now = Date.now();
+      if (!shouldRefreshBootShowLogs(lastShowAt, now)) {
+        return shownLogs;
+      }
+      lastShowAt = now;
+      shownLogs = await readBootShowLogs();
+      writeFileSync(showLogPath, shownLogs);
+      return shownLogs;
+    };
+    const observeLaunch = async () => evaluateLaunchObservation({
+      logs: mergeBootLogs(readCaptured(logPath), await refreshShownLogs()),
+      pidAlive: pidIsAlive(launched.pid),
+      crashes: readCrashReports(crashDirs),
+    });
     const verdict = await waitFor('the shipping iOS client to stay up through first paint', async () => {
-      const observation = evaluateLaunchObservation({
-        logs: readCaptured(logPath),
-        pidAlive: pidIsAlive(launched.pid),
-        crashes: readCrashReports(crashDirs),
-      });
+      const observation = await observeLaunch();
       if (observation.ok) return observation;
       if (observation.fatal) throw new NeverGoingToHappen(observation.reason);
       return false;
@@ -486,6 +549,11 @@ export async function launchIosApp(appDir, {
       launchLog,
       `${error instanceof Error ? error.message : String(error)}\n${attempts.join('\n---\n')}\n`,
     );
+    try {
+      writeFileSync(join(artifactsDir, 'log-show.txt'), await readBootShowLogs());
+    } catch {
+      // Host `log show` is evidence, not required to report the launch failure.
+    }
     if (udid) {
       try {
         await execXcrun(['simctl', 'io', udid, 'screenshot', join(artifactsDir, 'boot.png')]);

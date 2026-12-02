@@ -36,7 +36,11 @@ inputs:
     description: Read-only deploy key for the Match store.
     required: true
   sentry-dsn:
-    description: Optional Mobile Sentry DSN baked into the build.
+    description: Optional agent-up-mobile-ios Sentry DSN baked into the iOS store build.
+    required: false
+    default: ""
+  sentry-auth-token:
+    description: Organization token for iOS source map and dSYM upload. Empty skips upload.
     required: false
     default: ""
 
@@ -55,7 +59,12 @@ runs:
           echo "EXPO_NO_TELEMETRY=1"
           echo "IOS_BUNDLE_ID=net.themassiveone.agent-up.ios"
           echo "EXPO_PUBLIC_SENTRY_DSN=${{ inputs.sentry-dsn }}"
-          echo "EXPO_PUBLIC_SENTRY_RELEASE=${{ inputs.version }}"
+          echo "EXPO_PUBLIC_SENTRY_RELEASE=${{ inputs.version }}+${{ inputs.version-code }}"
+          echo "SENTRY_AUTH_TOKEN=${{ inputs.sentry-auth-token }}"
+          echo "SENTRY_ORG=agent-up-oss"
+          echo "SENTRY_PROJECT=agent-up-mobile-ios"
+          echo "SENTRY_URL=https://de.sentry.io/"
+          echo "SENTRY_RELEASE=${{ inputs.version }}+${{ inputs.version-code }}"
         } >> "$GITHUB_ENV"
 
     - uses: actions/setup-node@v7
@@ -101,7 +110,12 @@ runs:
       working-directory: AgentUp.Mobile
       env:
         EXPO_PUBLIC_SENTRY_DSN: ${{ inputs.sentry-dsn }}
-        EXPO_PUBLIC_SENTRY_RELEASE: ${{ inputs.version }}
+        EXPO_PUBLIC_SENTRY_RELEASE: ${{ inputs.version }}+${{ inputs.version-code }}
+        SENTRY_AUTH_TOKEN: ${{ inputs.sentry-auth-token }}
+        SENTRY_ORG: agent-up-oss
+        SENTRY_PROJECT: agent-up-mobile-ios
+        SENTRY_URL: https://de.sentry.io/
+        SENTRY_RELEASE: ${{ inputs.version }}+${{ inputs.version-code }}
       run: npx expo prebuild --platform ios --clean --non-interactive
 
     - name: Build signed IPA
@@ -114,6 +128,11 @@ runs:
         MATCH_REPOSITORY: ${{ inputs.match-repository }}
         MOBILE_OUTPUT_DIR: dist-native
         IOS_OUTPUT_NAME: ${{ steps.build.outputs.artifact_name }}
+        SENTRY_AUTH_TOKEN: ${{ inputs.sentry-auth-token }}
+        SENTRY_ORG: agent-up-oss
+        SENTRY_PROJECT: agent-up-mobile-ios
+        SENTRY_URL: https://de.sentry.io/
+        SENTRY_RELEASE: ${{ inputs.version }}+${{ inputs.version-code }}
       run: bundle exec fastlane ios build
 
     - name: Prepare iOS artifact

@@ -149,18 +149,30 @@ copied onto this repository. Full flow: [Mobile store release](./mobile-store-re
 | `ANDROID_KEYALIAS_NAME` | Upload key alias |
 | `ANDROID_KEYALIAS_PASS` | Upload key password |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play Developer API service-account JSON |
-| `SENTRY_DSN_MOBILE` | Optional `agent-up-mobile` DSN inlined into native store JS bundles |
+| `SENTRY_DSN_MOBILE_IOS` | Optional `agent-up-mobile-ios` DSN inlined into the iOS store JS bundle |
+| `SENTRY_DSN_MOBILE_ANDROID` | Optional `agent-up-mobile-android` DSN inlined into the Android store JS bundle |
 
 ## Sentry product telemetry
 
 The GitOps `sentry-configurator` Job creates `agent-up-server`,
 `agent-up-desktop`, `agent-up-cli`, and `agent-up-mobile` on the self-hosted
 Sentry and writes their DSNs to Secret `agent-up-sentry-dsn`. Copy the
-packaged Desktop, CLI, and Server keys into GitHub Actions secrets. Cluster
-Helm Server does **not** use a GitHub secret: it reads `SENTRY_DSN` from that
-generated Secret. Mobile production web builds read `SENTRY_DSN_MOBILE` from
-Cloudflare Pages, not GitHub Actions. Native store builds also read the GitHub
-Actions secret `SENTRY_DSN_MOBILE` when it is set.
+packaged Server and CLI keys into GitHub Actions secrets. Cluster Helm
+Server does **not** use a GitHub secret: it reads `SENTRY_DSN` from that
+generated Secret.
+
+Packaged Desktop and Mobile store/web builds send to sentry.io org
+`agent-up-oss`. Mobile production web builds read Cloudflare Pages
+`SENTRY_DSN_MOBILE_WEB` (`SENTRY_DSN_MOBILE` remains a fallback). If
+`EXPO_PUBLIC_SENTRY_DSN` is already set in that environment, it wins.
+A leftover self-hosted `SENTRY_DSN_MOBILE` still sends there, not to
+sentry.io. Native store builds read GitHub `SENTRY_DSN_MOBILE_IOS` or
+`SENTRY_DSN_MOBILE_ANDROID`. A set DSN is always on.
+
+GitHub `SENTRY_AUTH_TOKEN` is the organization token the iOS and Android
+store jobs pass to `sentry-cli` for source maps and debug files. Cloudflare
+Pages needs the same name in its own environment for the web export; GitHub
+does not inject it there. Unset token leaves the binaries as ingest-only.
 
 CI passes `SENTRY_DSN_DESKTOP` and `SENTRY_DSN_CLI` into .NET publish, and
 `SENTRY_DSN_SERVER` into native packaging. Unset secrets leave those
@@ -169,9 +181,11 @@ binaries as SDK no-ops.
 | Secret | Value |
 |---|---|
 | `SENTRY_DSN_SERVER` | `agent-up-server` DSN for packaged Server service env at package time |
-| `SENTRY_DSN_DESKTOP` | `agent-up-desktop` DSN for native Desktop publish (`/p:SentryDsn=...`) |
-| `SENTRY_DSN_CLI` | `agent-up-cli` DSN for native CLI publish (`/p:SentryDsn=...`) |
-| `SENTRY_AUTH_TOKEN` | Optional org auth token for later `sentry-cli` debug-file or source-map upload; not used by apps or the cluster |
+| `SENTRY_DSN_DESKTOP` | sentry.io `agent-up-desktop` DSN for native Desktop publish (`/p:SentryDsn=...`) |
+| `SENTRY_DSN_CLI` | self-hosted `agent-up-cli` DSN for native CLI publish (`/p:SentryDsn=...`) |
+| `SENTRY_DSN_MOBILE_IOS` | sentry.io `agent-up-mobile-ios` DSN for the iOS store job |
+| `SENTRY_DSN_MOBILE_ANDROID` | sentry.io `agent-up-mobile-android` DSN for the Android store job |
+| `SENTRY_AUTH_TOKEN` | Organization token for `sentry-cli` source-map and debug-file upload on the Mobile store jobs. Also set this name on Cloudflare Pages for web maps. Never baked into the app. |
 
 Do not put a DSN in Helm values or in Docker images. Unset DSN means the SDK
 is a no-op. Inbound filters and rate limits on the public Desktop, CLI, and

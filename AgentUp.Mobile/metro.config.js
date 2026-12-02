@@ -49,4 +49,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     : resolve(context, moduleName, platform);
 };
 
+// Do not wrap this with @sentry/react-native/metro. withSentryConfig left the
+// shipping iOS Release client on the Expo splash until Mobile · Boot the iOS
+// client timed out. Native maps still upload through the Expo Xcode/Gradle
+// phases when SENTRY_AUTH_TOKEN is set; web maps still upload from
+// expo export --source-maps external.
 module.exports = config;

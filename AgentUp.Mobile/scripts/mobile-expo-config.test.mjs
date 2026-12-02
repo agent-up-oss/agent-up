@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const {
   canvasColor,
   createMobileExpoConfig,
+  createSentryExpoPluginEntry,
   iosBundleId,
   androidPackageName,
   pluginName,
@@ -16,6 +17,7 @@ const {
   sentryExpoPluginEntry,
   iosLaunchAbortGuardsPlugin,
 } = require('./mobile-expo-config.js');
+const { sentryProjects, sentryOrganization, sentryUrl } = require('./sentry-properties.js');
 const { agentUpTheme } = require('../../AgentUp.DesignSystem/dist/web/tokens.cjs');
 const appJson = require('../app.json');
 
@@ -69,8 +71,23 @@ test('appends the Sentry Expo plugin after splash without native-before-JS init'
   const config = createMobileExpoConfig(appJson, {});
   assert.deepEqual(config.expo.plugins.at(-1), sentryExpoPluginEntry);
   assert.equal(sentryExpoPluginEntry[1].disableAutoUpload, true);
+  assert.equal(sentryExpoPluginEntry[1].organization, sentryOrganization);
+  assert.equal(sentryExpoPluginEntry[1].url, sentryUrl);
   assert.equal(sentryExpoPluginEntry[1].useNativeInit, undefined);
+  assert.equal(Object.hasOwn(sentryExpoPluginEntry[1], 'authToken'), false);
   assert.ok(config.expo.plugins.some((plugin) => pluginName(plugin) === 'expo-splash-screen'));
+});
+
+test('enables native source map upload when the organization token is present', () => {
+  const env = {
+    SENTRY_AUTH_TOKEN: 'sntrys_example',
+    SENTRY_PROJECT: sentryProjects.android,
+  };
+  const config = createMobileExpoConfig(appJson, env);
+  assert.deepEqual(config.expo.plugins.at(-1), createSentryExpoPluginEntry(env));
+  assert.equal(config.expo.plugins.at(-1)[1].disableAutoUpload, false);
+  assert.equal(config.expo.plugins.at(-1)[1].project, sentryProjects.android);
+  assert.equal(Object.hasOwn(config.expo.plugins.at(-1)[1], 'authToken'), false);
 });
 
 test('registers the iOS launch abort guards before Sentry', () => {

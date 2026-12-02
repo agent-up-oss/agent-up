@@ -26,7 +26,11 @@ inputs:
     description: Upload key password.
     required: true
   sentry-dsn:
-    description: Optional Mobile Sentry DSN baked into the build.
+    description: Optional agent-up-mobile-android Sentry DSN baked into the Android store build.
+    required: false
+    default: ""
+  sentry-auth-token:
+    description: Organization token for Android source map and mapping upload. Empty skips upload.
     required: false
     default: ""
 
@@ -45,7 +49,12 @@ runs:
           echo "EXPO_NO_TELEMETRY=1"
           echo "GRADLE_OPTS=-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"
           echo "EXPO_PUBLIC_SENTRY_DSN=${{ inputs.sentry-dsn }}"
-          echo "EXPO_PUBLIC_SENTRY_RELEASE=${{ inputs.version }}"
+          echo "EXPO_PUBLIC_SENTRY_RELEASE=${{ inputs.version }}+${{ inputs.version-code }}"
+          echo "SENTRY_AUTH_TOKEN=${{ inputs.sentry-auth-token }}"
+          echo "SENTRY_ORG=agent-up-oss"
+          echo "SENTRY_PROJECT=agent-up-mobile-android"
+          echo "SENTRY_URL=https://de.sentry.io/"
+          echo "SENTRY_RELEASE=${{ inputs.version }}+${{ inputs.version-code }}"
         } >> "$GITHUB_ENV"
 
     - uses: actions/setup-node@v7
@@ -112,7 +121,12 @@ runs:
       working-directory: AgentUp.Mobile
       env:
         EXPO_PUBLIC_SENTRY_DSN: ${{ inputs.sentry-dsn }}
-        EXPO_PUBLIC_SENTRY_RELEASE: ${{ inputs.version }}
+        EXPO_PUBLIC_SENTRY_RELEASE: ${{ inputs.version }}+${{ inputs.version-code }}
+        SENTRY_AUTH_TOKEN: ${{ inputs.sentry-auth-token }}
+        SENTRY_ORG: agent-up-oss
+        SENTRY_PROJECT: agent-up-mobile-android
+        SENTRY_URL: https://de.sentry.io/
+        SENTRY_RELEASE: ${{ inputs.version }}+${{ inputs.version-code }}
       run: npx expo prebuild --platform android --clean --non-interactive
 
     - name: Install generated NDK and write SDK path
@@ -127,6 +141,11 @@ runs:
         ANDROID_KEYSTORE_PASS: ${{ inputs.keystore-pass }}
         ANDROID_KEYALIAS_NAME: ${{ inputs.keyalias-name }}
         ANDROID_KEYALIAS_PASS: ${{ inputs.keyalias-pass }}
+        SENTRY_AUTH_TOKEN: ${{ inputs.sentry-auth-token }}
+        SENTRY_ORG: agent-up-oss
+        SENTRY_PROJECT: agent-up-mobile-android
+        SENTRY_URL: https://de.sentry.io/
+        SENTRY_RELEASE: ${{ inputs.version }}+${{ inputs.version-code }}
       run: ./.github/scripts/retry-android-gradle.sh bundle exec fastlane android build
 
     - name: Prepare Android artifact

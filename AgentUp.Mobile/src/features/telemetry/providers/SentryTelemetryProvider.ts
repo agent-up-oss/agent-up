@@ -9,6 +9,18 @@ export const deploymentDevelopment = 'development';
 export const deploymentPackaged = 'packaged';
 export const environmentDevelopment = 'development';
 export const environmentProduction = 'production';
+export const replaysSessionSampleRate = 0.1;
+export const replaysOnErrorSampleRate = 1.0;
+export const browserReplayPrivacy = {
+  maskAllText: true,
+  maskAllInputs: true,
+  blockAllMedia: true,
+} as const;
+export const mobileReplayPrivacy = {
+  maskAllText: true,
+  maskAllImages: true,
+  maskAllVectors: true,
+} as const;
 
 export type SentryTelemetryRequest = {
   dsn?: string | null;
@@ -35,16 +47,22 @@ export type SentryTelemetryEvent = {
   };
 };
 
+export type SentryReplaySdk = {
+  browserReplayIntegration?: (options?: typeof browserReplayPrivacy) => unknown;
+  mobileReplayIntegration?: (options?: typeof mobileReplayPrivacy) => unknown;
+};
+
 export function readProcessRequest(
   env: NodeJS.ProcessEnv = process.env,
   appVersion?: string | null,
   platform?: string | null,
 ): SentryTelemetryRequest {
   return {
-    dsn: env[sentryDsnVariable],
-    nodeEnv: env.NODE_ENV,
-    sentryEnvironment: env[sentryEnvironmentVariable],
-    sentryRelease: env[sentryReleaseVariable],
+    dsn: env.EXPO_PUBLIC_SENTRY_DSN ?? process.env.EXPO_PUBLIC_SENTRY_DSN,
+    nodeEnv: env.NODE_ENV ?? process.env.NODE_ENV,
+    sentryEnvironment:
+      env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT,
+    sentryRelease: env.EXPO_PUBLIC_SENTRY_RELEASE ?? process.env.EXPO_PUBLIC_SENTRY_RELEASE,
     appVersion,
     platform,
   };
@@ -77,10 +95,31 @@ export function sentryInitOptions(settings: SentryTelemetrySettings) {
     sendDefaultPii: false,
     tracesSampleRate: 0,
     enableAutoSessionTracking: false,
+    replaysSessionSampleRate,
+    replaysOnErrorSampleRate,
     initialScope: {
       tags: sentryTags(settings),
     },
   };
+}
+
+export function sentryReplayIntegrations(sdk: SentryReplaySdk): unknown[] {
+  const integrations: unknown[] = [];
+  try {
+    if (typeof sdk.browserReplayIntegration === 'function') {
+      integrations.push(sdk.browserReplayIntegration(browserReplayPrivacy));
+    }
+  } catch {
+    // Browser replay must not block crash reporting if the web integration throws.
+  }
+  try {
+    if (typeof sdk.mobileReplayIntegration === 'function') {
+      integrations.push(sdk.mobileReplayIntegration(mobileReplayPrivacy));
+    }
+  } catch {
+    // Native replay must not block crash reporting if the mobile integration throws.
+  }
+  return integrations;
 }
 
 export function sentryTags(settings: SentryTelemetrySettings): Record<string, string> {

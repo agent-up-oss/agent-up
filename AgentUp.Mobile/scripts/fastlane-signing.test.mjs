@@ -47,9 +47,30 @@ test('store jobs export the Mobile Sentry DSN for JavaScript bundling', () => {
   const ios = readFileSync(join(repoRoot, '.github/actions/mobile-store-ios/action.yml'), 'utf8');
   const android = readFileSync(join(repoRoot, '.github/actions/mobile-store-android/action.yml'), 'utf8');
   assert.match(ios, /echo "EXPO_PUBLIC_SENTRY_DSN=\$\{\{ inputs\.sentry-dsn \}\}"/);
-  assert.match(ios, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}"/);
+  assert.match(ios, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}\+\$\{\{ inputs\.version-code \}\}"/);
   assert.match(android, /echo "EXPO_PUBLIC_SENTRY_DSN=\$\{\{ inputs\.sentry-dsn \}\}"/);
-  assert.match(android, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}"/);
+  assert.match(android, /echo "EXPO_PUBLIC_SENTRY_RELEASE=\$\{\{ inputs\.version \}\}\+\$\{\{ inputs\.version-code \}\}"/);
+});
+
+test('store jobs bake a distinct Sentry DSN per Mobile deployment', () => {
+  const ci = readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.equal(ci.includes('sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE_ANDROID }}'), true);
+  assert.equal(ci.includes('sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE_IOS }}'), true);
+  assert.equal(ci.includes('sentry-dsn: ${{ secrets.SENTRY_DSN_MOBILE }}'), false);
+});
+
+test('store jobs upload source maps with the organization token', () => {
+  const ios = readFileSync(join(repoRoot, '.github/actions/mobile-store-ios/action.yml'), 'utf8');
+  const android = readFileSync(join(repoRoot, '.github/actions/mobile-store-android/action.yml'), 'utf8');
+  const ci = readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(ios, /sentry-auth-token:/);
+  assert.match(ios, /SENTRY_PROJECT=agent-up-mobile-ios/);
+  assert.match(ios, /SENTRY_URL=https:\/\/de\.sentry\.io\//);
+  assert.match(android, /SENTRY_PROJECT=agent-up-mobile-android/);
+  assert.match(android, /SENTRY_AUTH_TOKEN=\$\{\{ inputs\.sentry-auth-token \}\}/);
+  assert.equal(ci.includes('sentry-auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}'), true);
+  assert.doesNotMatch(ios, /authToken:/);
+  assert.doesNotMatch(android, /authToken:/);
 });
 
 test('Match and iOS CI use the same bundle id Expo bakes into the IPA', () => {
