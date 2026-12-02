@@ -202,6 +202,21 @@ test('recovers first paint from log show when live streaming drops events', asyn
   assert.deepEqual(evaluateLaunchObservation({ logs, pidAlive: true, crashes: [] }), { ok: true, view: 'pending' });
 });
 
+test('attaches Device Hub after install, then again if simctl launch hangs', () => {
+  const source = fs.readFileSync(path.join(here, 'ios-boot-smoke.mjs'), 'utf8');
+  const launchIosApp = source.slice(
+    source.indexOf('export async function launchIosApp('),
+    source.indexOf('async function main('),
+  );
+  const boot = launchIosApp.indexOf("['simctl', 'boot', udid]");
+  const install = launchIosApp.indexOf("['simctl', 'install', udid, appDir]");
+  const open = launchIosApp.indexOf('await openSimulatorForDevice(udid)');
+  assert.ok(boot >= 0);
+  assert.ok(install > boot);
+  assert.ok(open > install);
+  assert.match(launchIosApp, /onRetry:\s*\(\)\s*=>\s*openSimulatorForDevice\(udid\)/);
+});
+
 test('retries simctl launch after No such process instead of attaching stdout pipes', async () => {
   const error = new Error('Simulator device failed to launch net.themassiveone.agent-up.ios.\nNo such process');
   error.stderr = "Application launch did not return a process handle nor launch error.\nNo such process";
@@ -229,6 +244,35 @@ test('retries simctl launch after No such process instead of attaching stdout pi
   });
   assert.equal(launched.pid, 61234);
   assert.equal(attempts, 2);
+});
+
+test('re-opens the simulator UI after a hung simctl launch', async () => {
+  const retries = [];
+  let attempts = 0;
+  const error = new Error('Command failed: xcrun simctl launch');
+  error.killed = true;
+  const exec = async () => {
+    attempts += 1;
+    if (attempts === 1) throw error;
+    return { stdout: 'net.themassiveone.agent-up.ios: 61234\n', stderr: '' };
+  };
+  const launched = await launchIosAppProcess('UDID', 'net.themassiveone.agent-up.ios', {
+    exec,
+    timeoutMs: 1_000,
+    onRetry: async () => {
+      retries.push('open');
+    },
+    wait: async (_description, condition) => {
+      let last;
+      for (let i = 0; i < 3; i += 1) {
+        last = await condition();
+        if (last) return last;
+      }
+      throw new Error('did not get a pid');
+    },
+  });
+  assert.equal(launched.pid, 61234);
+  assert.deepEqual(retries, ['open']);
 });
 
 test('retries simctl create after an Incompatible device error', async () => {
