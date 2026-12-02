@@ -1093,12 +1093,16 @@ public sealed class NewUiScene : UserControl
             && appSelection[1] != "@id"
             && !(_state.TryGetValue("app", out var appName) && appName == appSelection[1]))
             classes.Remove(appSelection[2]);
-        var action = string.IsNullOrEmpty(node.Action) ? null : (item?.Action ?? node.Action);
+        // data-au-open is the row's own action: tapping the row opens it, while a nested
+        // button still runs the item's action (Queue, Dequeue, Stop).
+        var action = !string.IsNullOrEmpty(node.Open)
+            ? node.Open
+            : string.IsNullOrEmpty(node.Action) ? null : (item?.Action ?? node.Action);
         if ((node.T == "input" || node.T == "textarea") && !string.IsNullOrEmpty(node.Action))
             return Field(node);
         if (node.T == "input")
             return AddressField(text, classes);
-        if (!string.IsNullOrEmpty(action) && !InlineTags.Contains(node.T ?? "") && (node.Flow is null || node.Flow.D == "column"))
+        if (!string.IsNullOrEmpty(action) && !InlineTags.Contains(node.T ?? "") && (node.Flow is null || node.Flow.D == "column" || !string.IsNullOrEmpty(node.Open)))
         {
             // A card that opens something is still a card: it stacks, spans its column, and keeps
             // the face its classes paint.
@@ -1109,7 +1113,11 @@ public sealed class NewUiScene : UserControl
                 body.Add(label);
             }
             body.AddRange(children);
-            var face = Layout(string.IsNullOrEmpty(node.Layout) || node.Layout is "column" or "fill" ? "" : node.Layout, body, classes, node.Flow);
+            var layoutKind = node.Layout;
+            if (string.IsNullOrEmpty(layoutKind) && node.Flow?.D == "row") layoutKind = "row";
+            if (string.IsNullOrEmpty(layoutKind) && node.Flow?.J == "between") layoutKind = "spread";
+            if (layoutKind is "column" or "fill") layoutKind = "";
+            var face = Layout(layoutKind, body, classes, node.Flow);
             var card = new Button
             {
                 Classes = { "au-scene" },
@@ -1828,6 +1836,7 @@ internal sealed class SceneNode
     public string? Text { get; set; }
     public string? Part { get; set; }
     public string? Action { get; set; }
+    public string? Open { get; set; }
     public string? Label { get; set; }
     public string? LabelFrom { get; set; }
     public string? Id { get; set; }

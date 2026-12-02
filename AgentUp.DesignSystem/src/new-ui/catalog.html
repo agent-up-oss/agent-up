@@ -101,6 +101,7 @@
             <button class="au-app-tab au-app-tab--selected" type="button" data-au-action="member-kind" data-au-id="Author" data-au-selection="memberKind:Author:au-app-tab--selected">Author</button>
             <button class="au-app-tab" type="button" data-au-action="member-kind" data-au-id="DevReviewer" data-au-selection="memberKind:DevReviewer:au-app-tab--selected">Dev reviewer</button>
             <button class="au-app-tab" type="button" data-au-action="member-kind" data-au-id="PmReviewer" data-au-selection="memberKind:PmReviewer:au-app-tab--selected">PM reviewer</button>
+            <button class="au-app-tab" type="button" data-au-action="member-kind" data-au-id="EpicManager" data-au-selection="memberKind:EpicManager:au-app-tab--selected">Epic manager</button>
           </div>
         </div>
         <div class="aun-group">
@@ -332,7 +333,7 @@
       </div>
     </article>
 
-    <article data-au-component="member-identity" data-au-title="Member identity" data-au-note="An open member's head says who they are the way their Team card does: initials on their fill, the name as the page title with the kind faint beside it, then the status pill and the held task as a link that opens it." data-au-avalonia="Border" data-au-class="aun-member-identity" data-au-parts="task" data-au-actions="open-member-task">
+    <article data-au-component="member-identity" data-au-title="Member identity" data-au-note="An open member's head says who they are the way their Team card does: initials on their fill, the name as the page title with the kind faint beside it, then the status pill and the held task as a link that opens it. An epic manager's pill is the linked epic." data-au-avalonia="Border" data-au-class="aun-member-identity" data-au-parts="task" data-au-actions="open-member-task">
       <div class="aun-member-identity">
         <div class="aun-repo-card__head">
           <span class="aun-avatar aun-avatar--md" data-au-text="initials" data-au-hue="initials">B</span>
@@ -495,7 +496,7 @@
       </div>
     </article>
 
-    <article data-au-component="team-member-card" data-au-title="Team member card" data-au-note="One team member on the phone's Team page. Their initials lead on the fill those initials pick, as on a task row, then their name and their kind - Author, Dev reviewer or PM reviewer - faint beside it. Under it, one quiet pill with where they stand in their kind's own words: an author's task stage, a reviewer's verdict or that they are reviewing (dev) or testing (PM), and Error or Waiting over either. When they hold a task, a second pill names its repository and number and opens that task; the rest of the card opens the member." data-au-avalonia="Border" data-au-class="aun-repo-card" data-au-parts="task" data-au-actions="open-member-task">
+    <article data-au-component="team-member-card" data-au-title="Team member card" data-au-note="One team member on the phone's Team page. Their initials lead on the fill those initials pick, as on a task row, then their name and their kind - Author, Dev reviewer, PM reviewer or Epic manager - faint beside it. Under it, one quiet pill with where they stand in their kind's own words: an author's task stage, a reviewer's verdict or that they are reviewing (dev) or testing (PM), an epic manager assessing, and Error or Waiting over either. When they hold a task, a second pill names its repository and number and opens that task; an epic manager's pill names the linked epic. The rest of the card opens the member." data-au-avalonia="Border" data-au-class="aun-repo-card" data-au-parts="task" data-au-actions="open-member-task">
       <div class="aun-repo-card" data-au-open="open-workspace">
         <div class="aun-repo-card__head">
           <span class="aun-avatar aun-avatar--sm" data-au-text="initials" data-au-hue="initials">B</span>
@@ -509,7 +510,7 @@
       </div>
     </article>
 
-    <article data-au-component="task-board" data-au-title="Task board" data-au-note="Repositories first, then one repository's three queues. Issues is that repository's queue. Dev review and PM review are inferred from its open pull requests. Desktop keeps the page title; the phone puts that title in its head." data-au-avalonia="Border" data-au-class="aun-task-board" data-au-parts="title">
+    <article data-au-component="task-board" data-au-title="Task board" data-au-note="Repositories first, then one repository's four queues. Issues is that repository's queue. Dev review and PM review are inferred from its open pull requests. Epics are GitHub milestones and Forgejo milestones or native epics. Desktop keeps the page title; the phone puts that title in its head." data-au-avalonia="Border" data-au-class="aun-task-board" data-au-parts="title">
       <div class="aun-task-board">
         <div data-au-part="title" data-au-use="page-title" data-au-props="title=Tasks"></div>
         <div data-au-when="repoList">
@@ -525,6 +526,7 @@
             <button class="au-app-tab au-app-tab--selected" type="button" data-au-action="tasks-issues" data-au-selection="tasksTab:issues:au-app-tab--selected">Issues</button>
             <button class="au-app-tab" type="button" data-au-action="tasks-dev-review" data-au-selection="tasksTab:dev:au-app-tab--selected">Dev review</button>
             <button class="au-app-tab" type="button" data-au-action="tasks-pm-review" data-au-selection="tasksTab:pm:au-app-tab--selected">PM review</button>
+            <button class="au-app-tab" type="button" data-au-action="tasks-epics" data-au-selection="tasksTab:epics:au-app-tab--selected">Epics</button>
           </div>
           <div class="aun-group" data-au-when="issuesTab">
             <div class="aun-group" data-au-demo="queue" data-au-repeat="task-row" data-au-groups="stop:In progress; dequeue:Queue; queue:Open issues"></div>
@@ -538,18 +540,22 @@
             <div class="aun-group" data-au-demo="pmReview" data-au-repeat="task-row" data-au-groups="waiting:Needs a reviewer; reviewing:Under review; reviewed:Reviewed"></div>
             <p class="aun-faint" data-au-empty="pmReview">No open pull request needs a product review.</p>
           </div>
+          <div class="aun-group" data-au-when="epicsTab">
+            <div class="aun-group" data-au-demo="epics" data-au-repeat="task-row" data-au-groups="epic:Epics"></div>
+            <p class="aun-faint" data-au-empty="epics">This repository has no open epics.</p>
+          </div>
         </div>
       </div>
     </article>
 
-    <article data-au-component="mobile-task-repos" data-au-title="Mobile repositories" data-au-note="The phone's Tasks page: every repository a team member's token can see, as cards. Each card names the repository and its host and counts its work: Issues as active / queued / open, Dev and PM review as active / required. No prose under the cards: the pills carry their own labels. Choosing a card opens the repository as a sheet." data-au-avalonia="Border" data-au-class="aun-repo-list">
+    <article data-au-component="mobile-task-repos" data-au-title="Mobile repositories" data-au-note="The phone's Tasks page: every repository a team member's token can see, as cards. Each card names the repository and its host and counts its work: Issues as active / queued / open, Dev and PM review as active / required, Epics as how many are open. No prose under the cards: the pills carry their own labels. Choosing a card opens the repository as a sheet." data-au-avalonia="Border" data-au-class="aun-repo-list">
       <div class="aun-repo-list">
         <div class="aun-group" data-au-demo="repos" data-au-slot="repos" data-au-repeat="task-repo-card"></div>
         <p class="aun-faint" data-au-empty="repos">No repositories</p>
       </div>
     </article>
 
-    <article data-au-component="task-repo-card" data-au-title="Repository card" data-au-note="One repository on the phone's Tasks page. The name leads with a repository mark and its host beside it, faint. Under it, one quiet pill per kind of work - Issues active / queued / open, Dev and PM review active / required. A repository has no avatar: only people do. The card is the canvas and one hairline, like a task row." data-au-avalonia="Border" data-au-class="aun-repo-card">
+    <article data-au-component="task-repo-card" data-au-title="Repository card" data-au-note="One repository on the phone's Tasks page. The name leads with a repository mark and its host beside it, faint. Under it, one quiet pill per kind of work - Issues active / queued / open, Dev and PM review active / required, Epics as how many are open. A repository has no avatar: only people do. The card is the canvas and one hairline, like a task row." data-au-avalonia="Border" data-au-class="aun-repo-card">
       <div class="aun-repo-card" data-au-action="open-repo">
         <div class="aun-repo-card__head">
           <svg class="aun-repo-card__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"></path></svg>
@@ -560,6 +566,7 @@
           <span class="aun-repo-count"><span class="aun-repo-count__label">Issues</span><span class="aun-repo-count__value" data-au-text="issues">1/3/9</span></span>
           <span class="aun-repo-count"><span class="aun-repo-count__label">Dev</span><span class="aun-repo-count__value" data-au-text="dev">2/7</span></span>
           <span class="aun-repo-count"><span class="aun-repo-count__label">PM</span><span class="aun-repo-count__value" data-au-text="pm">0/4</span></span>
+          <span class="aun-repo-count"><span class="aun-repo-count__label">Epics</span><span class="aun-repo-count__value" data-au-text="epics">2</span></span>
         </div>
       </div>
     </article>
@@ -574,7 +581,7 @@
       </div>
     </article>
 
-    <article data-au-component="mobile-repo-tabs" data-au-title="Repository tabs" data-au-note="Issues, Dev review and PM review as the repository sheet's app bar on its bottom edge, icon over label like the member's tabs. One tab per kind of agent that works the repository." data-au-avalonia="Border" data-au-class="au-mobile-tab-bar" data-au-states="selected=au-nav-tab/au-subtab--selected">
+    <article data-au-component="mobile-repo-tabs" data-au-title="Repository tabs" data-au-note="Issues, Dev review, PM review and Epics as the repository sheet's app bar on its bottom edge, icon over label like the member's tabs. One tab per kind of agent that works the repository." data-au-avalonia="Border" data-au-class="au-mobile-tab-bar" data-au-states="selected=au-nav-tab/au-subtab--selected">
       <nav class="au-mobile-tab-bar" role="tablist" aria-label="Repository queues">
         <button class="au-subtab au-nav-tab au-subtab--selected" type="button" aria-selected="true" data-au-action="tasks-issues" data-au-selection="tasksTab:issues:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>
@@ -588,10 +595,14 @@
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           PM review
         </button>
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tasks-epics" data-au-selection="tasksTab:epics:au-subtab--selected">
+          <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9l2 3H4z"></path><path d="M4 5v14"></path></svg>
+          Epics
+        </button>
       </nav>
     </article>
 
-    <article data-au-component="mobile-repo-queues" data-au-title="Repository queues" data-au-note="The open repository's queue for the selected tab: Issues as In progress, Queue and Open issues; Dev and PM review as Needs a reviewer, Under review and Reviewed. Tapping a row opens that task as a sheet with its details." data-au-avalonia="Border" data-au-class="aun-repo-queues">
+    <article data-au-component="mobile-repo-queues" data-au-title="Repository queues" data-au-note="The open repository's queue for the selected tab: Issues as In progress, Queue and Open issues; Dev and PM review as Needs a reviewer, Under review and Reviewed; Epics as the open milestones and native epics. Tapping a row opens that task as a sheet with its details." data-au-avalonia="Border" data-au-class="aun-repo-queues">
       <div class="aun-repo-queues">
         <div class="aun-group" data-au-when="issuesTab">
           <div class="aun-group" data-au-demo="queue" data-au-repeat="task-row" data-au-groups="stop:In progress; dequeue:Queue; queue:Open issues"></div>
@@ -604,6 +615,10 @@
         <div class="aun-group" data-au-when="pmTab">
           <div class="aun-group" data-au-demo="pmReview" data-au-repeat="task-row" data-au-groups="waiting:Needs a reviewer; reviewing:Under review; reviewed:Reviewed"></div>
           <p class="aun-faint" data-au-empty="pmReview">No open pull request needs a product review.</p>
+        </div>
+        <div class="aun-group" data-au-when="epicsTab">
+          <div class="aun-group" data-au-demo="epics" data-au-repeat="task-row" data-au-groups="epic:Epics"></div>
+          <p class="aun-faint" data-au-empty="epics">This repository has no open epics.</p>
         </div>
       </div>
     </article>
@@ -700,9 +715,13 @@
       </div>
     </article>
 
-    <article data-au-component="fleet-host" data-au-title="Fleet host" data-au-note="One agent on a lane. The name, the task, and at most one host message are slots." data-au-avalonia="Border" data-au-class="aun-state-map__host" data-au-actions="open-workspace">
+    <article data-au-component="fleet-host" data-au-title="Fleet host" data-au-note="One agent on a lane. The name, the task, and at most one host message are slots. A held task is a link that opens it; an epic manager's is the linked epic." data-au-avalonia="Border" data-au-class="aun-state-map__host" data-au-parts="task idle messages" data-au-actions="open-workspace open-member-task">
       <div class="aun-state-map__host" data-au-action="open-workspace">
-        <div class="aun-state-map__agent"><span class="aun-state-map__agent-name" data-au-text="name">Bob</span><span class="aun-state-map__agent-task" data-au-text="task">No task in hand</span></div>
+        <div class="aun-state-map__agent">
+          <span class="aun-state-map__agent-name" data-au-text="name">Bob</span>
+          <button class="aun-state-map__agent-task" type="button" data-au-part="task" data-au-action="open-member-task" data-au-text="task">#44 · Restock</button>
+          <span class="aun-state-map__agent-task" data-au-part="idle">No task in hand</span>
+        </div>
         <div class="aun-state-map__messages" data-au-part="messages"><p class="aun-state-map__message" data-au-text="message"></p></div>
       </div>
     </article>
@@ -1166,8 +1185,9 @@
       </div>
     </article>
 
-    <article data-au-component="app-list" data-au-title="Application list" data-au-note="A member's Apps page, in the Team card style. The workspace is one card: Workspace, Stop or Start and Export Report, and its health as a status pill. Under Applications each application is a card of its own: its name and its state as a status pill." data-au-avalonia="Border" data-au-class="aun-repo-list">
+    <article data-au-component="app-list" data-au-title="Application list" data-au-note="A member's Apps page, in the Team card style. A linked issue or epic sits above the workspace. The workspace is one card: Workspace, Stop or Start and Export Report, its health as a status pill, and the branch it is on. Under Applications each application is a card of its own: its name and its state as a status pill." data-au-avalonia="Border" data-au-class="aun-repo-list">
       <div class="aun-repo-list">
+        <button class="aun-repo-count aun-member-task" type="button" data-au-part="task" data-au-action="open-member-task"><span class="aun-repo-count__label" data-au-text="heldRepo">Epic</span><span class="aun-repo-count__value" data-au-text="heldTask">#1</span></button>
         <div class="aun-repo-card">
           <div class="aun-repo-card__head">
             <span class="aun-repo-card__name aun-grow">Workspace</span>
@@ -1176,6 +1196,7 @@
           </div>
           <div class="aun-repo-card__counts">
             <span class="aun-repo-count"><span class="au-status-dot au-status-dot--healthy"></span><span class="aun-member-status">Healthy</span></span>
+            <span class="aun-faint" data-au-text="branch">main</span>
           </div>
         </div>
         <span class="au-field-label">Applications</span>

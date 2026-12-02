@@ -110,6 +110,8 @@ public static class OperationPermissionMap
         [("TaskSourceHttp", "Issues")] = OperationPermissions.ServerRead,
         [("TaskSourceHttp", "Pulls")] = OperationPermissions.ServerRead,
         [("TaskSourceHttp", "Comments")] = OperationPermissions.ServerRead,
+        [("TaskSourceHttp", "Epics")] = OperationPermissions.ServerRead,
+        [("TaskSourceHttp", "Tickets")] = OperationPermissions.ServerRead,
         [("TaskSourceHttp", "Set")] = OperationPermissions.AgentPrompt,
         [("TaskSourceHttp", "Clear")] = OperationPermissions.AgentPrompt,
         [("TaskSourceHttp", "Forget")] = OperationPermissions.AgentPrompt,

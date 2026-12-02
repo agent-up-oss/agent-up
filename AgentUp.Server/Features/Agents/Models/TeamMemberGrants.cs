@@ -59,10 +59,20 @@ public sealed record TeamMemberGrants(
         AgentFixtureKind.InProcess,
         Set(WorkspaceRead, ApplicationRead, ApplicationOperate, BrowserControl));
 
+    public static TeamMemberGrants EpicManager { get; } = new(
+        TeamMemberKind.EpicManager,
+        ReadsRepository: false,
+        WritesRepository: false,
+        ControlsBrowser: true,
+        SubmitsReviews: false,
+        AgentFixtureKind.InProcess,
+        Set(WorkspaceRead, ApplicationRead, ApplicationOperate, BrowserControl));
+
     public static TeamMemberGrants For(TeamMemberKind kind) => kind switch
     {
         TeamMemberKind.DevReviewer => DevReviewer,
         TeamMemberKind.PmReviewer => PmReviewer,
+        TeamMemberKind.EpicManager => EpicManager,
         _ => Author
     };
 

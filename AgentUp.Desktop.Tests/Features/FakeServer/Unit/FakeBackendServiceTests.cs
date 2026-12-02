@@ -963,6 +963,7 @@ public sealed class FakeBackendServiceTests
         {
             Assert.That(Json(backend, Get("/api/workspaces/hector/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("DevReviewer"));
             Assert.That(Json(backend, Get("/api/workspaces/lucy/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("PmReviewer"));
+            Assert.That(Json(backend, Get("/api/workspaces/mia/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("EpicManager"));
             Assert.That(Json(backend, Get("/api/workspaces/frank/agent/member"))["kind"]!.GetValue<string>(), Is.EqualTo("Author"));
         });
     }

@@ -153,6 +153,28 @@ public sealed class TaskSourceViewModelTests
     }
 
     [Test]
+    public async Task EpicsAsync_asksTheNamedRepository()
+    {
+        var epics = new[] { new TaskSourceEpic("M-1", 1, "Checkout", "u", 2, 1) };
+        var source = ViewModel(new FakeTaskSourceApi { Epics = epics });
+
+        var listed = await source.EpicsAsync("github", "example", "repository");
+
+        Assert.That(listed.Single().Title, Is.EqualTo("Checkout"));
+    }
+
+    [Test]
+    public async Task TicketsAsync_asksForTheTicketsHangingOffThatEpic()
+    {
+        var tickets = new[] { new TaskSourceTicket("I-57", 57, "Cart badge", "u", State: "open") };
+        var source = ViewModel(new FakeTaskSourceApi { Tickets = tickets });
+
+        var listed = await source.TicketsAsync("github", "example", "repository", 1);
+
+        Assert.That(listed.Single().Number, Is.EqualTo(57));
+    }
+
+    [Test]
     public async Task RepositoriesLoadFromTheStoredTokens()
     {
         var source = ViewModel(new FakeTaskSourceApi
@@ -189,6 +211,10 @@ public sealed class TaskSourceViewModelTests
         public IReadOnlyList<TaskSourceRepository> Repositories { get; init; } = [];
 
         public IReadOnlyList<TaskSourcePull> Pulls { get; init; } = [];
+
+        public IReadOnlyList<TaskSourceEpic> Epics { get; init; } = [];
+
+        public IReadOnlyList<TaskSourceTicket> Tickets { get; init; } = [];
 
         public Exception? Failure { get; init; }
 
@@ -235,5 +261,20 @@ public sealed class TaskSourceViewModelTests
             string repository,
             CancellationToken cancellationToken)
             => Task.FromResult(Pulls);
+
+        public Task<IReadOnlyList<TaskSourceEpic>> ListEpicsAsync(
+            string moduleId,
+            string owner,
+            string repository,
+            CancellationToken cancellationToken)
+            => Task.FromResult(Epics);
+
+        public Task<IReadOnlyList<TaskSourceTicket>> ListEpicTicketsAsync(
+            string moduleId,
+            string owner,
+            string repository,
+            int epicNumber,
+            CancellationToken cancellationToken)
+            => Task.FromResult(Tickets);
     }
 }

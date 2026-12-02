@@ -49,10 +49,10 @@
     </div>
     <div class="aun-task-row">
       
-      <span class="aun-avatar aun-avatar--sm aun-hue-5">M</span>
+      <span class="aun-avatar aun-avatar--sm aun-hue-4">L</span>
       <span class="aun-task-row__body">
         <span class="aun-task-row__title">#36 · Search forgets the last query</span>
-        <span class="aun-task-row__agent">Mia</span>
+        <span class="aun-task-row__agent">Lucy</span>
         <span class="aun-task-row__repo">example/repository</span>
       </span>
       <button class="aun-btn aun-btn--danger" type="button">Stop</button>
@@ -102,6 +102,10 @@
       </div>
     </div></div>
         </div>
+        <div class="aun-group" data-au-when="epicsTab">
+          <div class="aun-group" data-au-demo="epics" data-au-repeat="task-row" data-au-groups="epic:Epics"></div>
+          <p class="aun-faint" data-au-empty="epics">This repository has no open epics.</p>
+        </div>
       </div></div>
       <nav class="au-mobile-tab-bar" role="tablist" aria-label="Repository queues">
         <button class="au-subtab au-nav-tab au-subtab--selected" type="button" aria-selected="true" data-au-action="tasks-issues" data-au-selection="tasksTab:issues:au-subtab--selected">
@@ -115,6 +119,10 @@
         <button class="au-subtab au-nav-tab" type="button" data-au-action="tasks-pm-review" data-au-selection="tasksTab:pm:au-subtab--selected">
           <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           PM review
+        </button>
+        <button class="au-subtab au-nav-tab" type="button" data-au-action="tasks-epics" data-au-selection="tasksTab:epics:au-subtab--selected">
+          <svg class="au-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9l2 3H4z"></path><path d="M4 5v14"></path></svg>
+          Epics
         </button>
       </nav>
     </div>

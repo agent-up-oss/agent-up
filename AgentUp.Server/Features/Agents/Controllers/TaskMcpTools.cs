@@ -67,4 +67,53 @@ public sealed class TaskMcpTools(TaskWorkController work)
         var outcome = await work.SubmitReviewAsync(workspaceId, verdict, summary, findings, screenshotArtifactIds, cancellationToken);
         return new McpToolResult(outcome.Done, outcome.Message, outcome);
     }
+
+    [McpServerTool(Name = "get_epic", Title = "Read the epic you are judging")]
+    [Description(
+        "Epic managers only. Read the epic you are judging: its description and every ticket hanging off it. "
+        + "Call it first after a ticket in the epic lands, then open the running product in the browser.")]
+    public async Task<McpToolResult> GetEpic(
+        [Description("The workspace you are working in.")]
+        string workspaceId,
+        CancellationToken cancellationToken = default)
+    {
+        var epic = await work.DescribeEpicAsync(workspaceId, cancellationToken);
+        return epic is null
+            ? new McpToolResult(false, "You hold no epic right now.")
+            : new McpToolResult(true, $"Epic #{epic.Number}: {epic.Title}. {epic.Next}", epic);
+    }
+
+    [McpServerTool(Name = "create_ticket", Title = "Open a follow-up ticket on this epic")]
+    [Description(
+        "Epic managers only. Open a follow-up ticket on the epic you are judging. Does not end the assessment: "
+        + "open every ticket the epic still needs, then call submit_epic_assessment. title is the ticket headline; "
+        + "body is what the author should do.")]
+    public async Task<McpToolResult> CreateTicket(
+        [Description("The workspace you are working in.")]
+        string workspaceId,
+        [Description("The ticket headline.")]
+        string title,
+        [Description("What the author should do.")]
+        string body = "",
+        CancellationToken cancellationToken = default)
+    {
+        var outcome = await work.CreateTicketAsync(workspaceId, title, body, cancellationToken);
+        return new McpToolResult(outcome.Done, outcome.Message, outcome);
+    }
+
+    [McpServerTool(Name = "submit_epic_assessment", Title = "Submit your epic assessment")]
+    [Description(
+        "Epic managers only. Call once when you have judged the epic after a ticket landed. "
+        + "assessment is COMPLETE when the epic is fully covered, or MORE_TICKETS when you opened follow-up tickets. "
+        + "Your workspace is stopped.")]
+    public async Task<McpToolResult> SubmitEpicAssessment(
+        [Description("The workspace you are working in.")]
+        string workspaceId,
+        [Description("COMPLETE or MORE_TICKETS.")]
+        string assessment,
+        CancellationToken cancellationToken = default)
+    {
+        var outcome = await work.SubmitEpicAssessmentAsync(workspaceId, assessment, cancellationToken);
+        return new McpToolResult(outcome.Done, outcome.Message, outcome);
+    }
 }

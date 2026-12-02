@@ -671,6 +671,7 @@ public sealed class FakeBackendService
         {
             "dev" => "DevReviewer",
             "pm" => "PmReviewer",
+            "epic" => "EpicManager",
             _ => "Author"
         };
     }
@@ -692,8 +693,8 @@ public sealed class FakeBackendService
             if (FindWorkspace(workspaceId) is null)
                 return NotFound();
             var kind = ReadJsonString(body, "kind")?.Trim();
-            if (kind is not ("Author" or "DevReviewer" or "PmReviewer"))
-                return new FakeBackendResponseDto(409, "application/json", """{"detail":"Choose Author, Dev reviewer, or PM reviewer."}""");
+            if (kind is not ("Author" or "DevReviewer" or "PmReviewer" or "EpicManager"))
+                return new FakeBackendResponseDto(409, "application/json", """{"detail":"Choose Author, Dev reviewer, PM reviewer, or Epic manager."}""");
             var previous = _memberKinds.GetValueOrDefault(workspaceId) ?? DefinedMemberKind(workspaceId);
             _memberKinds[workspaceId] = kind;
             if (previous != kind)
@@ -746,6 +747,13 @@ public sealed class FakeBackendService
             "Take a browser_screenshot of anything wrong. If you cannot do what the issue asks through the interface, request changes. " +
             "Submit your review with submit_review: verdict approve or request_changes, what you tried and saw, and the screenshot artifact ids. " +
             "Without that tool, finish with your review and a last line that is exactly VERDICT: APPROVE or VERDICT: REQUEST_CHANGES.",
+        "EpicManager" =>
+            "You are the epic manager on this team. You do not read or change source code. " +
+            "A ticket in your epic just landed on the default branch. Open the running product in the browser, " +
+            "compare what a user can do now against the epic, and decide whether more tickets are needed. " +
+            "Call get_epic first. Open follow-up tickets with create_ticket. When the epic is fully covered, " +
+            "or when you have opened the next tickets, call submit_epic_assessment. " +
+            "Without that tool, finish with ASSESSMENT: COMPLETE or ASSESSMENT: MORE_TICKETS.",
         _ =>
             "Edit the files in this repository to make this change, and update the tests to match. " +
             "Agent-Up commits, pushes and proposes your change for review, so never commit or push yourself. " +
@@ -1353,6 +1361,12 @@ public sealed class FakeBackendService
             if (method == "GET" && rest.StartsWith("/pulls", StringComparison.Ordinal))
                 return Json(Pulls());
 
+            if (method == "GET" && rest.StartsWith("/epics/", StringComparison.Ordinal) && rest.Contains("/tickets", StringComparison.Ordinal))
+                return Json(EpicNumber(rest) == 1 && AnyForgeConnected ? DemoTickets() : new JsonArray());
+
+            if (method == "GET" && rest.StartsWith("/epics", StringComparison.Ordinal))
+                return Json(Epics());
+
             return NotFound();
         }
     }
@@ -1471,6 +1485,56 @@ public sealed class FakeBackendService
                 ["verdict"] = null,
             }),
         });
+    }
+
+    private JsonArray Epics()
+    {
+        if (!AnyForgeConnected)
+            return [];
+        return new JsonArray(new JsonObject
+        {
+            ["id"] = "M-1",
+            ["number"] = 1,
+            ["title"] = "Checkout that never forgets",
+            ["url"] = "https://example.test/milestones/1",
+            ["body"] = "## Checkout that never forgets\n\nA shopper can start a checkout, leave, and come back to the same cart.\n\n### What this covers\n\n- The cart badge stays in step with the cart\n- Order confirmation names the tax\n- The cart survives a leave",
+            ["state"] = "open",
+            ["openTickets"] = 2,
+            ["closedTickets"] = 1,
+            ["kind"] = "milestone",
+        });
+    }
+
+    /// <summary>
+    /// The three tickets on the Demo epic: two still open on the board, one already closed.
+    /// </summary>
+    private static JsonArray DemoTickets() =>
+    [
+        Ticket("I-57", 57, "Cart badge lags behind the cart", "open", "bob"),
+        Ticket("I-61", 61, "Order confirmation email omits tax", "open", null),
+        Ticket("I-12", 12, "Remember the cart after leave", "closed", null),
+    ];
+
+    private static JsonObject Ticket(string id, int number, string title, string state, string? assignee) => new()
+    {
+        ["id"] = id,
+        ["number"] = number,
+        ["title"] = title,
+        ["body"] = title + ".",
+        ["createdAt"] = "2026-03-01T08:00:00Z",
+        ["updatedAt"] = "2026-03-02T08:00:00Z",
+        ["url"] = $"https://github.com/example/repository/issues/{number}",
+        ["assigneeLogin"] = assignee,
+        ["author"] = "mia",
+        ["comments"] = number == 57 ? 3 : 0,
+        ["state"] = state,
+    };
+
+    private static int EpicNumber(string rest)
+    {
+        var path = rest.Split('?', 2)[0];
+        var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 && int.TryParse(parts[1], out var number) ? number : 0;
     }
 
     private readonly Dictionary<string, (string Module, string Endpoint, string Token)> _tokens = new(StringComparer.Ordinal)

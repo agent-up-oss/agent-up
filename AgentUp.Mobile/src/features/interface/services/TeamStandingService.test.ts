@@ -109,6 +109,7 @@ test('a proposal is named beside the task only when it is a different number', (
 test('a role reads as one word, and as nothing when none is configured', () => {
   assert.equal(roleLabel(standing({ role: 'developer' })), 'Developer');
   assert.equal(roleLabel(standing({ role: 'reviewer' })), 'Reviewer');
+  assert.equal(roleLabel(standing({ role: 'epicManager' })), 'Epic manager');
   assert.equal(roleLabel(standing({ role: 'other' })), 'Custom role');
   assert.equal(roleLabel(standing()), null);
 });

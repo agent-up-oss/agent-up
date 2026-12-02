@@ -12,7 +12,8 @@
       "owner": "absent",
       "repository": "absent",
       "moduleId": "github",
-      "number": "1"
+      "number": "1",
+      "epic": "1"
     },
     "demo": {
       "workspace": "bob",
@@ -26,7 +27,8 @@
       "owner": "shop",
       "repository": "store",
       "moduleId": "github",
-      "number": "57"
+      "number": "57",
+      "epic": "1"
     }
   },
   "operations": [
@@ -490,6 +492,39 @@
     },
     {
       "route": "GET /api/task-source/pulls",
+      "query": {
+        "moduleId": "moduleId",
+        "owner": "owner",
+        "repository": "repository"
+      },
+      "demo": {
+        "status": 200
+      },
+      "server": {
+        "status": 200,
+        "body": "array"
+      }
+    },
+    {
+      "route": "GET /api/task-source/epics",
+      "query": {
+        "moduleId": "moduleId",
+        "owner": "owner",
+        "repository": "repository"
+      },
+      "demo": {
+        "status": 200
+      },
+      "server": {
+        "status": 200,
+        "body": "array"
+      }
+    },
+    {
+      "route": "GET /api/task-source/epics/{epicNumber}/tickets",
+      "params": {
+        "epicNumber": "epic"
+      },
       "query": {
         "moduleId": "moduleId",
         "owner": "owner",

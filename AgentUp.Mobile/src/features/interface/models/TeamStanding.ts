@@ -11,7 +11,7 @@ export type TeamStandingKind = 'idle' | 'working' | 'waiting' | 'halted';
  * What an agent is for, as the Server's role trigger and termination say. A role that pairs them
  * any other way is named from its two halves rather than forced into one of these.
  */
-export type TeamRoleKind = 'none' | 'developer' | 'reviewer' | 'other';
+export type TeamRoleKind = 'none' | 'developer' | 'reviewer' | 'epicManager' | 'other';
 
 /**
  * Which review a reviewing role supplies. A proposal needs one of each before it is settled, so
@@ -23,7 +23,7 @@ export type ReviewSlotKind = 'dev' | 'pm';
 export type ReviewMark = 'none' | 'approved' | 'warning' | 'blocked';
 
 /** What a team member is on this Server: the kind its grants are read from. */
-export type TeamMemberKind = 'Author' | 'DevReviewer' | 'PmReviewer';
+export type TeamMemberKind = 'Author' | 'DevReviewer' | 'PmReviewer' | 'EpicManager';
 
 /** One of the two review slots on a proposal, and what fills it. */
 export type ReviewSlot = { kind: ReviewSlotKind; mark: ReviewMark };
@@ -186,7 +186,7 @@ export function composeStanding(
 
 /** The kind the Server named, or null for anything it does not define. */
 export function teamMemberKind(kind: string | null | undefined): TeamMemberKind | null {
-  return kind === 'Author' || kind === 'DevReviewer' || kind === 'PmReviewer' ? kind : null;
+  return kind === 'Author' || kind === 'DevReviewer' || kind === 'PmReviewer' || kind === 'EpicManager' ? kind : null;
 }
 
 /**
@@ -224,6 +224,7 @@ export function classifyRole(role: AgentRole | null | undefined): TeamRoleKind {
   if (!role) return 'none';
   if (role.trigger === 'IssueAssigned' && role.termination === 'ProposalOpened') return 'developer';
   if (role.trigger === 'ProposalAwaitingReview' && role.termination === 'ReviewSubmitted') return 'reviewer';
+  if (role.trigger === 'EpicTicketMerged' && role.termination === 'EpicAssessed') return 'epicManager';
   return 'other';
 }
 

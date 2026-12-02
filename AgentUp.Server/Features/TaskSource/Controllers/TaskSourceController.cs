@@ -38,4 +38,34 @@ public sealed class TaskSourceController(TaskSourceService source)
         int number,
         CancellationToken cancellationToken)
         => source.ListCommentsAsync(moduleId, owner, repository, number, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+        => source.ListEpicsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int epicNumber,
+        CancellationToken cancellationToken)
+        => source.ListEpicTicketsAsync(moduleId, owner, repository, epicNumber, cancellationToken);
+
+    public Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+        => source.ListMergedPullsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<ForgeIssue?> CreateIssueAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken)
+        => source.CreateIssueAsync(moduleId, owner, repository, command, cancellationToken);
 }

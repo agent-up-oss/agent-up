@@ -116,6 +116,25 @@ public static class TaskPrompts
             .TrimEnd();
     }
 
+    /// <summary>
+    /// What an epic manager reads: the epic, the ticket that just landed, and where the product
+    /// is running. Never the code.
+    /// </summary>
+    public static string EpicManager(AgentRoleDefinition role, AssignedIssue epic, IReadOnlyList<string> addresses)
+    {
+        var prompt = new StringBuilder()
+            .AppendLine($"Epic #{epic.Number}: {epic.Title}")
+            .AppendLine()
+            .AppendLine(epic.Body.Trim());
+        foreach (var address in addresses)
+            prompt.AppendLine($"The product is open in your browser at {address} - inspect the page to see it.");
+        return prompt
+            .AppendLine()
+            .AppendLine(role.Prompt)
+            .ToString()
+            .TrimEnd();
+    }
+
     private const int DiffLimit = 12_000;
 
     /// <summary>The commit message for one revision of an author's work.</summary>

@@ -217,6 +217,24 @@ public sealed class TeamStandingRoleAndIdentityTests
     }
 
     [Test]
+    public async Task ReadAsync_readsAnEpicManagerFromItsTriggerAndTermination()
+    {
+        var agents = new StandingAgentFake();
+        agents.Sessions["mia"] = TeamStandingComposition.Session(
+            "mia",
+            role: TeamStandingComposition.EpicManager("get_epic", "create_ticket"));
+
+        var standing = (await Read(agents, new StandingForgeFake(), "mia")).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(standing.Role, Is.EqualTo(TeamRoleKind.EpicManager));
+            Assert.That(standing.RoleLabel, Is.EqualTo("Epic manager"));
+            Assert.That(standing.Tools, Is.EqualTo(new[] { "get_epic", "create_ticket" }));
+        });
+    }
+
+    [Test]
     public async Task ReadAsync_aPairingNeitherArchetypeCoversIsNotForcedIntoOne()
     {
         var agents = new StandingAgentFake();

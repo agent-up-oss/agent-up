@@ -247,6 +247,119 @@ public sealed class TaskSourceService(
         return [];
     }
 
+    public async Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+    {
+        var seen = new Dictionary<string, ForgeEpic>(StringComparer.Ordinal);
+        foreach (var ready in ReadyAll(moduleId))
+        {
+            IReadOnlyList<ForgeEpic> epics;
+            try
+            {
+                epics = await ready.Forge.ListEpicsAsync(
+                    new ForgeRequest(ready.Token, owner, repository, string.Empty, ready.EndpointUrl),
+                    cancellationToken);
+            }
+            catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+            {
+                epics = [];
+            }
+
+            foreach (var epic in epics)
+                seen[epic.Id] = epic;
+        }
+
+        return seen.Values.ToArray();
+    }
+
+    public async Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int epicNumber,
+        CancellationToken cancellationToken)
+    {
+        var seen = new Dictionary<string, ForgeIssue>(StringComparer.Ordinal);
+        foreach (var ready in ReadyAll(moduleId))
+        {
+            IReadOnlyList<ForgeIssue> tickets;
+            try
+            {
+                tickets = await ready.Forge.ListEpicTicketsAsync(
+                    new ForgeRequest(ready.Token, owner, repository, string.Empty, ready.EndpointUrl),
+                    epicNumber,
+                    cancellationToken);
+            }
+            catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+            {
+                tickets = [];
+            }
+
+            foreach (var ticket in tickets)
+                seen[ticket.Id] = ticket;
+        }
+
+        return seen.Values.ToArray();
+    }
+
+    public async Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken)
+    {
+        var seen = new Dictionary<string, ForgeMergedPullRequest>(StringComparer.Ordinal);
+        foreach (var ready in ReadyAll(moduleId))
+        {
+            IReadOnlyList<ForgeMergedPullRequest> pulls;
+            try
+            {
+                pulls = await ready.Forge.ListMergedPullRequestsAsync(
+                    new ForgeRequest(ready.Token, owner, repository, string.Empty, ready.EndpointUrl),
+                    cancellationToken);
+            }
+            catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+            {
+                pulls = [];
+            }
+
+            foreach (var pull in pulls)
+                seen[pull.Id] = pull;
+        }
+
+        return seen.Values.ToArray();
+    }
+
+    public async Task<ForgeIssue?> CreateIssueAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken)
+    {
+        foreach (var ready in ReadyAll(moduleId))
+        {
+            try
+            {
+                var created = await ready.Forge.CreateIssueAsync(
+                    new ForgeRequest(ready.Token, owner, repository, string.Empty, ready.EndpointUrl),
+                    command,
+                    cancellationToken);
+                if (created is not null)
+                    return created;
+            }
+            catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+            {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
     private TaskSourceIdentityDto Identity(TaskSourcePerson person, HashSet<string> enabled)
     {
         var stored = credentials.Read(person.WorkspaceId);

@@ -173,6 +173,7 @@ public sealed class TeamStandingService
         null => TeamRoleKind.None,
         { Trigger: "IssueAssigned", Termination: "ProposalOpened" } => TeamRoleKind.Developer,
         { Trigger: "ProposalAwaitingReview", Termination: "ReviewSubmitted" } => TeamRoleKind.Reviewer,
+        { Trigger: "EpicTicketMerged", Termination: "EpicAssessed" } => TeamRoleKind.EpicManager,
         _ => TeamRoleKind.Other
     };
 

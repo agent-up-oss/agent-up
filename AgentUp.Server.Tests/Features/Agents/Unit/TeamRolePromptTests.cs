@@ -1,4 +1,5 @@
 using AgentUp.Server.Features.Agents.Models;
+using AgentUp.Server.Tests.Support;
 
 namespace AgentUp.Server.Tests.Features.Agents.Unit;
 
@@ -21,6 +22,7 @@ public sealed class TeamRolePromptTests
     [TestCase(TeamMemberKind.Author, RoleTriggerKind.IssueAssigned, RoleTerminationKind.ProposalOpened)]
     [TestCase(TeamMemberKind.DevReviewer, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
     [TestCase(TeamMemberKind.PmReviewer, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
+    [TestCase(TeamMemberKind.EpicManager, RoleTriggerKind.EpicTicketMerged, RoleTerminationKind.EpicAssessed)]
     public void TeamRoles_giveEachMemberKindItsOwnRole(TeamMemberKind member, RoleTriggerKind trigger, RoleTerminationKind termination)
     {
         var role = TeamRoles.For(member, null);
@@ -49,6 +51,29 @@ public sealed class TeamRolePromptTests
             Assert.That(prompt, Does.Contain("Rename the test too."));
             Assert.That(prompt, Does.Not.Contain("Fine by me."), "only the requests for changes are the author's to address");
             Assert.That(prompt, Does.Not.Contain("https://example.test/issues/3"), "a URL invites an agent to fetch instead of edit");
+        });
+    }
+
+    [Test]
+    public void EpicManager_leadsWithTheEpicAndNeverShowsCode()
+    {
+        var role = TeamRoles.For(TeamMemberKind.EpicManager, null);
+        var epic = ServerDomain.Issue()
+            .Numbered(4)
+            .Identified("epic:harbor/storefront#4")
+            .Titled("Checkout that never forgets")
+            .WithBody("A ticket in this epic landed as pull request #9.")
+            .At("https://example.test/milestones/4")
+            .Build();
+
+        var prompt = TaskPrompts.EpicManager(role, epic, ["http://127.0.0.1:5701/"]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(prompt, Does.StartWith("Epic #4: Checkout that never forgets"));
+            Assert.That(prompt, Does.Contain("http://127.0.0.1:5701/"));
+            Assert.That(prompt, Does.Contain("get_epic"));
+            Assert.That(prompt, Does.Not.Contain("```diff"));
         });
     }
 

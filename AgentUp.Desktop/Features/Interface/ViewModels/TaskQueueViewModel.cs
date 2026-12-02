@@ -293,6 +293,14 @@ public sealed class OfferedIssueRowViewModel
         PickCommand = ReactiveCommand.CreateFromTask(() => queue.PickAsync(issue));
     }
 
+    public string Id => _issue.Id;
+
+    public int Number => _issue.Number;
+
+    public string Title => _issue.Title;
+
+    public string Url => _issue.Url;
+
     public string IssueLabel => $"#{_issue.Number} · {_issue.Title}";
 
     /// <summary>The host's one assignee login, when the issue names one.</summary>

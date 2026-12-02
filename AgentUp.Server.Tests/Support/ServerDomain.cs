@@ -27,6 +27,11 @@ internal static class ServerDomain
     public const string SecondBranch = "feature/secondary";
     public const string SecondCommit = "c2";
 
+    public const string ThirdWorkspaceName = "Tertiary";
+    public const string ThirdWorktreePath = "/repo/tertiary";
+    public const string ThirdBranch = "feature/tertiary";
+    public const string ThirdCommit = "c3";
+
     public const string ApiName = "Api";
     public const string ApiCommand = "dotnet run";
     public const string ApiPath = "api";
@@ -58,6 +63,14 @@ internal static class ServerDomain
             .WithWorktreePath(SecondWorktreePath)
             .OnBranch(SecondBranch)
             .AtCommit(SecondCommit);
+
+    /// <summary>A third workspace on the same repository, for an epic manager beside author and reviewer.</summary>
+    public static RegisterWorkspaceRequestBuilder ThirdWorkspace()
+        => new RegisterWorkspaceRequestBuilder()
+            .Named(ThirdWorkspaceName)
+            .WithWorktreePath(ThirdWorktreePath)
+            .OnBranch(ThirdBranch)
+            .AtCommit(ThirdCommit);
 
     /// <summary>The canonical application: an API server started from the worktree root.</summary>
     public static ApplicationDefinitionBuilder Application() => new(ApiName, ApiCommand);

@@ -40,6 +40,8 @@ public static class DesktopAutomationIds
     public const string ShellTabs = "shell.tabs";
     public const string ShellTabOverview = "shell.tab.overview";
     public const string OverviewExportReport = "overview.export-report";
+    public const string OverviewHeldWork = "overview.held-work";
+    public const string OverviewBranch = "overview.branch";
     public const string ShellTabAgent = "shell.tab.agent";
     public const string ShellTabGit = "shell.tab.git";
     public const string ShellTabFiles = "shell.tab.files";
@@ -206,4 +208,13 @@ public static class DesktopAutomationIds
     public static string TrainRepository(string key) => $"train.repository.{key}";
 
     public static string TrainCategory(string category) => $"train.category.{category}";
+
+    public const string TaskSheet = "task.sheet";
+    public const string TaskSheetBack = "task.sheet.back";
+    public const string TaskSheetHost = "task.sheet.host";
+    public const string TaskSheetDescription = "task.sheet.description";
+    public const string TaskSheetEpic = "task.sheet.epic";
+    public static string TaskSheetTicket(string id) => $"task.sheet.ticket.{id}";
+    public static string TaskSheetTicketHost(string id) => $"task.sheet.ticket-host.{id}";
+    public static string TaskSheetManager(string workspaceId) => $"task.sheet.manager.{workspaceId}";
 }

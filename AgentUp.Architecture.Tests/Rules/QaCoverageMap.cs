@@ -34,6 +34,7 @@ public sealed class QaCoverageMap
         "Forge review / hosting",
         "Forge review / proposal",
         "Tasks / review queues",
+        "Tasks / epics",
         "Capabilities",
         "Capabilities / unavailable",
         "Capabilities / settings",

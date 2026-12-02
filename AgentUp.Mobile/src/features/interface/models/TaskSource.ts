@@ -39,6 +39,31 @@ export type TaskSourceReview = {
   verdict?: string | null;
 };
 
+/** One issue hanging off an epic, open or already closed. */
+export type TaskSourceTicket = {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  body?: string | null;
+  assigneeLogin?: string | null;
+  state?: string | null;
+};
+
+/** An open epic or milestone on the Tasks board's Epics tab. */
+export type TaskSourceEpic = {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  openTickets: number;
+  closedTickets: number;
+  kind?: string;
+  body?: string;
+  /** The issues hanging off this epic, once the board has read them. */
+  tickets?: TaskSourceTicket[];
+};
+
 /** An open pull request and the reviews the Server inferred from it. */
 export type TaskSourcePull = {
   id: string;

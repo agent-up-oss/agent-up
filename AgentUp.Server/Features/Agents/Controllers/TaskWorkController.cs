@@ -20,4 +20,13 @@ public sealed class TaskWorkController(TaskWorkService work)
         IReadOnlyList<string>? screenshotArtifactIds,
         CancellationToken cancellationToken = default)
         => work.SubmitReviewAsync(workspaceId, verdict, summary, findings, screenshotArtifactIds, cancellationToken);
+
+    public Task<EpicBriefDto?> DescribeEpicAsync(string workspaceId, CancellationToken cancellationToken = default)
+        => work.DescribeEpicAsync(workspaceId, cancellationToken);
+
+    public Task<TaskSubmissionDto> CreateTicketAsync(string workspaceId, string title, string body, CancellationToken cancellationToken = default)
+        => work.CreateTicketAsync(workspaceId, title, body, cancellationToken);
+
+    public Task<TaskSubmissionDto> SubmitEpicAssessmentAsync(string workspaceId, string assessment, CancellationToken cancellationToken = default)
+        => work.SubmitEpicAssessmentAsync(workspaceId, assessment, cancellationToken);
 }

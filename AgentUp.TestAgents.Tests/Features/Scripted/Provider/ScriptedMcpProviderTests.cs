@@ -53,7 +53,8 @@ public sealed class ScriptedMcpProviderTests
     public async Task CallAsync_initializesOnceSendsTheSessionHeadersAndReadsAnSseReply()
     {
         var handler = new McpHandler();
-        var client = new HttpScriptedMcpClient(new HttpClient(handler));
+        using var http = new HttpClient(handler);
+        var client = new HttpScriptedMcpClient(http);
 
         var first = await client.CallAsync(Server, "list_workspaces", new JsonObject(), CancellationToken.None);
         var second = await client.CallAsync(Server, "get_workspace_status", new JsonObject(), CancellationToken.None);
@@ -71,7 +72,8 @@ public sealed class ScriptedMcpProviderTests
     [Test]
     public async Task CallAsync_reportsARefusedRequestAsAFailedCall()
     {
-        var client = new HttpScriptedMcpClient(new HttpClient(new McpHandler(HttpStatusCode.NotFound)));
+        using var http = new HttpClient(new McpHandler(HttpStatusCode.NotFound));
+        var client = new HttpScriptedMcpClient(http);
 
         var result = await client.CallAsync(Server, "start_workspace", new JsonObject(), CancellationToken.None);
 
@@ -80,6 +82,34 @@ public sealed class ScriptedMcpProviderTests
             Assert.That(result.IsError, Is.True);
             Assert.That(result.Text, Does.Contain("HTTP 404"));
         });
+    }
+
+    [Test]
+    public async Task CallAsync_reportsATimedOutRequestAsAFailedCall()
+    {
+        using var http = new HttpClient(new HangHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        var client = new HttpScriptedMcpClient(http);
+
+        var result = await client.CallAsync(Server, "start_workspace", new JsonObject(), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.Text, Does.Contain("Timeout").IgnoreCase.Or.Contain("canceled").IgnoreCase);
+        });
+    }
+
+    [Test]
+    public void CallAsync_propagatesCallerCancellation()
+    {
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        using var http = new HttpClient(new HangHandler()) { Timeout = TimeSpan.FromSeconds(30) };
+        var client = new HttpScriptedMcpClient(http);
+
+        Assert.That(
+            async () => await client.CallAsync(Server, "start_workspace", new JsonObject(), cancelled.Token),
+            Throws.InstanceOf<OperationCanceledException>());
     }
 
     [Test]
@@ -95,6 +125,16 @@ public sealed class ScriptedMcpProviderTests
             Assert.That(protocolError, Is.EqualTo(new ScriptedMcpResult(true, "Unknown tool")));
             Assert.That(HttpScriptedMcpClient.Body("event: message\n\n"), Is.Null);
         });
+    }
+
+    /// <summary>An MCP endpoint that never answers, so HttpClient.Timeout is what fails the call.</summary>
+    private sealed class HangHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
     }
 
     /// <summary>An MCP endpoint that answers initialize with a session id and tool calls as SSE.</summary>

@@ -18,14 +18,25 @@ public sealed class InProcessAgentProcessProvider(
     IInProcessChatModel model,
     IInProcessToolHost tools,
     ILogger<InProcessAgentProcessProvider> logger,
-    int maxToolRounds = 24) : IAgentProcessProvider
+    int maxToolRounds = 24,
+    TeamMemberKind kind = TeamMemberKind.PmReviewer,
+    IInProcessTranscriptStore? transcripts = null) : IAgentProcessProvider
 {
-    private const string SystemPrompt =
+    private const string PmSystemPrompt =
         "You are a product reviewer on an Agent-Up team. You cannot read or change source code. " +
         "You see the product only through the browser and application tools you are given, which " +
         "already target your own workspace. Exercise the running application the way a user would, " +
         "take screenshots to see what is on screen, and judge it against the task. When the task asks " +
         "for a review, submit it with submit_review. Call complete_task when you are done.";
+
+    private const string EpicSystemPrompt =
+        "You are an epic manager on an Agent-Up team. You cannot read or change source code. " +
+        "You see the product only through the browser and application tools you are given, which " +
+        "already target your own workspace. When a ticket in your epic lands, try what a user can " +
+        "do now, compare it to the epic, open follow-up tickets with create_ticket when more work " +
+        "is needed, and call submit_epic_assessment when you have judged the epic. Call complete_task when you are done.";
+
+    private string SystemPrompt => kind == TeamMemberKind.EpicManager ? EpicSystemPrompt : PmSystemPrompt;
 
     private readonly List<InProcessChatMessage> _history = [];
     private readonly SemaphoreSlim _prompts = new(1, 1);
@@ -60,12 +71,12 @@ public sealed class InProcessAgentProcessProvider(
             "initialize" => Json(new
             {
                 protocolVersion = 1,
-                agentCapabilities = new { loadSession = false },
+                agentCapabilities = new { loadSession = true },
                 authMethods = Array.Empty<object>()
             }),
             "session/new" => NewSession(),
             "session/prompt" => await PromptAsync(parameters, cancellationToken),
-            "session/load" => throw new InvalidOperationException("The in-process agent keeps no session history to load."),
+            "session/load" => LoadSession(parameters),
             _ => throw new InvalidOperationException($"The in-process agent does not implement '{method}'.")
         };
     }
@@ -92,6 +103,22 @@ public sealed class InProcessAgentProcessProvider(
         _sessionId = $"in-process-{Guid.NewGuid():N}";
         _history.Clear();
         _history.Add(new InProcessChatMessage("system", SystemPrompt));
+        Persist();
+        return Json(new { sessionId = _sessionId });
+    }
+
+    private JsonElement LoadSession(object? parameters)
+    {
+        var asked = SessionIdOf(parameters);
+        if (string.IsNullOrWhiteSpace(asked))
+            throw new InvalidOperationException("session/load needs a sessionId.");
+        _sessionId = asked;
+        _history.Clear();
+        var stored = transcripts?.Load(workspaceId, asked);
+        if (stored is { Count: > 0 })
+            _history.AddRange(stored);
+        else
+            _history.Add(new InProcessChatMessage("system", SystemPrompt));
         return Json(new { sessionId = _sessionId });
     }
 
@@ -112,7 +139,10 @@ public sealed class InProcessAgentProcessProvider(
                 if (!string.IsNullOrWhiteSpace(reply.Content))
                     await UpdateAsync(new { sessionUpdate = "agent_message_chunk", content = new { type = "text", text = reply.Content } });
                 if (reply.ToolCalls is not { Count: > 0 } calls)
+                {
+                    Persist();
                     return Json(new { stopReason = "end_turn", completed });
+                }
 
                 foreach (var call in calls)
                 {
@@ -123,13 +153,18 @@ public sealed class InProcessAgentProcessProvider(
                 }
 
                 if (completed)
+                {
+                    Persist();
                     return Json(new { stopReason = "end_turn", completed = true });
+                }
             }
 
+            Persist();
             return Json(new { stopReason = "max_turn_requests", completed });
         }
         catch (OperationCanceledException) when (turn.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
+            Persist();
             return Json(new { stopReason = "cancelled", completed = false });
         }
         finally
@@ -203,6 +238,22 @@ public sealed class InProcessAgentProcessProvider(
     {
         if (!_started || _stopped)
             throw new InvalidOperationException("The in-process agent is not running.");
+    }
+
+    private void Persist()
+    {
+        if (_sessionId is not null)
+            transcripts?.Save(workspaceId, _sessionId, _history);
+    }
+
+    private static string? SessionIdOf(object? parameters)
+    {
+        var element = parameters is JsonElement json ? json : JsonSerializer.SerializeToElement(parameters);
+        return element.ValueKind == JsonValueKind.Object
+               && element.TryGetProperty("sessionId", out var value)
+               && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
     }
 
     private static string PromptText(object? parameters)

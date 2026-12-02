@@ -21,5 +21,11 @@
             <Setter Property="ClickMode" Value="Press"/>
         </Style>
     </UserControl.Styles>
-    <scene:NewUiScene x:Name="Scene"/>
+    <Grid>
+        <scene:NewUiScene x:Name="Scene"/>
+        <Border x:Name="TaskSheetHost"
+                IsVisible="False"
+                ZIndex="20"
+                Background="{DynamicResource AgentUpColorCanvasBrush}"/>
+    </Grid>
 </UserControl>

@@ -46,7 +46,8 @@ public sealed record ForgeIssueDto(
     string? AssigneeLogin = null,
     IReadOnlyList<ForgeLabelDto>? Labels = null,
     string? Author = null,
-    int Comments = 0);
+    int Comments = 0,
+    string? State = null);
 
 /// <summary>A label on an issue or pull request, with the host's hex colour without the hash.</summary>
 public sealed record ForgeLabelDto(string Name, string? Color);

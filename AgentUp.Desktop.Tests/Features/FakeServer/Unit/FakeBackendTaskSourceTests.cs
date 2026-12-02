@@ -47,6 +47,38 @@ public sealed class FakeBackendTaskSourceTests
     }
 
     [Test]
+    public void TheDemoListsTheExampleEpic()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        var epics = Json(backend, Get("/api/task-source/epics")).AsArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics.Single()!["number"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(epics.Single()!["title"]!.GetValue<string>(), Is.EqualTo("Checkout that never forgets"));
+            Assert.That(epics.Single()!["kind"]!.GetValue<string>(), Is.EqualTo("milestone"));
+        });
+    }
+
+    [Test]
+    public void TheDemoListsTheTicketsHangingOffTheExampleEpic()
+    {
+        var backend = FakeServerTestComposition.Backend();
+
+        var tickets = Json(backend, Get("/api/task-source/epics/1/tickets")).AsArray();
+        var elsewhere = Json(backend, Get("/api/task-source/epics/9/tickets")).AsArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tickets.Select(ticket => ticket!["number"]!.GetValue<int>()), Is.EqualTo(new[] { 57, 61, 12 }));
+            Assert.That(tickets.Select(ticket => ticket!["state"]!.GetValue<string>()), Is.EqualTo(new[] { "open", "open", "closed" }));
+            Assert.That(tickets[0]!["url"]!.GetValue<string>(), Does.Contain("/issues/57"));
+            Assert.That(elsewhere, Is.Empty);
+        });
+    }
+
+    [Test]
     public void ATokenThatCannotReadPullRequestsIsRefused()
     {
         var backend = FakeServerTestComposition.Backend();
@@ -85,6 +117,15 @@ public sealed class FakeBackendTaskSourceTests
         Json(backend, Delete("/api/task-source/bob"));
 
         Assert.That(Json(backend, Get("/api/task-source/pulls")).AsArray(), Is.Empty);
+    }
+
+    [Test]
+    public void EpicsAreEmptyOnceEveryMemberIsForgotten()
+    {
+        var backend = FakeServerTestComposition.Backend();
+        Json(backend, Delete("/api/task-source/bob"));
+
+        Assert.That(Json(backend, Get("/api/task-source/epics")).AsArray(), Is.Empty);
     }
 
     [Test]

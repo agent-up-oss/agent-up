@@ -32,4 +32,19 @@ public sealed class TaskSourceService(ITaskSourceApiProvider api)
         string repository,
         CancellationToken cancellationToken = default)
         => api.ListPullsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<IReadOnlyList<TaskSourceEpic>> ListEpicsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken = default)
+        => api.ListEpicsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<IReadOnlyList<TaskSourceTicket>> ListEpicTicketsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+        => api.ListEpicTicketsAsync(moduleId, owner, repository, epicNumber, cancellationToken);
 }

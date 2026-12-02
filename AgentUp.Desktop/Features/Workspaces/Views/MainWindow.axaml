@@ -1380,6 +1380,17 @@
                                       HorizontalAlignment="Stretch">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel Spacing="8">
+                                            <Button Classes="au-button au-button--secondary"
+                                                    HorizontalAlignment="Left"
+                                                    Command="{Binding Overview.OpenHeldWorkCommand}"
+                                                    IsVisible="{Binding Overview.HasHeldWork}"
+                                                    AutomationProperties.AutomationId="{x:Static ids:DesktopAutomationIds.OverviewHeldWork}"
+                                                    AutomationProperties.Name="Open held work">
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock Classes="au-field-label" Text="{Binding Overview.HeldWorkRepo}"/>
+                                                    <TextBlock Classes="au-workspace-name" Text="{Binding Overview.HeldWorkTask}"/>
+                                                </StackPanel>
+                                            </Button>
                                             <TextBlock Classes="au-page-title" Text="Workspace overview"/>
                                             <TextBlock Classes="au-muted" Text="{Binding Sidebar.SelectedWorkspace.DisplayName}"/>
                                         </StackPanel>
@@ -1468,6 +1479,10 @@
                                         <TextBlock Classes="au-muted" Text="{Binding Overview.RepositoryPath}" TextWrapping="Wrap"/>
                                         <TextBlock Classes="au-field-label" Text="Worktree" Margin="0,8,0,0"/>
                                         <TextBlock Classes="au-muted" Text="{Binding Overview.WorktreePath}" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="au-field-label" Text="Branch" Margin="0,8,0,0"/>
+                                        <TextBlock Classes="au-muted"
+                                                   Text="{Binding Overview.Branch}"
+                                                   AutomationProperties.AutomationId="{x:Static ids:DesktopAutomationIds.OverviewBranch}"/>
                                         <TextBlock Classes="au-field-label" Text="Commit" Margin="0,8,0,0"/>
                                         <TextBlock Classes="au-muted" Text="{Binding Overview.Commit}"/>
                                     </StackPanel>

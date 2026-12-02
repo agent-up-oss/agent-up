@@ -27,13 +27,21 @@ internal sealed class StubForgeCapability : IForgeCapability
 
     public IReadOnlyList<ForgeIssue> Assigned { get; init; } = [];
 
-    public IReadOnlyList<ForgeIssue> Issues { get; init; } = [];
+    public IReadOnlyList<ForgeIssue> Issues { get; set; } = [];
 
     public ForgeTokenAccess TokenAccess { get; init; } = new(true, true, null);
 
     public IReadOnlyList<ForgeRepository> Repositories { get; init; } = [];
 
     public IReadOnlyList<ForgePullRequest> PullRequests { get; set; } = [];
+
+    public IReadOnlyList<ForgeEpic> Epics { get; set; } = [];
+
+    public IReadOnlyList<ForgeMergedPullRequest> MergedPulls { get; set; } = [];
+
+    public ForgeIssue? CreatedIssue { get; set; }
+
+    public ForgeCreateIssueCommand? LastCreateIssue { get; private set; }
 
     public Exception? ReadFailure { get; set; }
 
@@ -50,6 +58,14 @@ internal sealed class StubForgeCapability : IForgeCapability
     public IReadOnlyList<ForgeComment> Comments { get; init; } = [];
 
     public Exception? ListCommentsFailure { get; init; }
+
+    public Exception? ListEpicsFailure { get; init; }
+
+    public Exception? ListEpicTicketsFailure { get; set; }
+
+    public Exception? ListMergedPullsFailure { get; init; }
+
+    public Exception? CreateIssueFailure { get; set; }
 
     public int? LastCommentNumber { get; private set; }
 
@@ -139,6 +155,55 @@ internal sealed class StubForgeCapability : IForgeCapability
         return ListIssuesFailure is not null
             ? Task.FromException<IReadOnlyList<ForgeIssue>>(ListIssuesFailure)
             : Task.FromResult(Issues);
+    }
+
+    public Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        return ListEpicsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeEpic>>(ListEpicsFailure)
+            : Task.FromResult(Epics);
+    }
+
+    public Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        ForgeRequest request,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        return ListEpicTicketsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeIssue>>(ListEpicTicketsFailure)
+            : Task.FromResult<IReadOnlyList<ForgeIssue>>(Issues
+                .Where(issue => issue.MilestoneNumber == epicNumber)
+                .ToArray());
+    }
+
+    public Task<ForgeIssue?> CreateIssueAsync(
+        ForgeRequest request,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        LastCreateIssue = command;
+        return CreateIssueFailure is not null
+            ? Task.FromException<ForgeIssue?>(CreateIssueFailure)
+            : Task.FromResult(CreatedIssue);
+    }
+
+    public Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        LastToken = request.Token;
+        LastEndpointUrl = request.EndpointUrl;
+        return ListMergedPullsFailure is not null
+            ? Task.FromException<IReadOnlyList<ForgeMergedPullRequest>>(ListMergedPullsFailure)
+            : Task.FromResult(MergedPulls);
     }
 
     public Task<ForgeProposal> OpenProposalAsync(

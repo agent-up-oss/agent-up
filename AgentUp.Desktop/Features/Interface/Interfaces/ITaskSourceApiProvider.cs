@@ -18,4 +18,17 @@ public interface ITaskSourceApiProvider
         string owner,
         string repository,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TaskSourceEpic>> ListEpicsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TaskSourceTicket>> ListEpicTicketsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int epicNumber,
+        CancellationToken cancellationToken);
 }

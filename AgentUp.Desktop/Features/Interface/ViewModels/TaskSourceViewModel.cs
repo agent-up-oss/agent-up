@@ -149,6 +149,21 @@ public sealed class TaskSourceViewModel : ReactiveObject
         CancellationToken cancellationToken = default)
         => _source.ListPullsAsync(moduleId, owner, repository, cancellationToken);
 
+    public Task<IReadOnlyList<TaskSourceEpic>> EpicsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        CancellationToken cancellationToken = default)
+        => _source.ListEpicsAsync(moduleId, owner, repository, cancellationToken);
+
+    public Task<IReadOnlyList<TaskSourceTicket>> TicketsAsync(
+        string moduleId,
+        string owner,
+        string repository,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+        => _source.ListEpicTicketsAsync(moduleId, owner, repository, epicNumber, cancellationToken);
+
     private void Raise()
     {
         this.RaisePropertyChanged(nameof(Identities));

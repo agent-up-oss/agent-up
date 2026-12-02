@@ -1102,7 +1102,7 @@
       "displayName": "Mia",
       "repositoryPath": "/demo/harbor",
       "worktreePath": "/demo/agents/mia",
-      "branch": "",
+      "branch": "main",
       "commit": "a1b2c3d",
       "state": "Running",
       "healthState": "Healthy",
@@ -1177,7 +1177,8 @@
       "cpuPercent": 0.3,
       "memoryBytes": 67108864,
       "storageBytes": 52428800,
-      "processCount": 1
+      "processCount": 1,
+      "branch": "main"
     }
   },
   "git": {
@@ -5245,18 +5246,18 @@
             "sessionId": "demo-mia",
             "agent": "Claude",
             "description": "Standing by",
-            "branch": "feat/44-restock",
+            "branch": "main",
             "lastUsedAt": "2026-09-22T06:40:00Z"
           }
         ],
         "loop": {
-          "active": false,
-          "phase": "idle",
-          "taskId": null,
-          "taskNumber": null,
-          "taskTitle": null,
-          "terminal": "Idle",
-          "stopReason": "queue_empty",
+          "active": true,
+          "phase": "assessing",
+          "taskId": "M-1",
+          "taskNumber": 1,
+          "taskTitle": "Checkout that never forgets",
+          "terminal": null,
+          "stopReason": null,
           "blockReason": null,
           "permissionRuleIds": []
         },
@@ -5278,18 +5279,18 @@
           }
         ],
         "role": {
-          "prompt": "You are Mia. When a proposal is waiting on review, replay its validation flows and submit one review. Nothing is waiting on you yet, so you stand by. You cannot commit and you cannot push.",
+          "prompt": "You are Mia. When a ticket in an epic lands, try the product, open follow-up tickets if the epic still needs work, and submit an assessment. You cannot commit and you cannot push.",
           "tools": [
-            "list_validation_flows",
-            "play_validation_flow",
+            "get_epic",
+            "create_ticket",
+            "submit_epic_assessment",
             "browser_navigate",
             "browser_screenshot",
-            "browser_inspect",
-            "export_workspace_review_snapshot"
+            "browser_inspect"
           ],
-          "trigger": "ProposalAwaitingReview",
-          "termination": "ReviewSubmitted",
-          "review": "Pm"
+          "trigger": "EpicTicketMerged",
+          "termination": "EpicAssessed",
+          "review": "Epic"
         }
       },
       "scripts": []
@@ -12709,7 +12710,7 @@
       "url": "https://github.com/example/repository/issues/36",
       "queuedAt": "2026-03-01T11:05:00Z",
       "targetWorkspaceId": null,
-      "heldByWorkspaceId": "mia",
+      "heldByWorkspaceId": "lucy",
       "stage": "inReview",
       "proposal": {
         "number": "58",

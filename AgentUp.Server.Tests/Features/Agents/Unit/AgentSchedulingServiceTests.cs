@@ -411,6 +411,42 @@ public sealed class AgentSchedulingServiceTests
     }
 
     [Test]
+    public async Task GetAsync_sendsTheKindDefaultRoleWhenNoneIsStored()
+    {
+        var settings = new InMemoryAgentWorkspaceSettingsRepository();
+        settings.Save(settings.Get(_workspace.Id) with { Member = TeamMemberKind.EpicManager });
+        var service = new AgentSchedulingService(
+            new WorkspaceQueryController(_registry),
+            new FakeAgentProcessFactory(_process),
+            _commands,
+            _login,
+            new FakeProcessEnvironmentProvider(),
+            _credentials,
+            new AgentSubscriptionAuth(),
+            _payloads,
+            _events,
+            NullLogger<AgentSchedulingService>.Instance,
+            null,
+            _sessions,
+            settings);
+        try
+        {
+            var session = await service.GetAsync(_workspace.Id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(session!.Role, Is.Not.Null);
+                Assert.That(session.Role!.Trigger, Is.EqualTo(RoleTriggerKind.EpicTicketMerged));
+                Assert.That(session.Role.Termination, Is.EqualTo(RoleTerminationKind.EpicAssessed));
+            });
+        }
+        finally
+        {
+            await service.DisposeAsync();
+        }
+    }
+
+    [Test]
     public async Task ScheduleAsync_reportsWhenTheExecutableIsMissing()
     {
         var service = new AgentSchedulingService(
@@ -507,6 +543,112 @@ public sealed class AgentSchedulingServiceTests
             Assert.That(resumed.Session!.SessionId, Is.EqualTo("session-1"));
             Assert.That(_process.StartCalls, Is.EqualTo(1), "a session already running is not restarted");
             Assert.That(_process.Methods, Does.Not.Contain("session/load"));
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_keepsTheSameSessionForTheSameWork()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var first = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+        var created = _process.Methods.Count(method => method == "session/new");
+
+        var again = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Error, Is.Null);
+            Assert.That(again.Error, Is.Null);
+            Assert.That(_process.Methods.Count(method => method == "session/new"), Is.EqualTo(created));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("session-1"));
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_bindsTheLiveSessionOnFirstActivation()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var created = _process.Methods.Count(method => method == "session/new");
+
+        var first = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Error, Is.Null);
+            Assert.That(_process.Methods.Count(method => method == "session/new"), Is.EqualTo(created));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("session-1"));
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_opensANewSessionWhenTheWorkChanges()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+        var afterFirst = _process.Methods.Count(method => method == "session/new");
+
+        var next = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#2", "#2 Restock", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(next.Error, Is.Null);
+            Assert.That(_process.Methods.Count(method => method == "session/new"), Is.EqualTo(afterFirst + 1));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#2"), Is.Not.Null);
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_loadsTheSavedSessionWhenTheLiveOneIsDifferent()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _sessions.Upsert(new PersistedAgentSession(
+            _workspace.Id,
+            "prior-session",
+            "codex",
+            "Checkout",
+            "main",
+            DateTimeOffset.UtcNow,
+            "ticket:acme/widgets#1"));
+
+        var loaded = await _service.EnsureLifecycleSessionAsync(
+            _workspace.Id,
+            "ticket:acme/widgets#1",
+            "#1 Say Ahoy",
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.Error, Is.Null);
+            Assert.That(_process.Methods, Does.Contain("session/load"));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("prior-session"));
+        });
+    }
+
+    [Test]
+    public async Task EnsureLifecycleSession_keepsTheLiveSessionWhenTheSavedOneCannotLoad()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _sessions.Upsert(new PersistedAgentSession(
+            _workspace.Id,
+            "prior-session",
+            "codex",
+            "Checkout",
+            "main",
+            DateTimeOffset.UtcNow,
+            "ticket:acme/widgets#1"));
+        _process.SessionLoadFailure = new InvalidOperationException("The session is gone.");
+
+        var kept = await _service.EnsureLifecycleSessionAsync(
+            _workspace.Id,
+            "ticket:acme/widgets#1",
+            "#1 Say Ahoy",
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept.Error, Is.Null);
+            Assert.That(_process.Methods, Does.Contain("session/load"));
+            Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("session-1"));
         });
     }
 

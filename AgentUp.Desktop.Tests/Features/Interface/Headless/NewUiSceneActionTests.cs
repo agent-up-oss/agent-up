@@ -70,15 +70,51 @@ public sealed class NewUiSceneActionTests
         window.Show();
 
         var tabs = scene.GetVisualDescendants().OfType<Button>()
-            .Where(button => Words(button) is "Issues" or "Dev review" or "PM review")
+            .Where(button => Words(button) is "Issues" or "Dev review" or "PM review" or "Epics")
             .ToDictionary(Words, button => button.Classes.Contains("au-app-tab--selected") || button.Content is Border { } face && face.Classes.Contains("au-app-tab--selected"));
         var words = scene.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
 
         Assert.Multiple(() =>
         {
-            Assert.That(tabs, Is.EqualTo(new Dictionary<string, bool> { ["Issues"] = false, ["Dev review"] = true, ["PM review"] = false }));
+            Assert.That(tabs, Is.EqualTo(new Dictionary<string, bool> { ["Issues"] = false, ["Dev review"] = true, ["PM review"] = false, ["Epics"] = false }));
             Assert.That(words, Does.Contain("Hector · revision 2").And.Contain("Under review · 1"));
             Assert.That(words, Does.Not.Contain("Dequeue").And.Not.Contain("Stop"));
+        });
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public async Task TappingAnEpicRow_opensTheTask()
+    {
+        var scene = new NewUiScene();
+        scene.Apply(
+            "tasks",
+            new Dictionary<string, string> { ["server"] = "Demo" },
+            new Dictionary<string, IReadOnlyList<NewUiSlotItem>>
+            {
+                ["epics"] =
+                [
+                    new NewUiSlotItem
+                    {
+                        Id = "M-1",
+                        Action = "epic",
+                        Text = { ["title"] = "#1 · Checkout that never forgets", ["agent"] = "1 closed / 2 open", ["repo"] = "example/repository" },
+                    },
+                ],
+            },
+            new Dictionary<string, string> { ["nav"] = "1", ["tasksTab"] = "epics", ["epicsTab"] = "1", ["repoOpen"] = "1" });
+        var window = new Window { Width = 1440, Height = 900, Content = scene };
+        NewUiActionEventArgs? clicked = null;
+        scene.ActionInvoked += (_, args) => clicked = args;
+        window.Show();
+
+        await window.ClickControlAsync(scene.GetVisualDescendants().OfType<Button>()
+            .First(button => Words(button).Contains("Checkout that never forgets")));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clicked!.Name, Is.EqualTo("open-task"));
+            Assert.That(clicked.Id, Is.EqualTo("M-1"));
         });
         window.Close();
     }

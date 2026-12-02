@@ -12,4 +12,10 @@ public interface ITaskPipeline
     Task<TaskTurnPlan> PrepareAsync(string workspaceId, AgentRoleDefinition role, AssignedIssue task, CancellationToken cancellationToken);
 
     Task<TaskTurnOutcome> FinishAsync(string workspaceId, AgentRoleDefinition role, AssignedIssue task, LoopRunResult result, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The ACP session key for this member's work: a ticket, a proposal, or an epic. Empty when
+    /// the pipeline has no queued record to name.
+    /// </summary>
+    string LifecycleKey(string workspaceId, AssignedIssue task);
 }

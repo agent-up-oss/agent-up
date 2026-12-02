@@ -31,3 +31,15 @@ public sealed record TaskCommentDto(string? Author, string Body);
 
 /// <summary>What became of a submission: done, with where the result is, or why not.</summary>
 public sealed record TaskSubmissionDto(bool Done, string Message, string? Url = null);
+
+/// <summary>The epic an epic manager is judging, and the tickets hanging off it.</summary>
+public sealed record EpicBriefDto(
+    int Number,
+    string Title,
+    string Body,
+    string Url,
+    IReadOnlyList<EpicTicketDto> Tickets,
+    string Next);
+
+/// <summary>One ticket in an epic.</summary>
+public sealed record EpicTicketDto(int Number, string Title, string Url);

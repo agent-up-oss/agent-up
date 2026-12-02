@@ -209,6 +209,11 @@ public sealed class AutonomousLoopIsolationTests
         AutonomousWorkspaceService Autonomy,
         AgentSchedulingService Scheduling) : IAsyncDisposable
     {
-        public ValueTask DisposeAsync() => Scheduling.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            foreach (var workspace in Workspaces.GetAll())
+                Autonomy.Deactivate(workspace.Id);
+            await Scheduling.DisposeAsync();
+        }
     }
 }

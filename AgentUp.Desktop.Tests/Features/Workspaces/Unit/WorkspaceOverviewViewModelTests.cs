@@ -35,6 +35,7 @@ public sealed class WorkspaceOverviewViewModelTests
             Assert.That(view.ProcessCount, Is.EqualTo("3"));
             Assert.That(view.ApplicationCount, Is.EqualTo("4"));
             Assert.That(view.Commit, Is.EqualTo("abcdef12"));
+            Assert.That(view.Branch, Is.EqualTo("main"));
             Assert.That(view.StateColor, Is.EqualTo(AgentUpThemeColors.StatusHealthy));
         });
     }
@@ -141,6 +142,47 @@ public sealed class WorkspaceOverviewViewModelTests
             Assert.That(view.ErrorMessage, Is.Null);
             Assert.That(view.IsExporting, Is.False);
         });
+    }
+
+    [Test]
+    public void SetHeldWork_showsTheIssueOrEpicUntilCleared()
+    {
+        var view = new WorkspaceOverviewViewModel(new WorkspacesController(new WorkspaceListService(new OverviewApiFake())));
+
+        view.SetHeldWork("Epic", "#1");
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.HasHeldWork, Is.True);
+            Assert.That(view.HeldWorkRepo, Is.EqualTo("Epic"));
+            Assert.That(view.HeldWorkTask, Is.EqualTo("#1"));
+        });
+
+        view.SetHeldWork(null, "#1");
+        Assert.That(view.HasHeldWork, Is.False);
+    }
+
+    [Test]
+    public async Task LoadAsync_namesAMissingBranchAsNotOnGit()
+    {
+        var fake = new OverviewApiFake();
+        fake.NextOverview = Task.FromResult<WorkspaceOverviewDto?>(new WorkspaceOverviewDto(
+            "ws-1",
+            "Agent Up",
+            "/repo",
+            "/worktree",
+            "",
+            "abcdef123456",
+            "Running",
+            1,
+            1024,
+            2048,
+            1,
+            1));
+        var view = new WorkspaceOverviewViewModel(new WorkspacesController(new WorkspaceListService(fake)));
+
+        await view.LoadAsync("ws-1");
+
+        Assert.That(view.Branch, Is.EqualTo("not on a git branch"));
     }
 
     [Test]

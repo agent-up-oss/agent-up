@@ -41,7 +41,10 @@ public enum TeamRoleKind
     Reviewer,
 
     /// <summary>A trigger and termination the two archetypes do not cover.</summary>
-    Other
+    Other,
+
+    /// <summary>Takes a ticket that merged in its epic and ends by assessing whether more tickets are needed.</summary>
+    EpicManager
 }
 
 /// <summary>
@@ -203,6 +206,7 @@ public sealed record TeamStanding(
     {
         TeamRoleKind.Developer => "Developer",
         TeamRoleKind.Reviewer => "Reviewer",
+        TeamRoleKind.EpicManager => "Epic manager",
         TeamRoleKind.Other => "Custom role",
         _ => null
     };

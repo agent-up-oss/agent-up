@@ -95,7 +95,10 @@ public sealed class McpEndpointSessionProvider
     {
         "get_task",
         "submit_work",
-        "submit_review"
+        "submit_review",
+        "get_epic",
+        "create_ticket",
+        "submit_epic_assessment"
     };
 
     private static readonly HashSet<string> CapabilityTools = new(StringComparer.Ordinal)
@@ -121,7 +124,7 @@ public sealed class McpEndpointSessionProvider
         "Agent-Up product decision MCP server. Record a product decision you have taken so the product owner can judge it later. Recording never blocks and never returns a verdict: write it down and carry on with your work.";
 
     private const string TasksInstructions =
-        "Agent-Up task MCP server. get_task reads the task you are on: the issue, the proposal, every review, findings at their lines, check results with links to their logs, and comments. An author changes files and calls submit_work; a reviewer calls submit_review with its verdict, findings and screenshots. Never commit, push, open a proposal or post a review yourself: Agent-Up does that for you with your team member's own account.";
+        "Agent-Up task MCP server. get_task reads the task you are on: the issue, the proposal, every review, findings at their lines, check results with links to their logs, and comments. An author changes files and calls submit_work; a reviewer calls submit_review with its verdict, findings and screenshots. An epic manager calls get_epic, opens follow-up tickets with create_ticket, and calls submit_epic_assessment. Never commit, push, open a proposal or post a review yourself: Agent-Up does that for you with your team member's own account.";
 
     private const string CapabilitiesInstructions =
         "Agent-Up capability modules MCP server. List, enable, and disable registry packages on this Server. Enabling wraps later application and agent launches through nix. Desktop and Mobile never call the remote registry.";

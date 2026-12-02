@@ -117,4 +117,43 @@ public interface IForgeCapability : ICapability
         string endpointUrl,
         CancellationToken cancellationToken = default)
         => Task.FromResult(new ForgeTokenAccess(false, false, "This host cannot check a personal access token."));
+
+    /// <summary>
+    /// Open epics on the request's repository: GitHub milestones, Forgejo milestones, and when
+    /// the host offers them, Forgejo native epics. A host that cannot list them answers with none.
+    /// </summary>
+    Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ForgeEpic>>([]);
+
+    /// <summary>
+    /// Issues hanging off epic or milestone <paramref name="epicNumber"/>, open and closed, each
+    /// carrying the host's <c>state</c>. Pull requests are left out. A host that cannot list them
+    /// answers with none.
+    /// </summary>
+    Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        ForgeRequest request,
+        int epicNumber,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ForgeIssue>>([]);
+
+    /// <summary>
+    /// Opens a ticket on the request's repository. <paramref name="command"/> may hang it on a
+    /// milestone. Null when the host cannot create issues.
+    /// </summary>
+    Task<ForgeIssue?> CreateIssueAsync(
+        ForgeRequest request,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<ForgeIssue?>(null);
+
+    /// <summary>
+    /// Recently merged pull requests on the request's repository, newest merge first. A host that
+    /// cannot list them answers with none.
+    /// </summary>
+    Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ForgeMergedPullRequest>>([]);
 }

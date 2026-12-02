@@ -29,11 +29,11 @@ import {
 import { DockedChatSheet } from './DockedChatSheet';
 import { SceneIcon } from './SceneIcon';
 import { runTaskAction } from '../providers/TaskActionProvider';
-import { repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
-import { memberTaskTarget } from '../providers/TeamMemberCardProvider';
+import { epicManagers, repositoryCounts, taskDetail, type RepositoryWork } from '../providers/TaskRepositoryProvider';
+import { heldWorkChip, memberTaskTarget } from '../providers/TeamMemberCardProvider';
 import { TaskSheet } from './TaskSheet';
 import { pickIssue } from '../providers/TaskQueueProvider';
-import { readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
+import { readEpicTickets, readRepositoryEpics, readRepositoryIssues, readRepositoryPulls, readTaskComments } from '../providers/TaskSourceProvider';
 import { forgeHostLabel, repositoryId } from '../models/TaskSource';
 import type { TaskComment } from '../models/TaskQueue';
 import {
@@ -104,8 +104,9 @@ function CommandCenterBinder() {
   // Every repository's issues and pull requests, by repository id: the cards count them, and the
   // open repository's queues read them.
   const [repoWork, setRepoWork] = useState<Record<string, RepositoryWork>>({});
-  // The task opened from the open repository.
-  const [openTask, setOpenTask] = useState<string | null>(null);
+  // The task opened from the open repository, stacked so an epic can jump to a ticket and back.
+  const [taskStack, setTaskStack] = useState<string[]>([]);
+  const openTask = taskStack[taskStack.length - 1] ?? null;
   // The open task's conversation, by repository and number, read when the task opens.
   const [taskComments, setTaskComments] = useState<Record<string, TaskComment[] | 'failed'>>({});
   const [commentsNonce, setCommentsNonce] = useState(0);
@@ -236,8 +237,18 @@ function CommandCenterBinder() {
       Promise.all([
         readRepositoryIssues(activeServer, repository.moduleId, repository.owner, repository.name),
         readRepositoryPulls(activeServer, repository.moduleId, repository.owner, repository.name),
+        readRepositoryEpics(activeServer, repository.moduleId, repository.owner, repository.name),
       ])
-        .then(([issues, pulls]) => { if (live) setRepoWork(current => ({ ...current, [id]: { issues, pulls } })); })
+        .then(async ([issues, pulls, epics]) => {
+          const tickets = await Promise.all(epics.map(epic =>
+            readEpicTickets(activeServer, repository.moduleId, repository.owner, repository.name, epic.number)));
+          if (live) {
+            setRepoWork(current => ({
+              ...current,
+              [id]: { issues, pulls, epics: epics.map((epic, index) => ({ ...epic, tickets: tickets[index] ?? [] })) },
+            }));
+          }
+        })
         .catch(() => undefined);
     }
     return () => { live = false; };
@@ -292,6 +303,7 @@ function CommandCenterBinder() {
       })),
     })),
     pulls: openRepo ? pulls : undefined,
+    epics: openRepo ? openWork?.epics : undefined,
     repoCounts: Object.fromEntries(source.repositories.map(repository => {
       const id = repositoryId(repository);
       return [id, repositoryCounts({
@@ -359,6 +371,9 @@ function CommandCenterBinder() {
     ? commandCenterScene({ ...sceneInput, agentOpen: false, openWorkspaceId: null, repository: null })
     : model;
   // The task opened from the open repository, read from what its board already holds.
+  const openRepoMembers = openRepo
+    ? source.repositories.find(item => item.moduleId === openRepo.moduleId && item.owner === openRepo.owner && item.name === openRepo.name)?.members
+    : undefined;
   const detail = openRepo && openTask
     ? taskDetail(openTask, {
       repository: `${openRepo.owner}/${openRepo.name}`,
@@ -366,10 +381,11 @@ function CommandCenterBinder() {
       working: tasks.working,
       work: openWork,
       names: tasks.names,
+      managers: epicManagers(standing.team, openRepoMembers),
     })
     : null;
-  const commentsKey = openRepoId && detail ? `${openRepoId}#${detail.number}` : null;
-  const detailNumber = detail?.number ?? null;
+  const commentsKey = openRepoId && detail && detail.kind !== 'epic' ? `${openRepoId}#${detail.number}` : null;
+  const detailNumber = detail?.kind === 'epic' ? null : detail?.number ?? null;
   useEffect(() => {
     if (!activeServer || !openRepo || detailNumber === null || !commentsKey) return;
     let live = true;
@@ -432,8 +448,14 @@ function CommandCenterBinder() {
   if (scene === 'mobile-agent-file' && agent && openFile) {
     content.file = <FileEditorScreen workspaceId={agent.workspaceId} path={openFile} leaveRequest={leaveFile} />;
   }
-  if (scene === 'mobile-agent-overview' && workspace) {
-    content.overview = <WorkspaceDashboardScreen workspace={workspace} />;
+  if (scene === 'mobile-agent-overview' && workspace && agent) {
+    content.overview = (
+      <WorkspaceDashboardScreen
+        workspace={workspace}
+        heldWork={heldWorkChip(agent, [...tasks.working, ...tasks.queue])}
+        onOpenHeldWork={() => onAction('open-member-task', agent.workspaceId)}
+      />
+    );
   }
   return content;
   };
@@ -468,15 +490,21 @@ function CommandCenterBinder() {
     // A member card's task link opens that task on its repository's board, under Tasks.
     if (name === 'open-member-task' && id) {
       const member = standing.team.find(item => item.workspaceId === id);
-      const target = member ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories) : null;
+      const epics = Object.entries(repoWork).flatMap(([key, work]) => {
+        const [, owner, name] = key.split('/');
+        return (work.epics ?? []).map(epic => ({ ...epic, owner, repository: name }));
+      });
+      const target = member
+        ? memberTaskTarget(member, [...tasks.working, ...tasks.queue], source.repositories, epics)
+        : null;
       if (!target) { setOpenAgent(id); setSection('overview'); return; }
       // From an open member's head the task replaces that covering sheet and the stack under it.
       setOpenAgent(null);
       setSection('overview');
       setNav(1);
-      setTasksTab('issues');
+      setTasksTab(target.tab);
       setOpenRepo(target.repository);
-      setOpenTask(target.taskId);
+      setTaskStack([target.taskId]);
       return;
     }
     if (name === 'logout') { logout(); return; }
@@ -500,10 +528,10 @@ function CommandCenterBinder() {
     // On a phone the repository is a sheet, which slides down before it goes.
     if (name === 'tasks-back') {
       if (phone) setCloseBase(current => current + 1);
-      else { setOpenRepo(null); setTasksTab('issues'); setOpenTask(null); }
+      else { setOpenRepo(null); setTasksTab('issues'); setTaskStack([]); }
       return;
     }
-    if (name === 'open-task' && id) { setOpenTask(id); return; }
+    if (name === 'open-task' && id) { setTaskStack([id]); return; }
     if (name === 'queue' && openRepo && id && activeServer) {
       void pickIssue(activeServer, null, id, null, fetch, openRepo).then(() => {
         tasks.refresh();
@@ -600,12 +628,33 @@ function CommandCenterBinder() {
   const contentWidth = reading.layout.kind === 'column' ? reading.layout.width : undefined;
   // Which head the scenes draw: a sheet's grabber on a phone, a back chevron in a page.
   const shape: Record<string, string> = phone ? { sheeted: '1' } : { stacked: '1' };
+  const popTask = () => setTaskStack(stack => stack.slice(0, -1));
+  const pushTask = (id: string) => setTaskStack(stack => {
+    const at = stack.lastIndexOf(id);
+    return at >= 0 ? stack.slice(0, at + 1) : [...stack, id];
+  });
+  const openManager = (workspaceId: string) => {
+    setTaskStack([]);
+    setOpenRepo(null);
+    setTasksTab('issues');
+    setNav(0);
+    setOpenAgent(workspaceId);
+    setSection('overview');
+  };
+  const sheet = detail ? {
+    detail,
+    comments,
+    onRetry: retryComments,
+    onOpenTicket: pushTask,
+    onOpenEpic: pushTask,
+    onOpenMember: openManager,
+  } : null;
 
   return (
     <WorkspaceHostProvider host={provide}>
       <View style={{ flex: 1 }}>
-        {!phone && detail ? (
-          <TaskSheet detail={detail} comments={comments} mode="page" onClose={() => setOpenTask(null)} onRetry={retryComments} />
+        {!phone && sheet ? (
+          <TaskSheet {...sheet} mode="page" onClose={popTask} />
         ) : (
           <TeamScene
             scene={team.scene}
@@ -636,7 +685,7 @@ function CommandCenterBinder() {
               } else {
                 setOpenRepo(null);
                 setTasksTab('issues');
-                setOpenTask(null);
+                setTaskStack([]);
               }
             }}>
             {stack.base.kind === 'member' ? (
@@ -674,11 +723,11 @@ function CommandCenterBinder() {
                   return true;
                 }}
                 onClosed={() => {
-                  if (stack.cover?.kind === 'task') setOpenTask(null);
+                  if (stack.cover?.kind === 'task') popTask();
                   else setSection(layers.base);
                 }}>
-                {stack.cover.kind === 'task' && detail ? (
-                  <TaskSheet key="task" detail={detail} comments={comments} mode="sheet" onClose={() => setCloseCover(current => current + 1)} onRetry={retryComments} />
+                {stack.cover.kind === 'task' && sheet ? (
+                  <TaskSheet key="task" {...sheet} mode="sheet" onClose={() => setCloseCover(current => current + 1)} />
                 ) : innerModel ? (
                   <InnerScene
                     key={stack.cover.kind}

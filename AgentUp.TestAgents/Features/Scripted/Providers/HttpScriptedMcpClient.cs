@@ -40,6 +40,13 @@ public sealed class HttpScriptedMcpClient(HttpClient http) : IScriptedMcpClient
         {
             return new ScriptedMcpResult(true, exception.Message);
         }
+        catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // HttpClient.Timeout cancels the request with its own token. Leaving that uncaught
+            // aborts the scripted play mid-tool, so a slow start_workspace never reaches
+            // submit_review and the team loop stays "running" until the suite deadline.
+            return new ScriptedMcpResult(true, exception.Message);
+        }
     }
 
     private async Task<string?> InitializeAsync(ScriptedMcpServer server, CancellationToken cancellationToken)

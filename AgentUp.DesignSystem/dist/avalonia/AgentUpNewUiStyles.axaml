@@ -4733,6 +4733,11 @@
     <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextMutedBrush}"/>
     <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
   </Style>
+  <Style Selector="Button.aun-state-map__agent-task">
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextMutedBrush}"/>
+    <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
+  </Style>
   <Style Selector="Border.aun-state-map__message">
     <Setter Property="MinWidth" Value="0"/>
     <Setter Property="Padding" Value="0,8,0,0"/>
@@ -4746,6 +4751,9 @@
     <Setter Property="FontSize" Value="{DynamicResource AgentUpFontSizeUiXs}"/>
     <Setter Property="Padding" Value="0,8,0,0"/>
     <Setter Property="Margin" Value="0,0,0,0"/>
+  </Style>
+  <Style Selector="Button.aun-state-map__agent-task /template/ ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource AgentUpColorTextMutedBrush}"/>
   </Style>
   <Style Selector="Border.aun-state-map__messages">
     <Setter Property="Margin" Value="0,8,0,0"/>

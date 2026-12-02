@@ -139,6 +139,7 @@ test('a role composes to a builder or a reviewer from its trigger and terminatio
   assert.equal(builder.role, 'developer');
   assert.deepEqual(builder.roleTools, ['enqueue_commit']);
   assert.equal(reviewer.role, 'reviewer');
+  assert.equal(classifyRole({ prompt: 'p', tools: ['get_epic'], trigger: 'EpicTicketMerged', termination: 'EpicAssessed' }), 'epicManager');
 });
 
 test('a pairing neither archetype covers is not forced into one', () => {

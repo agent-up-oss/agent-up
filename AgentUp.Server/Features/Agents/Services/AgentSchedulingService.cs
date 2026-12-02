@@ -123,17 +123,20 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             loop?.PermissionRuleIds ?? []);
     }
 
-    private static AgentRoleRequest? RoleDto(AgentWorkspaceSettings? current) =>
-        current?.Role is null
-            ? null
-            : new AgentRoleRequest
-            {
-                Prompt = current.Role.Prompt,
-                Tools = current.Role.Tools,
-                Trigger = current.Role.Trigger,
-                Termination = current.Role.Termination,
-                Review = current.Role.Review
-            };
+    private static AgentRoleRequest? RoleDto(AgentWorkspaceSettings? current)
+    {
+        if (current is null)
+            return null;
+        var role = TeamRoles.For(current.Member, current.Role);
+        return new AgentRoleRequest
+        {
+            Prompt = role.Prompt,
+            Tools = role.Tools,
+            Trigger = role.Trigger,
+            Termination = role.Termination,
+            Review = role.Review
+        };
+    }
 
     public async Task<AgentScheduleResult> ScheduleAsync(string workspaceId, string agent, CancellationToken cancellationToken)
     {
@@ -169,6 +172,97 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             }
 
             SaveSession(workspaceId, state, workspaces.GetById(workspaceId)?.Branch ?? string.Empty, description);
+            events.Publish(workspaceId, "state", (await GetAsync(workspaceId, cancellationToken))!);
+            return AgentActionResult.Success();
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>
+    /// Resumes the ACP session for a ticket, proposal, or epic when one was saved. The first
+    /// activation keeps the live session the loop just opened and records it under that key;
+    /// switching to different work opens a new session. The loop uses this so a later
+    /// activation of the same work continues the conversation instead of starting blank.
+    /// </summary>
+    public async Task<AgentActionResult> EnsureLifecycleSessionAsync(
+        string workspaceId,
+        string lifecycleKey,
+        string description,
+        CancellationToken cancellationToken)
+    {
+        var gate = LifecycleGate(workspaceId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!_sessions.TryGetValue(workspaceId, out var state)) return AgentActionResult.NotFound();
+            if (state.State is "running")
+                return AgentActionResult.Failed("The agent is in the middle of a turn.");
+
+            var sessions = sessionRepository;
+            var saved = sessions?.FindByLifecycle(workspaceId, lifecycleKey);
+            if (sessions is not null
+                && saved is not null
+                && string.Equals(saved.Agent, state.Agent, StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(saved.SessionId))
+            {
+                if (state.AcpSessionId == saved.SessionId)
+                {
+                    SaveSession(workspaceId, state, workspaces.GetById(workspaceId)?.Branch ?? string.Empty, description, lifecycleKey);
+                    return AgentActionResult.Success();
+                }
+
+                try
+                {
+                    var loaded = await state.Process.CallAsync(
+                        "session/load",
+                        new { sessionId = saved.SessionId, cwd = state.WorkingDirectory, mcpServers = McpServers(state) },
+                        cancellationToken);
+                    var loadedId = ReadOptionalSessionId(loaded);
+                    state.AcpSessionId = string.IsNullOrWhiteSpace(loadedId) ? saved.SessionId : loadedId;
+                    state.State = "ready";
+                    state.Error = null;
+                    sessions.Rekey(
+                        new PersistedAgentSession(
+                            workspaceId,
+                            state.AcpSessionId,
+                            saved.Agent,
+                            description,
+                            workspaces.GetById(workspaceId)?.Branch ?? string.Empty,
+                            DateTimeOffset.UtcNow,
+                            lifecycleKey),
+                        saved.SessionId);
+                    events.Publish(workspaceId, "state", (await GetAsync(workspaceId, cancellationToken))!);
+                    return AgentActionResult.Success();
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or IOException or JsonException)
+                {
+                    logger.LogInformation(exception, "Could not load ACP session {SessionId}; opening a new one.", saved.SessionId);
+                }
+            }
+
+            var live = sessions is not null && !string.IsNullOrWhiteSpace(state.AcpSessionId)
+                ? sessions.Find(workspaceId, state.AcpSessionId)
+                : null;
+            if (!string.IsNullOrWhiteSpace(state.AcpSessionId)
+                && (live is null
+                    || string.IsNullOrWhiteSpace(live.LifecycleKey)
+                    || string.Equals(live.LifecycleKey, lifecycleKey, StringComparison.Ordinal)))
+            {
+                SaveSession(workspaceId, state, workspaces.GetById(workspaceId)?.Branch ?? string.Empty, description, lifecycleKey);
+                events.Publish(workspaceId, "state", (await GetAsync(workspaceId, cancellationToken))!);
+                return AgentActionResult.Success();
+            }
+
+            try
+            {
+                await CreateSessionAsync(state, cancellationToken);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or IOException or JsonException)
+            {
+                return AgentActionResult.Failed(exception.Message);
+            }
+
+            SaveSession(workspaceId, state, workspaces.GetById(workspaceId)?.Branch ?? string.Empty, description, lifecycleKey);
             events.Publish(workspaceId, "state", (await GetAsync(workspaceId, cancellationToken))!);
             return AgentActionResult.Success();
         }
@@ -340,7 +434,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
                 state.AcpSessionId = string.IsNullOrWhiteSpace(loadedSessionId) ? sessionId : loadedSessionId;
                 state.State = "ready";
                 repository.Rekey(
-                    new PersistedAgentSession(workspaceId, state.AcpSessionId, saved.Agent, saved.Description, workspace.Branch, DateTimeOffset.UtcNow),
+                    new PersistedAgentSession(workspaceId, state.AcpSessionId, saved.Agent, saved.Description, workspace.Branch, DateTimeOffset.UtcNow, saved.LifecycleKey),
                     sessionId);
                 var result = await GetAsync(workspaceId, cancellationToken);
                 events.Publish(workspaceId, "state", result!);
@@ -543,10 +637,22 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         session.ValueKind == JsonValueKind.Object && session.TryGetProperty("sessionId", out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() : null;
 
-    private void SaveSession(string workspaceId, AgentSessionState state, string branch, string description)
+    private void SaveSession(
+        string workspaceId,
+        AgentSessionState state,
+        string branch,
+        string description,
+        string? lifecycleKey = null)
     {
         if (state.AcpSessionId is null) return;
-        sessionRepository?.Upsert(new PersistedAgentSession(workspaceId, state.AcpSessionId, state.Agent, description, branch, DateTimeOffset.UtcNow));
+        sessionRepository?.Upsert(new PersistedAgentSession(
+            workspaceId,
+            state.AcpSessionId,
+            state.Agent,
+            description,
+            branch,
+            DateTimeOffset.UtcNow,
+            lifecycleKey));
     }
 
     public async Task<AgentActionResult> PromptAsync(string workspaceId, string message, CancellationToken cancellationToken)

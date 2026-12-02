@@ -151,7 +151,8 @@ asserts. It is `slow` and `ciOnly`. Keep it out of those same suites.
 Server `ScriptedLoop` Provider tests.
 
 `Category=ForgejoE2E` hosts a digest-pinned Forgejo container and drives the
-first-party module plus the Server Forge slice against it. It is `slow` and
+first-party module plus the Server Forge and TaskSource slices against it,
+including listing epics and the tickets hanging off one. It is `slow` and
 `ciOnly`, requires Docker, and stays out of those same suites. Missing Docker
 fails the run. CI runs it with `./.github/scripts/run-forgejo-e2e.sh`.
 

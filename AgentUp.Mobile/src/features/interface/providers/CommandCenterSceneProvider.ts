@@ -54,7 +54,7 @@ export type CommandCenterSceneInput = {
   working: QueuedTask[];
   offered: OfferedIssue[];
   names: Map<string, string>;
-  /** Which of the Tasks board's three queues is open. */
+  /** Which of the Tasks board's four queues is open. */
   tasksTab?: TasksTab;
   /** The repository the Tasks page has opened. Empty shows the repository list. */
   repository?: string | null;
@@ -62,8 +62,9 @@ export type CommandCenterSceneInput = {
   repositoryId?: string | null;
   repositories?: { id: string; name: string; host: string; members?: { id: string; name: string; initials: string }[] }[];
   /** Each repository card's counts, by repository id: Issues active/queued/open, reviews active/required. */
-  repoCounts?: Record<string, { issues: string; dev: string; pm: string }>;
+  repoCounts?: Record<string, { issues: string; dev: string; pm: string; epics?: string }>;
   pulls?: { id: string; number: number; title: string; reviews: { kind: string; standing: string; login?: string | null; verdict?: string | null }[] }[];
+  epics?: { id: string; number: number; title: string; openTickets?: number; closedTickets?: number }[];
   forgeTab?: string;
   authTab?: string;
   forgeDetail?: string;
@@ -88,7 +89,7 @@ export type CommandCenterSceneInput = {
   validationSummary: string;
 };
 
-export type TasksTab = 'issues' | 'dev' | 'pm';
+export type TasksTab = 'issues' | 'dev' | 'pm' | 'epics';
 
 export const TASK_SOURCE_REFRESH_MS = 30_000;
 
@@ -134,6 +135,7 @@ export function tasksTabFor(action: string): TasksTab | null {
   if (action === 'tasks-issues') return 'issues';
   if (action === 'tasks-dev-review') return 'dev';
   if (action === 'tasks-pm-review') return 'pm';
+  if (action === 'tasks-epics') return 'epics';
   return null;
 }
 
@@ -246,11 +248,12 @@ export function commandCenterScene(input: CommandCenterSceneInput): CommandCente
         text: {
           name: repository.name,
           host: repository.host,
-          ...(input.repoCounts?.[repository.id] ?? { issues: '–', dev: '–', pm: '–' }),
+          ...(input.repoCounts?.[repository.id] ?? { issues: '–', dev: '–', pm: '–', epics: '–' }),
         },
       })),
       devReview: reviews(input, 'devReviewer'),
       pmReview: reviews(input, 'pmReviewer'),
+      epics: epicRows(input),
       modules: (input.modules ?? []).map(moduleRow),
       settingsWorkspaces: input.chat?.workspaces ?? [],
       chatFields: input.chat?.fields ?? [],
@@ -309,6 +312,16 @@ function reviews(input: CommandCenterSceneInput, kind: ReviewKind): SceneSlotIte
   const name = (id: string | null) => (id ? input.names.get(id) ?? id : '');
   return reviewQueue([...input.working, ...input.queue], kind)
     .map(entry => row(entry.task.id, entry.standing, taskLabel(entry.task), repositoryLabel(entry.task), reviewLine(entry, name(entry.reviewerId))));
+}
+
+function epicRows(input: CommandCenterSceneInput): SceneSlotItem[] {
+  return (input.epics ?? []).map(epic => row(
+    epic.id,
+    'epic',
+    `#${epic.number} · ${epic.title}`,
+    input.repository ?? '',
+    `${epic.closedTickets ?? 0} closed / ${epic.openTickets ?? 0} open`,
+  ));
 }
 
 function pullRows(input: CommandCenterSceneInput, kind: ReviewKind): SceneSlotItem[] {

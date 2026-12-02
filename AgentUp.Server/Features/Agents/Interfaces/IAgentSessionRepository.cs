@@ -10,6 +10,13 @@ public interface IAgentSessionRepository
 {
     IReadOnlyList<PersistedAgentSession> List(string workspaceId);
     PersistedAgentSession? Find(string workspaceId, string sessionId);
+
+    /// <summary>
+    /// The saved session this workspace last used for a ticket, proposal, or epic, or null when
+    /// none has been recorded. Resume uses this rather than opening a blank conversation.
+    /// </summary>
+    PersistedAgentSession? FindByLifecycle(string workspaceId, string lifecycleKey);
+
     void Upsert(PersistedAgentSession session);
 
     /// <summary>Moves a saved session to the id the agent handed back, leaving no duplicate behind.</summary>

@@ -39,6 +39,12 @@ internal sealed class AssignedIssueBuilder
         return this;
     }
 
+    public AssignedIssueBuilder At(string url)
+    {
+        _url = url;
+        return this;
+    }
+
     public AssignedIssueBuilder Created(int days)
     {
         _created = DateTimeOffset.UnixEpoch.AddDays(days);

@@ -26,12 +26,21 @@ public static class TeamRoles
         "Submit your review with submit_review: verdict approve or request_changes, what you tried and saw, and the screenshot artifact ids. " +
         "Without that tool, finish with your review and a last line that is exactly VERDICT: APPROVE or VERDICT: REQUEST_CHANGES.";
 
+    public const string EpicManagerPrompt =
+        "You are the epic manager on this team. You do not read or change source code. " +
+        "A ticket in your epic just landed on the default branch. Open the running product in the browser, " +
+        "compare what a user can do now against the epic, and decide whether more tickets are needed. " +
+        "Call get_epic first. Open follow-up tickets with create_ticket. When the epic is fully covered, " +
+        "or when you have opened the next tickets, call submit_epic_assessment. " +
+        "Without that tool, finish with ASSESSMENT: COMPLETE or ASSESSMENT: MORE_TICKETS.";
+
     /// <summary>The declared role, or the one this member kind plays by default.</summary>
     public static AgentRoleDefinition For(TeamMemberKind member, AgentRoleDefinition? declared) =>
         declared ?? member switch
         {
             TeamMemberKind.DevReviewer => new(DevReviewerPrompt, [], RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted),
             TeamMemberKind.PmReviewer => new(PmReviewerPrompt, [], RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted),
+            TeamMemberKind.EpicManager => new(EpicManagerPrompt, [], RoleTriggerKind.EpicTicketMerged, RoleTerminationKind.EpicAssessed),
             _ => new(AuthorPrompt, [], RoleTriggerKind.IssueAssigned, RoleTerminationKind.ProposalOpened)
         };
 

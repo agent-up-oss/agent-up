@@ -818,6 +818,78 @@ public sealed class GithubApiProviderTests
         Assert.That(repositories, Is.Empty);
     }
 
+    [Test]
+    public async Task ListEpicsAsync_isEmptyWhenMilestonesAreNotAnArray()
+    {
+        var epics = await new GithubForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&per_page=100", "{}")))
+            .ListEpicsAsync(Request());
+
+        Assert.That(epics, Is.Empty);
+    }
+
+    [Test]
+    public async Task ListEpicsAsync_mapsOpenMilestones()
+    {
+        var epics = await new GithubForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/milestones?state=open&per_page=100", Milestones)))
+            .ListEpicsAsync(Request());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(epics.Single().Number, Is.EqualTo(3));
+            Assert.That(epics.Single().Title, Is.EqualTo("Checkout"));
+            Assert.That(epics.Single().Kind, Is.EqualTo("milestone"));
+            Assert.That(epics.Single().OpenTickets, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task ListEpicTicketsAsync_readsIssuesOnThatMilestone()
+    {
+        var tickets = await new GithubForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/issues?milestone=3&state=all&per_page=100", RepositoryIssues)))
+            .ListEpicTicketsAsync(Request(), 3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tickets.Single().Number, Is.EqualTo(3));
+            Assert.That(tickets.Single().State, Is.EqualTo("open"));
+        });
+    }
+
+    [Test]
+    public async Task CreateIssueAsync_postsTheTitleOntoTheMilestone()
+    {
+        var handler = Recorded(("POST /repos/acme/widgets/issues", CreatedIssue));
+
+        var created = await new GithubForgeCapability(handler).CreateIssueAsync(
+            Request(),
+            new ForgeCreateIssueCommand("Follow-up", "Do the rest.", 3));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created!.Number, Is.EqualTo(11));
+            Assert.That(handler.Bodies.Single(), Does.Contain("\"milestone\":3"));
+            Assert.That(handler.Bodies.Single(), Does.Contain("Follow-up"));
+        });
+    }
+
+    [Test]
+    public async Task ListMergedPullRequestsAsync_keepsOnlyPullsThatHaveMerged()
+    {
+        var pulls = await new GithubForgeCapability(Recorded(
+            ("GET /repos/acme/widgets/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1", ClosedPulls)))
+            .ListMergedPullRequestsAsync(Request());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pulls.Single().Number, Is.EqualTo(9));
+            Assert.That(pulls.Single().HeadRef, Is.EqualTo("agent-up/issue-3"));
+            Assert.That(pulls.Single().MilestoneNumber, Is.EqualTo(3));
+        });
+    }
+
     private static RecordedHandler Recorded() => Recorded(Array.Empty<(string Key, string Body)>());
 
     private static ForgeRequest Request() => new("token", "acme", "widgets", "topic");
@@ -919,7 +991,7 @@ public sealed class GithubApiProviderTests
     // here is a real issue, and the first carries the pull_request member that marks it.
     private const string RepositoryIssues = """
         [{"id":9,"number":5,"title":"A proposal","body":"","created_at":"2026-01-03T00:00:00Z","updated_at":"2026-01-04T00:00:00Z","html_url":"https://github.com/acme/widgets/pull/5","pull_request":{"url":"https://api.github.com/repos/acme/widgets/pulls/5"}},
-         {"id":7,"number":3,"title":"Restock","body":"do it","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/3","assignee":{"login":"bob"}}]
+         {"id":7,"number":3,"title":"Restock","body":"do it","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/3","state":"open","assignee":{"login":"bob"}}]
         """;
 
     /// <summary>One issue with no body member and a null title and URL, and one whose body is null.</summary>
@@ -930,5 +1002,19 @@ public sealed class GithubApiProviderTests
 
     private const string Opened = """
         {"id":1,"number":42,"title":"Title","html_url":"https://github.com/acme/widgets/pull/42","state":"open","head":{"ref":"topic","sha":"abc123"},"base":{"ref":"main"}}
+        """;
+
+    private const string Milestones = """
+        [{"id":8,"number":3,"title":"Checkout","description":"Never forget the cart.","html_url":"https://github.com/acme/widgets/milestone/3","state":"open","open_issues":2,"closed_issues":1}]
+        """;
+
+    private const string CreatedIssue = """
+        {"id":11,"number":11,"title":"Follow-up","body":"Do the rest.","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/11"}
+        """;
+
+    private const string ClosedPulls = """
+        [{"id":9,"number":9,"title":"Landed","html_url":"https://github.com/acme/widgets/pull/9","merged_at":"2026-01-02T00:00:00Z","body":"Closes #3","head":{"ref":"agent-up/issue-3"},"base":{"ref":"main"},"milestone":{"number":3}},
+         {"id":8,"number":8,"title":"Closed without merge","html_url":"https://github.com/acme/widgets/pull/8","merged_at":null,"head":{"ref":"topic"},"base":{"ref":"main"}},
+         {"id":7,"number":7,"title":"Bad merge date","html_url":"https://github.com/acme/widgets/pull/7","merged_at":"soon","head":{"ref":"topic"},"base":{"ref":"main"}}]
         """;
 }

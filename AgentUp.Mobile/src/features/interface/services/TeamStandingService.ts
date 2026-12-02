@@ -169,6 +169,7 @@ export function stateLabel(kind: TeamStandingKind): string {
 export function roleLabel(standing: TeamStanding): string | null {
   if (standing.role === 'developer') return 'Developer';
   if (standing.role === 'reviewer') return 'Reviewer';
+  if (standing.role === 'epicManager') return 'Epic manager';
   if (standing.role === 'other') return 'Custom role';
   return null;
 }

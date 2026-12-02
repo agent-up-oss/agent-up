@@ -802,6 +802,7 @@ test('a Demo member is the kind its role reviews as until a kind is chosen', () 
 
   assert.equal(json(service, 'GET', '/api/workspaces/hector/agent/member').kind, 'DevReviewer');
   assert.equal(json(service, 'GET', '/api/workspaces/lucy/agent/member').kind, 'PmReviewer');
+  assert.equal(json(service, 'GET', '/api/workspaces/mia/agent/member').kind, 'EpicManager');
   assert.equal(json(service, 'GET', '/api/workspaces/frank/agent/member').kind, 'Author');
 });
 
@@ -856,6 +857,22 @@ test('the Demo task source carries issue and pull request descriptions for the t
   assert.ok(issues.length > 0);
   assert.ok(issues.every((issue: { body?: string }) => (issue.body ?? '').length > 0));
   assert.match(pulls[0].body, /^Long product names/);
+});
+
+test('the Demo task source lists the example epic', () => {
+  const service = backend();
+  const epics = json(service, 'GET', '/api/task-source/epics');
+  assert.equal(epics[0].number, 1);
+  assert.equal(epics[0].title, 'Checkout that never forgets');
+  assert.equal(epics[0].kind, 'milestone');
+});
+
+test('the Demo task source lists the tickets hanging off the example epic', () => {
+  const service = backend();
+  const tickets = json(service, 'GET', '/api/task-source/epics/1/tickets');
+  assert.deepEqual(tickets.map((ticket: { number: number }) => ticket.number), [57, 61, 12]);
+  assert.match(tickets[0].url, /\/issues\/57$/);
+  assert.deepEqual(json(service, 'GET', '/api/task-source/epics/9/tickets'), []);
 });
 
 test('the Demo task source labels its issues and pulls and serves each conversation by number', () => {

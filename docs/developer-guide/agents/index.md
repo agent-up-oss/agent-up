@@ -97,9 +97,12 @@ A workspace may record one bound agent module id. Unbound is the interactive pic
 <DocFact label="get_task">The task the member is on: issue, stage, proposal and revision, the open revision's reviews, findings at `path:line`, each check's latest result with its log link, comments, and the next step. `workspace.read`.</DocFact>
 <DocFact label="submit_work">Authors only. Commits to `agent-up/issue-<n>`, pushes, and opens or updates the proposal with the summary. `git.write`.</DocFact>
 <DocFact label="submit_review">Reviewers only. verdict "approve" or "request_changes", a summary, findings at `path`/`line`, and up to six screenshot artifact ids the Server attaches on the host. Stops the reviewer's workspace and ends its task. `workspace.read`; an author is refused by the task service.</DocFact>
+<DocFact label="get_epic">Epic managers only. The epic they are judging and the ticket that just merged. `workspace.read`.</DocFact>
+<DocFact label="create_ticket">Epic managers only. Opens a follow-up issue on that epic. Does not end the assessment. `workspace.read`.</DocFact>
+<DocFact label="submit_epic_assessment">Epic managers only. `COMPLETE` or `MORE_TICKETS`. Stops the manager's workspace and ends that activation. `workspace.read`.</DocFact>
 </DocFacts>
 
-An agent that ends its turn without these still works: an author's reply becomes its summary, and a reviewer's `VERDICT:` line its verdict.
+An agent that ends its turn without these still works: an author's reply becomes its summary, a reviewer's `VERDICT:` line its verdict, and an epic manager's `ASSESSMENT:` line its assessment.
 
 ## Product decisions
 
@@ -109,7 +112,7 @@ Verdicts come back through the same space. `train_list_decisions` and `train_get
 
 ## Team members
 
-Each workspace is one team member: `Author`, `DevReviewer`, or `PmReviewer`. The kind fixes repository read and write, browser control, and who may submit reviews. Authors and dev reviewers run ACP coding CLIs; PM reviewers run the in-process `ollama` agent, which reaches the workspace only through pinned Agent-Up MCP tools. The contract is on Team members.
+Each workspace is one team member: `Author`, `DevReviewer`, `PmReviewer`, or `EpicManager`. The kind fixes repository read and write, browser control, and who may submit reviews. Authors and dev reviewers run ACP coding CLIs; PM reviewers and epic managers run the in-process `ollama` agent, which reaches the workspace only through pinned Agent-Up MCP tools. The contract is on Team members.
 
 ## Loop coverage
 

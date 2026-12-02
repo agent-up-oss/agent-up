@@ -93,7 +93,9 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
                 FirstAssigneeLogin(issue),
                 Labels(issue),
                 UserLogin(issue),
-                CommentCount(issue)))
+                CommentCount(issue),
+                MilestoneNumber(issue),
+                IssueState(issue)))
             .ToArray();
     }
 
@@ -149,6 +151,20 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
 
     private static int CommentCount(JsonElement item)
         => item.TryGetProperty("comments", out var count) && count.ValueKind == JsonValueKind.Number ? count.GetInt32() : 0;
+
+    private static int? MilestoneNumber(JsonElement item)
+    {
+        if (!item.TryGetProperty("milestone", out var milestone) || milestone.ValueKind != JsonValueKind.Object)
+            return null;
+        return milestone.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number
+            ? id.GetInt32()
+            : milestone.TryGetProperty("number", out var number) && number.ValueKind == JsonValueKind.Number
+                ? number.GetInt32()
+                : null;
+    }
+
+    private static string? IssueState(JsonElement item)
+        => item.TryGetProperty("state", out var state) ? state.GetString() : null;
 
     /// <summary>The one assignee the Tasks page draws. Forgejo can name several; we take the first.</summary>
     private static string? FirstAssigneeLogin(JsonElement issue)
@@ -591,7 +607,8 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
             NestedOwner(pull, "head"),
             Labels(pull),
             UserLogin(pull),
-            CommentCount(pull));
+            CommentCount(pull),
+            MilestoneNumber(pull));
     }
 
     public async Task<ForgeTokenAccess> ReadTokenAccessAsync(
@@ -692,6 +709,215 @@ public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, strin
         if (!repo.TryGetProperty("owner", out var owner) || owner.ValueKind != JsonValueKind.Object)
             return null;
         return owner.TryGetProperty("login", out var login) ? login.GetString() : null;
+    }
+
+    public async Task<IReadOnlyList<ForgeEpic>> ListEpicsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var listed = new List<ForgeEpic>();
+        listed.AddRange(Milestones(
+            await GetJsonOrEmptyAsync(
+                client,
+                $"repos/{request.Owner}/{request.Repository}/milestones?state=open&limit=100",
+                cancellationToken),
+            request));
+        var native = await TryGetJsonAsync(
+            client,
+            $"repos/{request.Owner}/{request.Repository}/issues?type=epics&state=open&limit=100",
+            cancellationToken);
+        if (native is { } epics)
+            listed.AddRange(NativeEpics(epics));
+        return listed;
+    }
+
+    public async Task<IReadOnlyList<ForgeIssue>> ListEpicTicketsAsync(
+        ForgeRequest request,
+        int epicNumber,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var issues = await GetJsonOrEmptyAsync(
+            client,
+            $"repos/{request.Owner}/{request.Repository}/issues?state=all&type=issues&milestones={epicNumber}&limit=100",
+            cancellationToken);
+        return Issues(issues);
+    }
+
+    public async Task<ForgeIssue?> CreateIssueAsync(
+        ForgeRequest request,
+        ForgeCreateIssueCommand command,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["title"] = command.Title,
+            ["body"] = command.Body
+        };
+        if (command.MilestoneNumber is { } milestone)
+            body["milestone"] = milestone;
+        using var response = await client.PostAsJsonAsync(
+            $"repos/{request.Owner}/{request.Repository}/issues",
+            body,
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
+        using var document = JsonDocument.Parse($"[{created.GetRawText()}]");
+        return Issues(document.RootElement).FirstOrDefault();
+    }
+
+    public async Task<IReadOnlyList<ForgeMergedPullRequest>> ListMergedPullRequestsAsync(
+        ForgeRequest request,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        var listed = new List<ForgeMergedPullRequest>();
+        for (var page = 1; page <= 2; page++)
+        {
+            var pulls = await GetJsonOrEmptyAsync(
+                client,
+                $"repos/{request.Owner}/{request.Repository}/pulls?state=closed&limit={PullPageSize}&page={page}",
+                cancellationToken);
+            if (pulls.ValueKind != JsonValueKind.Array || pulls.GetArrayLength() == 0)
+                break;
+            listed.AddRange(pulls.EnumerateArray().Select(MergedPull).OfType<ForgeMergedPullRequest>());
+            if (pulls.GetArrayLength() < PullPageSize)
+                break;
+        }
+
+        return listed;
+    }
+
+    private static async Task<JsonElement> GetJsonOrEmptyAsync(
+        HttpClient client,
+        string path,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var value = await client.GetFromJsonAsync<JsonElement>(path, Json, cancellationToken);
+            return value.ValueKind == JsonValueKind.Undefined ? default : value;
+        }
+        catch (HttpRequestException)
+        {
+            return default;
+        }
+    }
+
+    private static async Task<JsonElement?> TryGetJsonAsync(
+        HttpClient client,
+        string path,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await client.GetAsync(path, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return null;
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    private IReadOnlyList<ForgeEpic> Milestones(JsonElement milestones, ForgeRequest request)
+    {
+        if (milestones.ValueKind != JsonValueKind.Array)
+            return [];
+        return milestones.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.Object)
+            .Select(item =>
+            {
+                var number = item.TryGetProperty("number", out var numbered) && numbered.ValueKind == JsonValueKind.Number
+                    ? numbered.GetInt32()
+                    : item.GetProperty("id").GetInt32();
+                var url = item.TryGetProperty("html_url", out var html) ? html.GetString() ?? "" : "";
+                if (url.Length == 0)
+                    url = MilestoneUrl(request, number);
+                return new ForgeEpic(
+                    "milestone:" + (item.TryGetProperty("id", out var id) ? id.GetRawText() : $"{number}"),
+                    number,
+                    item.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
+                    item.TryGetProperty("description", out var description) ? description.GetString() ?? "" : "",
+                    url,
+                    item.TryGetProperty("state", out var state) ? state.GetString() ?? "open" : "open",
+                    item.TryGetProperty("open_issues", out var open) && open.ValueKind == JsonValueKind.Number ? open.GetInt32() : 0,
+                    item.TryGetProperty("closed_issues", out var closed) && closed.ValueKind == JsonValueKind.Number ? closed.GetInt32() : 0,
+                    item.TryGetProperty("due_on", out var due) && due.ValueKind == JsonValueKind.String ? due.GetDateTimeOffset() : null);
+            })
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Forgejo 11 milestones omit <c>html_url</c>. The web page is still
+    /// <c>/{owner}/{repo}/milestone/{n}</c> on that origin.
+    /// </summary>
+    private string MilestoneUrl(ForgeRequest request, int number)
+    {
+        var origin = string.IsNullOrWhiteSpace(request.EndpointUrl)
+            ? OriginFromApiBase()
+            : request.EndpointUrl.TrimEnd('/');
+        return origin.Length == 0
+            ? ""
+            : $"{origin}/{request.Owner}/{request.Repository}/milestone/{number}";
+    }
+
+    private string OriginFromApiBase()
+    {
+        var api = _apiBaseUrl.TrimEnd('/');
+        const string suffix = "/api/v1";
+        return api.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            ? api[..^suffix.Length]
+            : api;
+    }
+
+    private static IReadOnlyList<ForgeEpic> NativeEpics(JsonElement epics)
+    {
+        if (epics.ValueKind != JsonValueKind.Array)
+            return [];
+        return epics.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.Object && !LooksLikeOrdinaryIssue(item))
+            .Select(item => new ForgeEpic(
+                "epic:" + item.GetProperty("id").GetRawText(),
+                item.GetProperty("number").GetInt32(),
+                item.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
+                item.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "",
+                item.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : "",
+                item.TryGetProperty("state", out var state) ? state.GetString() ?? "open" : "open",
+                0,
+                0,
+                Kind: "epic"))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Forgejo 11 ignores <c>type=epics</c> and returns ordinary issues. Those carry a
+    /// <c>milestone</c> object; a native epic does not.
+    /// </summary>
+    private static bool LooksLikeOrdinaryIssue(JsonElement item)
+        => item.TryGetProperty("milestone", out var milestone) && milestone.ValueKind == JsonValueKind.Object;
+
+    private static ForgeMergedPullRequest? MergedPull(JsonElement pull)
+    {
+        if (!pull.TryGetProperty("merged_at", out var merged) || merged.ValueKind != JsonValueKind.String)
+            return null;
+        if (!merged.TryGetDateTimeOffset(out var mergedAt))
+            return null;
+        return new ForgeMergedPullRequest(
+            pull.GetProperty("id").GetRawText(),
+            pull.GetProperty("number").GetInt32(),
+            pull.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
+            pull.TryGetProperty("html_url", out var url) ? url.GetString() ?? "" : "",
+            Nested(pull, "head", "ref") ?? "",
+            Nested(pull, "base", "ref") ?? "",
+            mergedAt,
+            pull.TryGetProperty("body", out var body) ? body.GetString() : null,
+            MilestoneNumber(pull));
     }
 
     private HttpClient CreateClient(string token, string? endpointUrl = null)

@@ -11,6 +11,7 @@ using AgentUp.Desktop.DesignSystem;
 using AgentUp.Desktop.Features.Agents.ViewModels;
 using AgentUp.Desktop.Features.Applications.ViewModels;
 using AgentUp.Desktop.Features.Capabilities.ViewModels;
+using AgentUp.Desktop.Features.Interface.Models;
 using AgentUp.Desktop.Features.Interface.Services;
 using AgentUp.Desktop.Features.Interface.ViewModels;
 using AgentUp.Desktop.Features.Ports.ViewModels;
@@ -28,6 +29,7 @@ public partial class CommandCenterView : UserControl
     private bool _validationsOpen;
     private string? _runningFlowId;
     private readonly CommandCenterTaskSourceBoard _board = new();
+    private readonly TaskSheetView _sheet = new();
     private string? _applied;
     private string? _heldScene;
     private string? _heldChrome;
@@ -36,6 +38,19 @@ public partial class CommandCenterView : UserControl
     public CommandCenterView()
     {
         InitializeComponent();
+        TaskSheetHost.Child = _sheet;
+        _sheet.Closed += () =>
+        {
+            _board.PopTask();
+            ShowSheet();
+        };
+        _sheet.OpenTask += id =>
+        {
+            _board.PushTask(id);
+            ShowSheet();
+        };
+        _sheet.OpenMember += OpenManager;
+        _sheet.OpenUrl += url => _ = LaunchUrl(url);
         Scene.ActionInvoked += OnAction;
         // Bubble, after the control under the pointer has handled the press. A tunnel handler
         // started a window drag before that control saw the click, so the click never landed.
@@ -59,7 +74,13 @@ public partial class CommandCenterView : UserControl
             void OnBridgeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => Apply();
             bridge.PropertyChanged += OnBridgeChanged;
             Disposable.Create(() => bridge.PropertyChanged -= OnBridgeChanged).DisposeWith(_subscriptions);
+            Watch(bridge.Team);
         }
+        main.Overview.OpenHeldWorkCommand.Subscribe(unit =>
+            {
+                _ = OpenHeldWorkAsync(center, main.Sidebar.SelectedWorkspace?.Id);
+            })
+            .DisposeWith(_subscriptions);
         main.Login.WhenAnyValue(login => login.IsVisible).Subscribe(_ => Apply()).DisposeWith(_subscriptions);
         main.WhenAnyValue(item => item.AddressBarUrl).Subscribe(_ => Apply()).DisposeWith(_subscriptions);
         main.WhenAnyValue(item => item.SelectedSubTab).Subscribe(_ => Apply()).DisposeWith(_subscriptions);
@@ -132,6 +153,10 @@ public partial class CommandCenterView : UserControl
         PlaceChatSettings(center);
         var swapped = PlaceSceneSurfaces(center, main);
         var team = center.Bridge?.Team.Select(row => row.Standing).ToArray() ?? [];
+        var held = center.Agent;
+        main.Overview.SetHeldWork(
+            held?.TaskNumber is int number ? (held.Role == TeamRoleKind.EpicManager ? "Epic" : "Issue") : null,
+            held?.TaskNumber is int task ? $"#{task}" : null);
         if (center.Agent?.WorkspaceId is { Length: > 0 } memberId)
             _board.ShowAuthTab(memberId);
         else if (string.IsNullOrEmpty(_board.AuthTab))
@@ -187,23 +212,30 @@ public partial class CommandCenterView : UserControl
             main.Agent.SystemPrompt,
             main.Agent.CustomizationPrompt,
             main.Agent.DefaultSystemPrompt,
-            main.Agent.PromptOverwrite));
+            main.Agent.PromptOverwrite,
+            _board.VisibleEpics));
         if (center.SceneId is "agent-settings")
             binding.State["chatSettings"] = "1";
         var stamp = Stamp(center.SceneId, binding);
-        if (stamp == _applied) return;
+        if (stamp == _applied)
+        {
+            ShowSheet();
+            return;
+        }
         var app = binding.State.TryGetValue("app", out var selectedApp) ? selectedApp : "";
         var chrome = tool + "|" + browser + "|" + (running is not null) + "|" + binding.State.ContainsKey("checks") + "|" + binding.State.ContainsKey("collapsed") + "|" + app;
         if (!swapped && _heldScene == center.SceneId && _heldChrome == chrome && HostsNativeView())
         {
             _applied = stamp;
             ShowAddress(binding.Text);
+            ShowSheet();
             return;
         }
         _applied = stamp;
         _heldScene = center.SceneId;
         _heldChrome = chrome;
         Scene.Apply(center.SceneId, binding.Text, binding.Items, binding.State);
+        ShowSheet();
     }
 
     private static string Stamp(string scene, CommandCenterSceneBinding binding)
@@ -367,6 +399,9 @@ public partial class CommandCenterView : UserControl
             case "tasks-pm-review":
                 ShowTasksTab("pm");
                 break;
+            case "tasks-epics":
+                ShowTasksTab("epics");
+                break;
             case "nav-settings":
                 center.ShowNav(2);
                 if (main.Modules is { } listed) _ = listed.RefreshAsync();
@@ -430,6 +465,9 @@ public partial class CommandCenterView : UserControl
             case "open-workspace":
                 Open(center, action.Id);
                 break;
+            case "open-member-task":
+                _ = OpenHeldWorkAsync(center, action.Id);
+                break;
             case "forge-tab":
                 _board.ShowForgeTab(action.Id);
                 Apply();
@@ -443,7 +481,13 @@ public partial class CommandCenterView : UserControl
             case "open-repo":
                 OpenRepository(center, action.Id);
                 break;
+            case "open-task":
+                _board.PushTask(action.Id);
+                ShowSheet();
+                break;
             case "tasks-back":
+                _board.CloseTask();
+                ShowSheet();
                 _board.CloseRepository(center.Tasks);
                 if (center.Tasks is { } tasks)
                     _ = tasks.ReadAsync();
@@ -637,7 +681,62 @@ public partial class CommandCenterView : UserControl
     {
         if (!_board.OpenRepository(id, center.Tasks))
             return;
+        _board.CloseTask();
+        ShowSheet();
         _ = LoadOpenRepository(center);
+    }
+
+    private void ShowSheet()
+    {
+        if (DataContext is not MainViewModel main || main.CommandCenter is not { } center)
+        {
+            TaskSheetHost.IsVisible = false;
+            return;
+        }
+
+        var team = center.Bridge?.Team.Select(row => row.Standing).ToArray() ?? [];
+        var detail = _board.OpenedDetail(center.Tasks, team);
+        if (detail is null)
+        {
+            TaskSheetHost.IsVisible = false;
+            return;
+        }
+
+        _sheet.Show(detail);
+        TaskSheetHost.IsVisible = true;
+    }
+
+    private async Task OpenHeldWorkAsync(CommandCenterViewModel center, string? memberId)
+    {
+        var team = center.Bridge?.Team.Select(row => row.Standing).ToArray() ?? [];
+        var standing = CommandCenterTaskSourceBoard.StandingOf(team, center.Agent, memberId);
+        if (standing is null)
+            return;
+
+        center.ShowNav(1);
+        if (!await _board.OpenHeldWorkAsync(standing, center.Tasks, center.TaskSource))
+            return;
+
+        ShowSheet();
+        Apply();
+    }
+
+    private void OpenManager(string workspaceId)
+    {
+        if (DataContext is not MainViewModel main || main.CommandCenter is not { } center)
+            return;
+        _board.CloseTask();
+        ShowSheet();
+        _board.CloseRepository(center.Tasks);
+        center.ShowNav(0);
+        Open(center, workspaceId);
+        Apply();
+    }
+
+    private async Task LaunchUrl(Uri url)
+    {
+        if (TopLevel.GetTopLevel(this) is { } top)
+            await top.Launcher.LaunchUriAsync(url);
     }
 
     private async Task LoadOpenRepository(CommandCenterViewModel center)

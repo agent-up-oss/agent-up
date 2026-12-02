@@ -6,6 +6,7 @@ import {
   statusLedRole,
   workspaceLedState,
   workspaceLifecycleControls,
+  workspaceBranchLabel,
   workspaceShowsApplications,
   workspaceStatusLabel,
 } from './WorkspaceStatusProvider';
@@ -39,6 +40,14 @@ test('status labels keep lifecycle text until the workspace is running', () => {
   assert.equal(workspaceStatusLabel('Running'), 'Running');
   assert.equal(workspaceStatusLabel('Failed', 'Unhealthy'), 'Failed');
   assert.equal(workspaceStatusLabel('Degraded', 'Healthy'), 'Degraded');
+});
+
+test('the workspace card names the branch, or that it is not on one', () => {
+  assert.equal(workspaceBranchLabel('main'), 'main');
+  assert.equal(workspaceBranchLabel('feat/44-restock'), 'feat/44-restock');
+  assert.equal(workspaceBranchLabel(''), 'not on a git branch');
+  assert.equal(workspaceBranchLabel('   '), 'not on a git branch');
+  assert.equal(workspaceBranchLabel(null), 'not on a git branch');
 });
 
 test('workspaces keep presenting application rows while offline', () => {

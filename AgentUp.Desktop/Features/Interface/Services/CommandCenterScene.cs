@@ -102,7 +102,8 @@ public sealed record CommandCenterSceneInput(
     string SystemPrompt = "",
     string CustomizationPrompt = "",
     string DefaultSystemPrompt = "",
-    bool PromptOverwrite = false);
+    bool PromptOverwrite = false,
+    IReadOnlyList<CommandCenterTaskSlot>? Epics = null);
 
 /// <summary>One application of the open workspace, as its tab shows it.</summary>
 public sealed record CommandCenterApplicationSlot(string Name, bool Running);
@@ -147,6 +148,7 @@ public static class CommandCenterScene
         binding.Items["queue"] = input.Tasks.Select(Task).ToArray();
         binding.Items["devReview"] = (input.DevReviews ?? []).Select(Task).ToArray();
         binding.Items["pmReview"] = (input.PmReviews ?? []).Select(Task).ToArray();
+        binding.Items["epics"] = (input.Epics ?? []).Select(Task).ToArray();
         binding.Items["repos"] = (input.Repositories ?? []).Select(Repository).ToArray();
         binding.Text["repository"] = input.OpenRepository ?? "";
         binding.Text["forgeDetail"] = input.ForgeDetail;
@@ -178,7 +180,7 @@ public static class CommandCenterScene
             binding.State["repoList"] = "1";
         else
             binding.State["repoOpen"] = "1";
-        // The Tasks board shows one of its three queues; the scene marks the tab and the page.
+        // The Tasks board shows one of its four queues; the scene marks the tab and the page.
         binding.State["tasksTab"] = input.TasksTab;
         binding.State[$"{input.TasksTab}Tab"] = "1";
         binding.Items["flows"] = input.Flows.Select(Flow).ToArray();
@@ -321,8 +323,14 @@ public static class CommandCenterScene
         var text = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = standing.DisplayName,
-            ["task"] = standing.TaskLabel ?? "No task in hand",
+            ["task"] = standing.Role == TeamRoleKind.EpicManager && standing.TaskLabel is { Length: > 0 } epic
+                ? $"Epic {epic}"
+                : standing.TaskLabel ?? "No task in hand",
         };
+        if (standing.TaskNumber is not null)
+            parts.Add("task");
+        else
+            parts.Add("idle");
         if (standing.Reason is { Length: > 0 } reason)
         {
             parts.Add("messages");
@@ -590,6 +598,17 @@ public static class CommandCenterScene
                 _ => "Waiting for a reviewer",
             },
             review.Standing))).ToArray();
+
+    /// <summary>One row per open epic on the Tasks board's Epics tab.</summary>
+    public static IReadOnlyList<CommandCenterTaskSlot> EpicRows(
+        IReadOnlyList<TaskSourceEpic> epics,
+        string repo)
+        => epics.Select(epic => new CommandCenterTaskSlot(
+            epic.Id,
+            $"#{epic.Number} · {epic.Title}",
+            repo,
+            $"{epic.ClosedTickets} closed / {epic.OpenTickets} open",
+            "epic")).ToArray();
 
     private static string? Read(IReadOnlyDictionary<string, string>? fields, string key)
         => fields is not null && fields.TryGetValue(key, out var value) ? value : null;
