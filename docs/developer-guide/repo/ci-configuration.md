@@ -165,7 +165,8 @@ Packaged Desktop and Mobile store/web builds send to sentry.io org
 `agent-up-oss`. Mobile production web builds read Cloudflare Pages
 `SENTRY_DSN_MOBILE_WEB` (`SENTRY_DSN_MOBILE` remains a fallback). If
 `EXPO_PUBLIC_SENTRY_DSN` is already set in that environment, it wins.
-Native store builds read GitHub `SENTRY_DSN_MOBILE_IOS` or
+A leftover self-hosted `SENTRY_DSN_MOBILE` still sends there, not to
+sentry.io. Native store builds read GitHub `SENTRY_DSN_MOBILE_IOS` or
 `SENTRY_DSN_MOBILE_ANDROID`. A set DSN is always on.
 
 GitHub `SENTRY_AUTH_TOKEN` is the organization token the iOS and Android

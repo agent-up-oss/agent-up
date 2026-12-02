@@ -26,7 +26,7 @@ a no-op.
 | `agent-up-desktop` | Packaged Desktop |
 | `agent-up-mobile-ios` | Mobile iOS store archive (CI) |
 | `agent-up-mobile-android` | Mobile Android store bundle (CI) |
-| `agent-up-mobile-web` | Mobile Cloudflare Pages web export, only when that project's DSN is configured |
+| `agent-up-mobile-web` | Mobile Cloudflare Pages web export. Events reach sentry.io only when `SENTRY_DSN_MOBILE_WEB` is set; a leftover `SENTRY_DSN_MOBILE` stays on self-hosted |
 
 Server and CLI stay on the GitOps self-hosted Sentry. Those four projects
 (`agent-up-server`, `agent-up-desktop`, `agent-up-cli`, `agent-up-mobile`)
@@ -60,7 +60,7 @@ Do not mint Sentry auth tokens at runtime.
 
 The Mobile Expo config appends `@sentry/react-native/expo` with org `agent-up-oss` and EU `https://de.sentry.io/`. `disableAutoUpload` stays true until GitHub `SENTRY_AUTH_TOKEN` is present, then the iOS and Android store jobs upload source maps and native debug files for that store project's DSN. It does not set `useNativeInit`: starting Sentry before Hermes has aborted iOS launches. Metro stays the Expo default plus the singleton resolver; `withSentryConfig` is not applied, because wrapping the Release serializer left the iOS simulator on the Expo splash until **Mobile · Boot the iOS client** timed out. Native maps still upload through the Expo Xcode/Gradle phases; web maps still upload from `expo export --source-maps external`. Unset DSN keeps `Sentry.init` a no-op. The web export only inlines `process.env.EXPO_PUBLIC_SENTRY_DSN` when that name is a static member access; a dynamic `env[name]` lookup leaves the Cloudflare bundle with no DSN. Cloudflare Pages also needs `SENTRY_AUTH_TOKEN` for web source maps; GitHub's token does not reach that build. Session Replay uses that same SDK: `browserReplayIntegration` on web and `mobileReplayIntegration` on iOS and Android. Do not add a second `@sentry/react` package. Do not put `SENTRY_AUTH_TOKEN` in the app bundle.
 
-Local Desktop `.env` may set `SENTRY_DSN`. Local Mobile may set `EXPO_PUBLIC_SENTRY_DSN`. A set DSN always reports crashes for that product.
+Local Desktop `.env` may set `SENTRY_DSN`. Local Mobile reads `EXPO_PUBLIC_SENTRY_DSN` only; `SENTRY_DSN` has no effect there. A set variable for that product always reports crashes.
 
 CI secret names are listed in [CI Configuration](./ci-configuration.md).
 Cluster project creation lives in the GitOps `sentry-configurator` app.
