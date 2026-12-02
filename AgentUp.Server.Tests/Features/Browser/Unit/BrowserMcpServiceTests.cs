@@ -1,3 +1,4 @@
+using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Applications.DTOs;
 using AgentUp.Server.Features.Audit.Controllers;
 using AgentUp.Server.Features.Audit.Interfaces;
@@ -372,6 +373,59 @@ public sealed class BrowserMcpServiceTests
     }
 
     [Test]
+    public async Task NavigateAsync_BlocksAnAllowlistedDomainForEveryMemberButAnEpicManager()
+    {
+        var store = new BrowserSessionStore();
+        var (registry, workspaceId) = await RegistryWithWorkspaceAsync();
+        var access = new ExternalAccessHarness(registry, new FixedHostResolver());
+        access.Make(workspaceId, TeamMemberKind.PmReviewer);
+        access.Commit(ServerDomain.StagingDomain);
+        var service = Service(store, registry: registry, access: access);
+
+        var result = await service.NavigateAsync(workspaceId, $"https://{ServerDomain.StagingDomain}/", CancellationToken.None);
+
+        Assert.That(result.Message, Does.Contain("only this workspace's allocated local application ports"));
+    }
+
+    [Test]
+    public async Task NavigateAsync_letsAnEpicManagerOpenADomainItsBranchAllowlists()
+    {
+        var store = new BrowserSessionStore();
+        var (registry, workspaceId) = await RegistryWithWorkspaceAsync();
+        var access = new ExternalAccessHarness(registry, new FixedHostResolver());
+        access.Make(workspaceId, TeamMemberKind.EpicManager);
+        access.Commit(ServerDomain.StagingDomain);
+        var service = Service(store, registry: registry, access: access);
+        var resultTask = service.NavigateAsync(workspaceId, $"https://{ServerDomain.StagingDomain}/epics", CancellationToken.None);
+
+        var command = await store.TryDequeueAsync([workspaceId], TimeSpan.FromSeconds(1), CancellationToken.None);
+        store.CompleteCommand(new BrowserCommandResultDto(command!.CommandId, true, "{}", null));
+        var result = await resultTask;
+
+        Assert.That(result.Succeeded, Is.True, result.Message);
+    }
+
+    [Test]
+    public async Task NavigateAsync_refusesAnEpicManagerADomainItsBranchDoesNotList()
+    {
+        var store = new BrowserSessionStore();
+        var (registry, workspaceId) = await RegistryWithWorkspaceAsync();
+        var access = new ExternalAccessHarness(registry, new FixedHostResolver());
+        access.Make(workspaceId, TeamMemberKind.EpicManager);
+        access.Commit(ServerDomain.StagingDomain);
+        var service = Service(store, registry: registry, access: access);
+
+        var result = await service.NavigateAsync(workspaceId, $"https://{ServerDomain.UnlistedDomain}/", CancellationToken.None);
+        var dequeued = await store.TryDequeueAsync([workspaceId], TimeSpan.FromMilliseconds(100), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Message, Does.Contain(ServerDomain.UnlistedDomain).And.Contain("epicManager.allowedDomains"));
+            Assert.That(dequeued, Is.Null);
+        });
+    }
+
+    [Test]
     public async Task NavigateAsync_BlocksLoopbackUrlOutsideWorkspaceAllocatedHttpPorts()
     {
         var store = new BrowserSessionStore();
@@ -420,14 +474,16 @@ public sealed class BrowserMcpServiceTests
         BrowserSessionStore store,
         InMemoryAuditEventRepository? events = null,
         WorkspaceRegistry? registry = null,
-        IAuditArtifactRepository? artifacts = null)
+        IAuditArtifactRepository? artifacts = null,
+        ExternalAccessHarness? access = null)
     {
         registry ??= ServerTestComposition.CreateRegistry();
         return new BrowserMcpService(
             store,
             CreateAuditController(registry, events, artifacts),
             new WorkspaceQueryController(registry),
-            CreateHeadlessBrowserSessionManager());
+            CreateHeadlessBrowserSessionManager(),
+            (access ?? new ExternalAccessHarness(registry, new FixedHostResolver())).Controller);
     }
 
     private static HeadlessBrowserSessionManager CreateHeadlessBrowserSessionManager()

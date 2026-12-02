@@ -11,7 +11,7 @@ namespace AgentUp.Server.Features.Browser.Controllers;
 public sealed class BrowserMcpTools(BrowserMcpService browser)
 {
     [McpServerTool(Name = "browser_navigate", Title = "Navigate Browser")]
-    [Description("Navigate the workspace browser to a URL. Use the workspace id and allocated HTTP port returned by start_workspace. If navigation fails or times out, inspect the workspace console immediately through Orchestration MCP before retrying browser actions.")]
+    [Description("Navigate the workspace browser to a URL. Use the workspace id and allocated HTTP port returned by start_workspace. An epic manager may also open the external domains its branch lists under epicManager.allowedDomains in agent-up.json. If navigation fails or times out, inspect the workspace console immediately through Orchestration MCP before retrying browser actions.")]
     public Task<McpToolResult> Navigate(
         [Description("Registered workspace ID.")] string workspaceId,
         [Description("The URL to navigate to.")] string url,

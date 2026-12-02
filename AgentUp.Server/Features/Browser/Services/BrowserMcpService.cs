@@ -4,6 +4,7 @@ using AgentUp.Browser.Streaming;
 using AgentUp.Browser.Streaming.Models;
 using AgentUp.Server.Features.Audit.Controllers;
 using AgentUp.Server.Features.Audit.Models;
+using AgentUp.Server.Features.ExternalAccess.Controllers;
 using AgentUp.Server.Features.Workspaces.Controllers;
 using AgentUp.Server.Shared.Interfaces;
 using System.Threading.Channels;
@@ -15,14 +16,15 @@ public sealed class BrowserMcpService(
     BrowserSessionStore store,
     AuditController audit,
     WorkspaceQueryController workspaces,
-    HeadlessBrowserSessionManager manager)
+    HeadlessBrowserSessionManager manager,
+    ExternalAccessController externalAccess)
 {
     private static readonly TimeSpan DispatchGrace = TimeSpan.FromSeconds(5);
     private const int MaxInlineScreenshotBytes = 220 * 1024;
 
     public async Task<McpToolResult> NavigateAsync(string workspaceId, string url, CancellationToken ct)
     {
-        var validation = ValidateNavigationUrl(workspaceId, url);
+        var validation = await ValidateNavigationUrlAsync(workspaceId, url, ct);
         if (validation is not null)
         {
             var failed = new McpToolResult(false, validation);
@@ -297,14 +299,22 @@ public sealed class BrowserMcpService(
         }
     }
 
-    private string? ValidateNavigationUrl(string workspaceId, string url)
+    /// <summary>
+    /// Loopback URLs must name one of this workspace's HTTP application ports. Any other host is
+    /// refused unless this workspace is an epic manager and its branch allowlists that domain;
+    /// the epic manager's browser also runs behind an egress proxy that enforces the same list
+    /// for every request the page makes.
+    /// </summary>
+    private async Task<string?> ValidateNavigationUrlAsync(string workspaceId, string url, CancellationToken ct)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             return "Browser navigation blocked: URL must be absolute.";
         if (uri.Scheme is not ("http" or "https"))
             return "Browser navigation blocked: only HTTP and HTTPS URLs are allowed.";
         if (!uri.IsLoopback)
-            return "Browser navigation blocked: only this workspace's allocated local application ports are allowed.";
+            return await externalAccess.NavigationRefusalAsync(workspaceId, uri.IdnHost, ct) is { } refusal
+                ? $"Browser navigation blocked: {refusal}"
+                : null;
 
         var workspace = workspaces.GetById(workspaceId);
         if (workspace is null)

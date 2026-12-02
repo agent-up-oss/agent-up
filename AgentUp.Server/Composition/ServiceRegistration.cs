@@ -1,3 +1,7 @@
+using AgentUp.Server.Features.ExternalAccess.Controllers;
+using AgentUp.Server.Features.ExternalAccess.Interfaces;
+using AgentUp.Server.Features.ExternalAccess.Providers;
+using AgentUp.Server.Features.ExternalAccess.Services;
 using System.Text.Json.Serialization;
 using AgentUp.CommitPolicy.Features.CommitPolicy.Providers;
 using AgentUp.Capabilities.Common.Features.NixRuntime.Controllers;
@@ -504,6 +508,10 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<VerificationMcpService>();
         builder.Services.AddSingleton<CommitQueueMcpService>();
         builder.Services.AddSingleton<IProcessExitCode, ProcessExitCode>();
+        builder.Services.AddSingleton<IEgressProxyFactory, EgressProxyFactory>();
+        builder.Services.AddSingleton<IExternalHostResolver, DnsExternalHostResolver>();
+        builder.Services.AddSingleton<ExternalAccessService>();
+        builder.Services.AddSingleton<ExternalAccessController>();
         builder.Services.AddSingleton<BrowserSessionStore>();
         builder.Services.AddSingleton<BrowserMcpService>();
         builder.Services.AddSingleton<BrowserMcpTools>();
@@ -546,7 +554,10 @@ public static class ServiceRegistration
                 sp.GetRequiredService<BrowserRemoteDisplayService>(),
                 sp.GetRequiredService<WorkspaceStreamStateService>(),
                 sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<HeadlessBrowserSessionManager>>(),
-                configuredExecutablePath: sp.GetRequiredService<IConfiguration>()["Browser:ExecutablePath"]));
+                configuredExecutablePath: sp.GetRequiredService<IConfiguration>()["Browser:ExecutablePath"],
+                // Resolved per launch rather than at construction: External access reads team
+                // members, which sit downstream of services that already use this manager.
+                proxyServerFor: workspaceId => sp.GetRequiredService<ExternalAccessController>().BrowserProxy(workspaceId)));
         builder.Services.AddHostedService(sp =>
             sp.GetRequiredService<HeadlessBrowserSessionManager>());
         builder.Services.AddSingleton<CdpBrowserExecutor>();
