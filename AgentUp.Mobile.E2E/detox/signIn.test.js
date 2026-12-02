@@ -326,6 +326,22 @@ async function fill(testId, value) {
   // UkMWuAYa7eGG- land as AYa7eGG-UkMWu) and left iOS Connect on the form because the
   // Server URL was typed the same way.
   await field.typeText(value);
+  // iOS Smart Dashes still rewrite "--" to an em dash through the keyboard, even with
+  // autoCorrect off. The CLI issued the ASCII code; submitting the rewritten value fails.
+  if (device.getPlatform() === 'ios') {
+    let last = '';
+    try {
+      const attrs = await field.getAttributes();
+      last = typeof attrs.text === 'string' && attrs.text.length > 0
+        ? attrs.text
+        : typeof attrs.value === 'string' ? attrs.value : '';
+    } catch {
+      last = '';
+    }
+    if (last !== value) {
+      await field.replaceText(value);
+    }
+  }
 }
 
 async function waitUntilFieldHolds(testId, expected, timeoutMs = 15_000) {
