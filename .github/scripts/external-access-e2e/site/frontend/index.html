@@ -1,0 +1,15 @@
+<!doctype html>
+<title>Harbor staging</title>
+<h1>Harbor staging</h1>
+<p id="api">api: pending</p>
+<p id="admin">admin: pending</p>
+<script>
+  const show = (id, text) => { document.getElementById(id).textContent = text; };
+  fetch('http://api.staging.harbor.test/status')
+    .then(response => response.json())
+    .then(body => show('api', 'api: ' + body.status))
+    .catch(() => show('api', 'api: failed'));
+  fetch('http://admin.harbor.test/')
+    .then(response => response.ok ? show('admin', 'admin: reachable') : show('admin', 'admin: blocked'))
+    .catch(() => show('admin', 'admin: blocked'));
+</script>

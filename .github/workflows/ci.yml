@@ -434,6 +434,12 @@ jobs:
             results: agent-e2e
             nix: true
             timeout: 30
+          - leg: external-access
+            title: Epic manager external access
+            run: ./.github/scripts/run-external-access-e2e.sh
+            results: external-access-e2e
+            nix: true
+            timeout: 20
           - leg: cpu-inference
             title: Loop on CPU inference
             run: ./.github/scripts/run-loop-inference.sh
