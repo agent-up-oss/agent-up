@@ -13,7 +13,7 @@ namespace AgentUp.Server.Tests.Features.Security.Controller;
 [TestFixture]
 public sealed class SecurityToolSurfaceTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "agentup-security-surface-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Join(Path.GetTempPath(), "agentup-security-surface-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
     {

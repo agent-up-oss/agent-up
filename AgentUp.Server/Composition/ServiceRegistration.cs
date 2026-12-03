@@ -221,7 +221,8 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<AgentLoginCallbackRelay>();
         builder.Services.AddSingleton<IAgentSubscriptionLoginProvider, AgentSubscriptionLoginProvider>();
         builder.Services.AddHttpClient(OllamaChatModelProvider.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5));
-        builder.Services.AddHttpClient(LoopbackMcpClientProvider.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(2));
+        // Security tools run inside one MCP call; a deep sqlmap pass budgets seven minutes.
+        builder.Services.AddHttpClient(LoopbackMcpClientProvider.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(10));
         builder.Services.AddSingleton<IInProcessChatModel, OllamaChatModelProvider>();
         builder.Services.AddSingleton<ILoopbackMcpClient, LoopbackMcpClientProvider>();
         builder.Services.AddSingleton<InProcessToolCatalogProvider>();

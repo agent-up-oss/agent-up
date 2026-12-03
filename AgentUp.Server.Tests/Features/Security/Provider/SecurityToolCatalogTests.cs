@@ -97,6 +97,28 @@ public sealed class SecurityToolCatalogTests
     }
 
     [Test]
+    public void Credential_brute_against_an_https_target_selects_the_tls_form_module()
+    {
+        var secure = Target with { Scheme = "https" };
+
+        var call = _catalog.Build("security_credential_brute", secure, Range, new SecurityRunOptions(), Wordlists);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(call.Arguments, Does.Contain("https-post-form"));
+            Assert.That(call.Arguments, Does.Not.Contain("http-post-form"));
+        });
+    }
+
+    [Test]
+    public void Sql_inject_runs_batched_so_a_redirect_question_cannot_stall_or_widen_the_request()
+    {
+        var call = _catalog.Build("security_sql_inject", Target, Range, new SecurityRunOptions(), Wordlists);
+
+        Assert.That(call.Arguments, Does.Contain("--batch"));
+    }
+
+    [Test]
     public void Credential_brute_with_one_named_username_drops_the_user_wordlist()
     {
         var call = _catalog.Build(

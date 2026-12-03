@@ -6,7 +6,7 @@ namespace AgentUp.Server.Tests.Features.Security.Provider;
 [TestFixture]
 public sealed class SecuritySandboxLaunchTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "agentup-security-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Join(Path.GetTempPath(), "agentup-security-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
     {
@@ -53,7 +53,7 @@ public sealed class SecuritySandboxLaunchTests : IDisposable
     [Test]
     public void ResolveOnPath_finds_an_allowlisted_tool_through_the_search_path_only()
     {
-        var bin = Path.Combine(_root, "bin");
+        var bin = Path.Join(_root, "bin");
         Directory.CreateDirectory(bin);
         var tool = Path.Join(bin, "nmap");
         File.WriteAllText(tool, "#!/bin/sh\n");
@@ -61,7 +61,7 @@ public sealed class SecuritySandboxLaunchTests : IDisposable
         Assert.Multiple(() =>
         {
             Assert.That(SecurityToolCommands.ResolveOnPath("nmap", bin), Is.EqualTo(tool));
-            Assert.That(SecurityToolCommands.ResolveOnPath("nmap", Path.Combine(_root, "elsewhere")), Is.Null);
+            Assert.That(SecurityToolCommands.ResolveOnPath("nmap", Path.Join(_root, "elsewhere")), Is.Null);
         });
     }
 
@@ -91,7 +91,7 @@ public sealed class SecuritySandboxLaunchTests : IDisposable
     public void SandboxArguments_bind_wordlists_read_only_and_nothing_outside_the_security_root()
     {
         var wordlist = WriteWordlist();
-        var outside = Path.Combine(_root + ".outside", "secret.txt");
+        var outside = Path.Join(_root + ".outside", "secret.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(outside)!);
         File.WriteAllText(outside, "x");
         var runner = new SecuritySandboxRunner(_root);
@@ -116,7 +116,7 @@ public sealed class SecuritySandboxLaunchTests : IDisposable
 
     private string WriteWordlist()
     {
-        var directory = Path.Combine(_root, "main", "wordlists");
+        var directory = Path.Join(_root, "main", "wordlists");
         Directory.CreateDirectory(directory);
         var path = Path.Join(directory, "paths.txt");
         File.WriteAllText(path, "admin\n");

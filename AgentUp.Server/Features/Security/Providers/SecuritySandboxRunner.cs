@@ -169,10 +169,13 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            await Task.WhenAll(Silent(stdout), Silent(stderr));
+            var dropped = await Task.WhenAll(DrainQuietlyAsync(stdout), DrainQuietlyAsync(stderr));
+            var streamNote = dropped.FirstOrDefault(item => item is not null) is { } streamFailure
+                ? $" Capture also failed: {streamFailure.Message}."
+                : string.Empty;
             return SecurityToolOutcome.NotStarted(
                 invocation.Tool, TargetOf(invocation),
-                $"{invocation.Command} did not start: {exception.Message}. Kali tools come from the Server's Nix shell (shell.nix).");
+                $"{invocation.Command} did not start: {exception.Message}.{streamNote} Kali tools come from the Server's Nix shell (shell.nix).");
         }
     }
 
@@ -181,14 +184,17 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
             ? directory.StartsWith(_securityRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
             : directory.StartsWith(_securityRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 
-    private static async Task Silent(Task task)
+    /// <summary>Awaits a capture task from the failed-start path, reporting the expected teardown error rather than hiding it.</summary>
+    private static async Task<Exception?> DrainQuietlyAsync(Task task)
     {
         try
         {
             await task;
+            return null;
         }
         catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or IOException)
         {
+            return ex;
         }
     }
 

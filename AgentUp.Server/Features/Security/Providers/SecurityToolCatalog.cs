@@ -121,7 +121,7 @@ public sealed class SecurityToolCatalog
             "-s", target.Port.ToString(), "-t", "8", "-f",
             .. users, "-P", Require(wordlists, SecurityWordlists.PasswordList),
             target.Host,
-            "http-post-form",
+            target.Scheme == Uri.UriSchemeHttps ? "https-post-form" : "http-post-form",
             $"{formPath}:{userField}=^USER^&{passField}=^PASS^:F={failure}"
         ];
     }

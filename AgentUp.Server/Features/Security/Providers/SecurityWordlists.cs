@@ -62,13 +62,11 @@ public sealed class SecurityWordlists(string scratchRoot)
     private static string? FindInSecLists(string[] relativePaths)
     {
         var roots = new List<string?> { Environment.GetEnvironmentVariable("AGENTUP_SECLISTS_ROOT"), "/usr/share/seclists", "/usr/local/share/seclists" };
-        foreach (var root in roots)
+        foreach (var root in roots.Where(root => !string.IsNullOrWhiteSpace(root)))
         {
-            if (string.IsNullOrWhiteSpace(root))
-                continue;
             foreach (var relative in relativePaths)
             {
-                var candidate = Path.Join(root, relative);
+                var candidate = Path.Join(root!, relative);
                 if (File.Exists(candidate))
                     return candidate;
             }

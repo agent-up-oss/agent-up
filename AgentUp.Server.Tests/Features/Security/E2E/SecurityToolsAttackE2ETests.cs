@@ -27,9 +27,6 @@ internal sealed class SecurityToolsAttackE2ETests
 {
     private string _root = "";
 
-    [SetUp]
-    public void SetUp() => _root = Path.Join(Path.GetTempPath(), "agentup-security-e2e-" + Guid.NewGuid().ToString("N"));
-
     [TearDown]
     public void TearDown()
     {
@@ -94,8 +91,8 @@ internal sealed class SecurityToolsAttackE2ETests
             Assert.That(result.Ok, Is.True, result.Error);
             Assert.That(
                 result.Output,
-                Does.Contain("injectable").Or.Contain("vulnerable"),
-                $"sqlmap did not report the parameter as injectable; output: {Tail(result.Output)}");
+                Does.Contain("Parameter: id").And.Contain("is vulnerable"),
+                $"sqlmap did not confirm the 'id' parameter as vulnerable; output: {Tail(result.Output)}");
         });
     }
 
@@ -120,6 +117,7 @@ internal sealed class SecurityToolsAttackE2ETests
         string targetUrl,
         SecurityRunOptions? options = null)
     {
+        _root = Path.Join(Path.GetTempPath(), "agentup-security-e2e-" + Guid.NewGuid().ToString("N"));
         var service = new SecurityToolService(
             new WorkspaceTargetProvider(new PortsController(new InMemoryPortAllocationService())),
             new SecurityToolCatalog(),
@@ -130,7 +128,7 @@ internal sealed class SecurityToolsAttackE2ETests
     }
 
     private static string Tail(string text) =>
-        text.Length <= 400 ? text : "…" + text[^400..];
+        text.Length <= 4000 ? text : "…" + text[^4000..];
 
     /// <summary>
     /// A deliberately vulnerable web application on a free port inside the workspace range the
@@ -225,10 +223,20 @@ internal sealed class SecurityToolsAttackE2ETests
                         break;
                     case "/items":
                         var id = request.QueryString["id"];
-                        if (id is { Length: > 0 } && id.Contains('\'') && !id.Contains("''") && !id.Contains("--") && !id.Contains("#"))
+                        try
+                        {
+                            var rows = new[] { 1, 2 }
+                                .Where(rowId => new SqlQuery("(id=" + (id ?? "1") + ")", rowId).Matches)
+                                .ToList();
+                            Write(context, 200, rows.Count == 0
+                                ? FalseRows
+                                : "{\"rows\":[" + string.Join(",", rows.Select(rowId => $"{{\"id\":{rowId},\"name\":\"widget\"}}")) + "]}");
+                        }
+                        catch (SqlSyntaxException)
+                        {
                             Write(context, 500, SqlError);
-                        else
-                            Write(context, 200, RespondsTrue(id) ? TrueRow : FalseRows);
+                        }
+
                         break;
                     case "/login":
                         Write(context, 200, "<html><body><form method=\"post\"><input name=\"username\"><input name=\"password\" type=\"password\"></form></body></html>");
@@ -266,21 +274,201 @@ internal sealed class SecurityToolsAttackE2ETests
         }
 
         /// <summary>
-        /// Answers an injected id value so a boolean-based probe can tell truth from falsehood
-        /// and an unescaped quote surfaces a SQL error, mirroring what a real vulnerable query
-        /// would do.
+        /// Evaluates the SQL fragment an injected id value produces inside "WHERE (id=value)" so
+        /// a boolean probe can tell truth from falsehood, the rendered content changes with the
+        /// id, and anything that is not valid SQL - an unescaped quote, or sqlmap's deliberate
+        /// "%d %d" invalid-statement probe - surfaces a 500 exactly as a real query would.
         /// </summary>
-        private static bool RespondsTrue(string? id)
+        private sealed class SqlQuery
         {
-            if (string.IsNullOrEmpty(id))
-                return true;
-            foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(id, @"(\d+)\s*=\s*(\d+)"))
+            private enum TokenKind { Number, Name, Operator, Open, Close }
+
+            private readonly List<(TokenKind Kind, string Text, long Value)> _tokens;
+            private int _index;
+
+            public SqlQuery(string expression, long rowId)
             {
-                if (match.Groups[1].Value != match.Groups[2].Value)
-                    return false;
+                _rowId = rowId;
+                _tokens = Tokenize(expression);
             }
 
-            return true;
+            private readonly long _rowId;
+
+            public bool Matches
+            {
+                get
+                {
+                    var result = ParseOr();
+                    if (_index != _tokens.Count)
+                    {
+                        throw new SqlSyntaxException("unconsumed input");
+                    }
+
+                    return result != 0;
+                }
+            }
+
+            private static List<(TokenKind Kind, string Text, long Value)> Tokenize(string input)
+            {
+                string[] operators = ["<=", ">=", "<>", "!=", "=", "<", ">"];
+                var tokens = new List<(TokenKind Kind, string Text, long Value)>();
+                var position = 0;
+                while (position < input.Length)
+                {
+                    var current = input[position];
+                    if (char.IsWhiteSpace(current))
+                    {
+                        position++;
+                    }
+                    else if (current == '#' || (current == '-' && position + 1 < input.Length && input[position + 1] == '-'))
+                    {
+                        break;
+                    }
+                    else if (char.IsAsciiDigit(current))
+                    {
+                        var start = position;
+                        while (position < input.Length && char.IsAsciiDigit(input[position]))
+                        {
+                            position++;
+                        }
+
+                        tokens.Add((TokenKind.Number, input[start..position], long.Parse(input[start..position])));
+                    }
+                    else if (char.IsAsciiLetter(current) || current == '_')
+                    {
+                        var start = position;
+                        while (position < input.Length && (char.IsAsciiLetterOrDigit(input[position]) || input[position] == '_'))
+                        {
+                            position++;
+                        }
+
+                        tokens.Add((TokenKind.Name, input[start..position], 0));
+                    }
+                    else if (current == '(')
+                    {
+                        position++;
+                        tokens.Add((TokenKind.Open, "(", 0));
+                    }
+                    else if (current == ')')
+                    {
+                        position++;
+                        tokens.Add((TokenKind.Close, ")", 0));
+                    }
+                    else
+                    {
+                        var op = operators.FirstOrDefault(candidate =>
+                            input.AsSpan(position).StartsWith(candidate, StringComparison.Ordinal));
+                        if (op is null)
+                        {
+                            throw new SqlSyntaxException($"unexpected character '{current}'");
+                        }
+
+                        position += op.Length;
+                        tokens.Add((TokenKind.Operator, op, 0));
+                    }
+                }
+
+                return tokens;
+            }
+
+            private long ParseOr()
+            {
+                var value = ParseAnd();
+                while (IsKeyword("OR"))
+                {
+                    _index++;
+                    value = ParseAnd() != 0 || value != 0 ? 1 : 0;
+                }
+
+                return value;
+            }
+
+            private long ParseAnd()
+            {
+                var value = ParseNot();
+                while (IsKeyword("AND"))
+                {
+                    _index++;
+                    value = ParseNot() != 0 && value != 0 ? 1 : 0;
+                }
+
+                return value;
+            }
+
+            private long ParseNot()
+            {
+                if (!IsKeyword("NOT"))
+                {
+                    return ParseComparison();
+                }
+
+                _index++;
+                return ParseNot() == 0 ? 1 : 0;
+            }
+
+            private long ParseComparison()
+            {
+                var left = ParsePrimary();
+                if (_index >= _tokens.Count || _tokens[_index].Kind != TokenKind.Operator)
+                {
+                    return left;
+                }
+
+                var op = _tokens[_index++].Text;
+                var right = ParsePrimary();
+                return op switch
+                {
+                    "=" => left == right ? 1 : 0,
+                    "!=" or "<>" => left != right ? 1 : 0,
+                    "<" => left < right ? 1 : 0,
+                    ">" => left > right ? 1 : 0,
+                    "<=" => left <= right ? 1 : 0,
+                    _ => left >= right ? 1 : 0,
+                };
+            }
+
+            private long ParsePrimary()
+            {
+                if (_index >= _tokens.Count)
+                {
+                    throw new SqlSyntaxException("unexpected end of expression");
+                }
+
+                var token = _tokens[_index];
+                switch (token.Kind)
+                {
+                    case TokenKind.Open:
+                        _index++;
+                        var inner = ParseOr();
+                        if (_index >= _tokens.Count || _tokens[_index].Kind != TokenKind.Close)
+                        {
+                            throw new SqlSyntaxException("expected a closing parenthesis");
+                        }
+
+                        _index++;
+                        return inner;
+                    case TokenKind.Number:
+                        _index++;
+                        return token.Value;
+                    case TokenKind.Name when token.Text.Equals("id", StringComparison.OrdinalIgnoreCase):
+                        _index++;
+                        return _rowId;
+                    default:
+                        throw new SqlSyntaxException($"unexpected token '{token.Text}'");
+                }
+            }
+
+            private bool IsKeyword(string keyword) =>
+                _index < _tokens.Count && _tokens[_index].Kind == TokenKind.Name &&
+                _tokens[_index].Text.Equals(keyword, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private sealed class SqlSyntaxException : Exception
+        {
+            public SqlSyntaxException(string message)
+                : base(message)
+            {
+            }
         }
 
         private static void Write(HttpListenerContext context, int status, string body)
