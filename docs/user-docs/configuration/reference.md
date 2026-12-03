@@ -55,7 +55,9 @@ Agent-Up reads this object from the file as committed on the workspace's branch,
 }
 ```
 
-The epic manager's browser can open these domains and its own workspace's applications, and nothing else; calls the page makes to any other host are refused. Desktop applications in an epic manager's workspace receive proxy settings that route them the same way. Each domain must resolve, on the Server host, to an address outside that host.
+The epic manager's browser can open these domains and its own workspace's applications, and nothing else; calls the page makes to any other host are refused. Desktop applications in an epic manager's workspace receive proxy settings that route them the same way; an application that ignores proxy settings is not confined by them. Each domain must resolve, on the Server host, to an address outside that host: an answer that is loopback, link-local, or held by one of the Server host's own network interfaces is refused.
+
+The browser reaches an allowlisted domain over `http://`, or over `https://` on port 443. HTTPS is passed through without being decrypted, so on an edge that serves several sites from one address the allowlist checks the name a connection asks for, not the site the edge answers with.
 
 ## Prompts Object
 

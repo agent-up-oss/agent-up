@@ -136,7 +136,9 @@ runs it beside the sandbox category. The OpenCode journeys hold the live CPU-mod
 `Category=ExternalAccessE2E` puts a real nginx edge in front of a staged frontend, its API, and
 an admin site, and points their host names at it through `/etc/hosts`. A published Server's epic
 manager must reach the two names its committed `agent-up.json` allowlists from the headless
-browser, the page's own fetches, and a hosted desktop application, and be refused the third.
+browser, the page's own fetches, and a hosted desktop application that honors proxy
+variables, and be refused the third. The desktop half proves routing, not confinement: a hosted
+application that ignores proxy variables is not fenced.
 Every other member kind must be refused all three, and an allowlist edit that is not committed
 grants nothing. `run-external-access-e2e.sh` starts nginx and runs the category. It is `slow`
 and `ciOnly`, needs `docker` and `nix`, and is kept out of the same suites.
