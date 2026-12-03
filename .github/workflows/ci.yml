@@ -459,6 +459,12 @@ jobs:
             run: ./.github/scripts/run-loop-soak.sh
             results: loop-soak
             timeout: 15
+          - leg: security-tools
+            title: Security tools under attack
+            run: ./.github/scripts/run-security-e2e.sh
+            results: security-e2e
+            nix: true
+            timeout: 30
     steps:
       - uses: actions/checkout@v7
 

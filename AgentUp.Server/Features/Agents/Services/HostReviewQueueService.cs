@@ -36,7 +36,7 @@ public sealed class HostReviewQueueService(
 
         var pulls = await source.ListPullsAsync(identity.ModuleId, repository.Owner, repository.Repository, cancellationToken);
 
-        var reviewKind = kind == TeamMemberKind.DevReviewer ? "devReviewer" : "pmReviewer";
+        var reviewKind = TeamRoles.ReviewKindName(kind);
         foreach (var pull in pulls)
         {
             var review = pull.Reviews.FirstOrDefault(item => item.Kind.Equals(reviewKind, StringComparison.Ordinal));
@@ -81,7 +81,5 @@ public sealed class HostReviewQueueService(
                 : TaskReviewVerdict.Approve,
             1,
             "",
-            item.Kind.Equals("pmReviewer", StringComparison.Ordinal)
-                ? TeamMemberKind.PmReviewer
-                : TeamMemberKind.DevReviewer);
+            TeamRoles.ReviewKindFromName(item.Kind));
 }

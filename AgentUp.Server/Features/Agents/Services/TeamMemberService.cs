@@ -61,7 +61,9 @@ public sealed class TeamMemberService(IAgentWorkspaceSettingsRepository settings
         var grants = Grants(workspaceId);
         return grants.SubmitsReviews
             ? null
-            : $"A {grants.Kind} team member cannot submit reviews. Only DevReviewer and PmReviewer workspaces raise review threads.";
+            : $"A {grants.Kind} team member cannot submit reviews. Only "
+              + string.Join(", ", Enum.GetValues<TeamMemberKind>().Where(TeamRoles.Reviews))
+              + " workspaces raise review threads.";
     }
 
     public static TeamMemberDto ToDto(TeamMemberGrants grants) => ToDto(grants, TeamRoles.DefaultPrompt(grants.Kind), null, TeamRoles.DefaultPrompt(grants.Kind));

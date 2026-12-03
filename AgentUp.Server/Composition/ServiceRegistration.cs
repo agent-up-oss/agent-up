@@ -34,6 +34,10 @@ using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Agents.Providers;
 using AgentUp.Server.Features.Agents.Services;
 using AgentUp.Server.Features.Audit.Controllers;
+using AgentUp.Server.Features.Security.Controllers;
+using AgentUp.Server.Features.Security.Interfaces;
+using AgentUp.Server.Features.Security.Providers;
+using AgentUp.Server.Features.Security.Services;
 using AgentUp.Server.Features.Audit.Interfaces;
 using AgentUp.Server.Features.Audit.Providers;
 using AgentUp.Server.Features.Audit.Repositories;
@@ -191,6 +195,7 @@ public static class ServiceRegistration
             .WithTools<CommitQueueMcpTools>()
             .WithTools<VerificationMcpTools>()
             .WithTools<BrowserMcpTools>()
+            .WithTools<SecurityMcpTools>()
             .WithTools<DesktopMcpTools>()
             .WithTools<ValidationMcpTools>()
             .WithTools<AuditMcpTools>()
@@ -371,6 +376,13 @@ public static class ServiceRegistration
                 sp.GetRequiredService<IPortAvailabilityProvider>(),
                 sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PortAllocationService>>()));
         builder.Services.AddSingleton<PortsController>();
+        var securityRoot = Path.Join(dataDir, "security");
+        builder.Services.AddSingleton(new SecurityWordlists(securityRoot));
+        builder.Services.AddSingleton<ISecurityToolRunner>(new SecuritySandboxRunner(securityRoot));
+        builder.Services.AddSingleton<SecurityToolCatalog>();
+        builder.Services.AddSingleton<WorkspaceTargetProvider>();
+        builder.Services.AddSingleton<SecurityToolService>();
+        builder.Services.AddSingleton<SecurityMcpTools>();
         builder.Services.AddHttpForwarder();
         builder.Services.AddDataProtection();
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);

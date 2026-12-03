@@ -77,6 +77,22 @@ public sealed class TeamMemberGrantsTests
     }
 
     [Test]
+    public void For_securityResearcherAttacksTheRunningRevisionWithoutTouchingTheRepository()
+    {
+        var grants = TeamMemberGrants.For(TeamMemberKind.SecurityResearcher);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grants.ReadsRepository || grants.WritesRepository, Is.False);
+            Assert.That(grants.ControlsBrowser && grants.SubmitsReviews, Is.True);
+            Assert.That(grants.Fixture, Is.EqualTo(AgentFixtureKind.InProcess));
+            Assert.That(grants.OperationPermissions, Does.Contain("security.exploit").And.Contain("browser.control"));
+            Assert.That(grants.OperationPermissions, Does.Not.Contain("git.read").And.Not.Contain("git.write"));
+            Assert.That(grants.AllowsFixture(AgentFixtureKind.CodingAgent), Is.False);
+        });
+    }
+
+    [Test]
     public void Exceeds_namesRulesOutsideTheGrantAndPassesDenyRules()
     {
         var reviewer = TeamMemberGrants.DevReviewer;

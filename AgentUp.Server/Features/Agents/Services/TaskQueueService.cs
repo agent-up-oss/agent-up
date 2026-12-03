@@ -251,7 +251,7 @@ public sealed class TaskQueueService
         lock (_gate)
         {
             var task = Find(owner, repository, id);
-            if (task is null || kind is not (TeamMemberKind.DevReviewer or TeamMemberKind.PmReviewer))
+            if (task is null || !TeamRoles.Reviews(kind))
                 return false;
             var holder = task.ReviewerFor(kind);
             if (holder is not null)

@@ -28,6 +28,23 @@ public sealed class PortAllocationServiceTests
     }
 
     [Test]
+    public async Task GetRangeAsync_spans_the_workspace_range_inclusively()
+    {
+        var service = Create(new RecordingStore());
+        await service.GetBasePortAsync("first");
+        await service.GetBasePortAsync("second");
+
+        var range = await service.GetRangeAsync("second");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(range.BasePort, Is.EqualTo(10100));
+            Assert.That(range.Contains(10100) && range.Contains(10199), Is.True);
+            Assert.That(range.Contains(10200), Is.False);
+        });
+    }
+
+    [Test]
     public async Task ReleaseAsync_recycles_the_released_range_before_allocating_a_new_one()
     {
         var store = new RecordingStore();

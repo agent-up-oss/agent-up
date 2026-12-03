@@ -108,6 +108,16 @@ public sealed class McpEndpointSessionProvider
         "disable_capability_module"
     };
 
+    private static readonly HashSet<string> SecurityTools = new(StringComparer.Ordinal)
+    {
+        "security_port_scan",
+        "security_fingerprint",
+        "security_directory_scan",
+        "security_vulnerability_scan",
+        "security_sql_inject",
+        "security_credential_brute"
+    };
+
     private const string CommitsInstructions =
         "Agent-Up commit queue MCP server. Use these tools only for commit queue guard, inspection, enqueue, metadata edits, edit sessions, archive, restore, and clear operations.";
 
@@ -128,6 +138,9 @@ public sealed class McpEndpointSessionProvider
 
     private const string CapabilitiesInstructions =
         "Agent-Up capability modules MCP server. List, enable, and disable registry packages on this Server. Enabling wraps later application and agent launches through nix. Desktop and Mobile never call the remote registry.";
+
+    private const string SecurityInstructions =
+        "Agent-Up security MCP server. Attack the running revision of a workspace from the outside, the way an attacker would: security_fingerprint to name the stack, security_port_scan and security_directory_scan to map surfaces, security_vulnerability_scan for known weaknesses, security_sql_inject to extract data through an injectable parameter, and security_credential_brute to break weak logins. Targets are loopback addresses the Server allocated to your workspace; anything else is refused before a tool runs.";
 
     /// <summary>
     /// Three narrowings compose here, and the order is what keeps any one of them from widening
@@ -188,6 +201,12 @@ public sealed class McpEndpointSessionProvider
         {
             options.ServerInstructions = AgentUpMcpGuidance.ForEndpoint(BrowserInstructions, instructions);
             KeepTools(options, BrowserTools);
+            options.ResourceCollection?.Clear();
+        }
+        else if (IsEndpoint(context, "/mcp/security"))
+        {
+            options.ServerInstructions = AgentUpMcpGuidance.ForEndpoint(SecurityInstructions, instructions);
+            KeepTools(options, SecurityTools);
             options.ResourceCollection?.Clear();
         }
         else if (IsEndpoint(context, "/mcp/audit"))

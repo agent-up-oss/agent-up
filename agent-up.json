@@ -311,7 +311,7 @@
       },
       "server": {
         "requires": ["dotnet"],
-        "command": "dotnet test AgentUp.Server.Tests --filter Category!=LoopInference&Category!=LoopSoak&Category!=OpencodeInference&Category!=AgentSandboxE2E&Category!=AgentMcpE2E&Category!=TeamForgejoE2E&Category!=ForgejoE2E --settings coverlet.runsettings --collect:\"XPlat Code Coverage\" --results-directory artifacts/coverage/server",
+        "command": "dotnet test AgentUp.Server.Tests --filter Category!=LoopInference&Category!=LoopSoak&Category!=OpencodeInference&Category!=AgentSandboxE2E&Category!=AgentMcpE2E&Category!=TeamForgejoE2E&Category!=ForgejoE2E&Category!=SecurityToolsE2E --settings coverlet.runsettings --collect:\"XPlat Code Coverage\" --results-directory artifacts/coverage/server",
         "tier": "fast",
         "inputs": [
           "AgentUp.Server",
@@ -498,6 +498,20 @@
           "AgentUp.Server",
           "AgentUp.Server.Tests",
           "AgentUp.Sdk.Forge"
+        ]
+      },
+      "security-e2e": {
+        "requires": ["dotnet", "nix"],
+        "command": "./.github/scripts/run-security-e2e.sh",
+        "tier": "slow",
+        "platforms": [
+          "linux"
+        ],
+        "ciOnly": true,
+        "inputs": [
+          "AgentUp.Server",
+          "AgentUp.Server.Tests",
+          "shell.nix"
         ]
       },
       "mobile": {
@@ -1044,6 +1058,12 @@
         ]
       },
       {
+        "match": "AgentUp.Server/Features/Security/**",
+        "checks": [
+          "security-e2e"
+        ]
+      },
+      {
         "match": "AgentUp.Server.Benchmarks/**",
         "checks": [
           "architecture"
@@ -1059,6 +1079,12 @@
           "loop-scripted",
           "loop-soak",
           "patch-coverage"
+        ]
+      },
+      {
+        "match": "AgentUp.Server.Tests/Features/Security/**",
+        "checks": [
+          "security-e2e"
         ]
       },
       {

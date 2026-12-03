@@ -22,6 +22,7 @@ public sealed class TeamRolePromptTests
     [TestCase(TeamMemberKind.Author, RoleTriggerKind.IssueAssigned, RoleTerminationKind.ProposalOpened)]
     [TestCase(TeamMemberKind.DevReviewer, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
     [TestCase(TeamMemberKind.PmReviewer, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
+    [TestCase(TeamMemberKind.SecurityResearcher, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
     [TestCase(TeamMemberKind.EpicManager, RoleTriggerKind.EpicTicketMerged, RoleTerminationKind.EpicAssessed)]
     public void TeamRoles_giveEachMemberKindItsOwnRole(TeamMemberKind member, RoleTriggerKind trigger, RoleTerminationKind termination)
     {
@@ -103,6 +104,48 @@ public sealed class TeamRolePromptTests
             Assert.That(TaskPrompts.Commit(first, "Renamed it."), Is.EqualTo("Call the bell bronze (#3)\n\nRenamed it."));
             Assert.That(TaskPrompts.Commit(ReviewedTask(), null), Is.EqualTo("Address review of #3 (revision 2)"));
             Assert.That(TaskPrompts.ProposalBody(first, null), Is.EqualTo("Closes #3."));
+        });
+    }
+
+    [Test]
+    public void SecurityReviewer_names_the_running_revision_and_its_only_usable_addresses()
+    {
+        var role = TeamRoles.For(TeamMemberKind.SecurityResearcher, null);
+
+        var prompt = TaskPrompts.SecurityReviewer(role, ReviewedTask(), ["http://127.0.0.1:10001/"]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(prompt, Does.StartWith("Attack the change for issue #3: Call the bell bronze"));
+            Assert.That(prompt, Does.Contain("http://127.0.0.1:10001/ - that is the only target your security tools accept"));
+            Assert.That(prompt, Does.Contain("VERDICT:"));
+            Assert.That(prompt, Does.Not.Contain("```diff"));
+        });
+    }
+
+    [TestCase(TeamMemberKind.DevReviewer, "devReviewer")]
+    [TestCase(TeamMemberKind.PmReviewer, "pmReviewer")]
+    [TestCase(TeamMemberKind.SecurityResearcher, "securityResearcher")]
+    public void ReviewKindNames_roundTrip(TeamMemberKind member, string name)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(TeamRoles.ReviewKindName(member), Is.EqualTo(name));
+            Assert.That(TeamRoles.ReviewKindFromName(name), Is.EqualTo(member));
+        });
+    }
+
+    [Test]
+    public void Reviews_offers_the_proposal_queue_to_the_three_reviewer_kinds_only()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                new[] { TeamMemberKind.DevReviewer, TeamMemberKind.PmReviewer, TeamMemberKind.SecurityResearcher }
+                    .All(TeamRoles.Reviews),
+                Is.True);
+            Assert.That(TeamRoles.Reviews(TeamMemberKind.Author), Is.False);
+            Assert.That(TeamRoles.Reviews(TeamMemberKind.EpicManager), Is.False);
         });
     }
 

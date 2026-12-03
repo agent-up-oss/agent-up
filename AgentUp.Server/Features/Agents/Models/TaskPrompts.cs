@@ -65,7 +65,12 @@ public static class TaskPrompts
 
     private static string By(string? author) => string.IsNullOrWhiteSpace(author) ? "" : $" ({author})";
 
-    private static string Kind(TeamMemberKind kind) => kind == TeamMemberKind.PmReviewer ? "product" : "code";
+    private static string Kind(TeamMemberKind kind) => kind switch
+    {
+        TeamMemberKind.PmReviewer => "product",
+        TeamMemberKind.SecurityResearcher => "security",
+        _ => "code"
+    };
 
     private const int FeedbackLimit = 30;
 
@@ -109,6 +114,29 @@ public static class TaskPrompts
             .AppendLine($"Revision {task.Proposal!.Revision} of {task.Proposal.Url} is running in your workspace.");
         foreach (var address in addresses)
             prompt.AppendLine($"It is open in your browser at {address} - inspect the page to see it.");
+        return prompt
+            .AppendLine()
+            .AppendLine(role.Prompt)
+            .ToString()
+            .TrimEnd();
+    }
+
+    /// <summary>
+    /// What a security researcher reads: the issue and where the running revision listens, never
+    /// the code. The Server started the revision before the turn, so the addresses are that
+    /// revision, and the security tools accept exactly those loopback addresses.
+    /// </summary>
+    public static string SecurityReviewer(AgentRoleDefinition role, QueuedTask task, IReadOnlyList<string> addresses)
+    {
+        var prompt = new StringBuilder()
+            .AppendLine($"Attack the change for issue #{task.Number}: {task.Title}")
+            .AppendLine()
+            .AppendLine("The issue asked:")
+            .AppendLine(task.Body.Trim())
+            .AppendLine()
+            .AppendLine($"Revision {task.Proposal!.Revision} of {task.Proposal.Url} is running in your workspace.");
+        foreach (var address in addresses)
+            prompt.AppendLine($"It answers at {address} - that is the only target your security tools accept.");
         return prompt
             .AppendLine()
             .AppendLine(role.Prompt)

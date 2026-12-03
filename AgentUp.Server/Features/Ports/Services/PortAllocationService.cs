@@ -6,8 +6,8 @@ namespace AgentUp.Server.Features.Ports.Services;
 
 public sealed class PortAllocationService : IPortAllocationService
 {
-    private const int BasePort = 10000;
-    private const int RangeSize = 100;
+    internal const int BasePort = 10000;
+    internal const int RangeSize = 100;
     private const int MaxConflictRetries = 20;
 
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -51,6 +51,12 @@ public sealed class PortAllocationService : IPortAllocationService
         {
             _lock.Release();
         }
+    }
+
+    public async Task<WorkspacePortRange> GetRangeAsync(string workspaceId)
+    {
+        var basePort = await GetBasePortAsync(workspaceId);
+        return new WorkspacePortRange(basePort, basePort + RangeSize - 1);
     }
 
     public async Task<int> GetConflictFreeBasePortAsync(string workspaceId, int portCount)

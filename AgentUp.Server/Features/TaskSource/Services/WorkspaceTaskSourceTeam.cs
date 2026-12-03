@@ -35,7 +35,7 @@ public sealed class WorkspaceTaskSourceTeam(
                 continue;
             }
 
-            var kind = member == TeamMemberKind.DevReviewer ? "devReviewer" : "pmReviewer";
+            var kind = TeamRoles.ReviewKindName(member);
             kinds.Add(kind);
             ForgeAccountDto? account;
             try

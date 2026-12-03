@@ -17,6 +17,7 @@ public static class OperationPermissions
     public const string GitWrite = "git.write";
     public const string DiagnosticsRead = "diagnostics.read";
     public const string BrowserControl = "browser.control";
+    public const string SecurityExploit = "security.exploit";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -34,6 +35,7 @@ public static class OperationPermissions
         GitRead,
         GitWrite,
         DiagnosticsRead,
-        BrowserControl
+        BrowserControl,
+        SecurityExploit
     ];
 }

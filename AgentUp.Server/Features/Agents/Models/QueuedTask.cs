@@ -24,25 +24,27 @@ namespace AgentUp.Server.Features.Agents.Models;
 /// The dev reviewer that took this task's review. Sticky like the author's hold: every later
 /// revision goes back to the same reviewer rather than to whoever asks first.
 /// </param>
-/// <param name="PmReviewerWorkspaceId">The product reviewer that took this task's review, sticky the same way.</param>
-public sealed record QueuedTask(
-    string Id,
-    string Owner,
-    string Repository,
-    int Number,
-    string Title,
-    string Body,
-    string Url,
-    DateTimeOffset QueuedAt,
-    string? TargetWorkspaceId = null,
-    string? HeldByWorkspaceId = null,
-    TaskStage Stage = TaskStage.Queued,
-    TaskProposal? Proposal = null,
-    IReadOnlyList<TaskReview>? Reviews = null,
-    string? BaseBranch = null,
-    string? DevReviewerWorkspaceId = null,
-    string? PmReviewerWorkspaceId = null)
-{
+    /// <param name="PmReviewerWorkspaceId">The product reviewer that took this task's review, sticky the same way.</param>
+    /// <param name="SecurityResearcherWorkspaceId">The security researcher that took this task's review, sticky the same way.</param>
+    public sealed record QueuedTask(
+        string Id,
+        string Owner,
+        string Repository,
+        int Number,
+        string Title,
+        string Body,
+        string Url,
+        DateTimeOffset QueuedAt,
+        string? TargetWorkspaceId = null,
+        string? HeldByWorkspaceId = null,
+        TaskStage Stage = TaskStage.Queued,
+        TaskProposal? Proposal = null,
+        IReadOnlyList<TaskReview>? Reviews = null,
+        string? BaseBranch = null,
+        string? DevReviewerWorkspaceId = null,
+        string? PmReviewerWorkspaceId = null,
+        string? SecurityResearcherWorkspaceId = null)
+    {
     /// <summary>The reviews of the revision now open, which are the only ones that decide anything.</summary>
     [JsonIgnore]
     public IReadOnlyList<TaskReview> CurrentReviews =>
@@ -53,6 +55,7 @@ public sealed record QueuedTask(
     {
         TeamMemberKind.DevReviewer => DevReviewerWorkspaceId,
         TeamMemberKind.PmReviewer => PmReviewerWorkspaceId,
+        TeamMemberKind.SecurityResearcher => SecurityResearcherWorkspaceId,
         _ => null
     };
 
@@ -61,6 +64,7 @@ public sealed record QueuedTask(
     {
         TeamMemberKind.DevReviewer => this with { DevReviewerWorkspaceId = workspaceId },
         TeamMemberKind.PmReviewer => this with { PmReviewerWorkspaceId = workspaceId },
+        TeamMemberKind.SecurityResearcher => this with { SecurityResearcherWorkspaceId = workspaceId },
         _ => this
     };
 

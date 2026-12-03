@@ -131,6 +131,12 @@
           "title": "Loop soak",
           "dependency": "none",
           "proves": "Hundreds of scripted tasks stay inside memory, handle, thread and transcript bounds."
+        },
+        {
+          "id": "security-tools",
+          "title": "Security tools under attack",
+          "dependency": "bubblewrap, nmap, sqlmap, gobuster, nikto, whatweb, hydra",
+          "proves": "The Security slice's sandboxed Kali tools really attack a live vulnerable app: open port, banner, hidden path, SQL injection, and a broken weak login."
         }
       ]
     },

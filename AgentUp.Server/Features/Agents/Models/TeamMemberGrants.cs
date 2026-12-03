@@ -29,6 +29,8 @@ public sealed record TeamMemberGrants(
     // Recording a product decision and reading the verdicts on earlier ones.
     private const string AgentPrompt = "agent.prompt";
     private const string AgentRead = "agent.read";
+    // Attacking a workspace application with the Server's Kali-backed security tools.
+    private const string SecurityExploit = "security.exploit";
 
     public static TeamMemberGrants Author { get; } = new(
         TeamMemberKind.Author,
@@ -68,11 +70,23 @@ public sealed record TeamMemberGrants(
         AgentFixtureKind.InProcess,
         Set(WorkspaceRead, ApplicationRead, ApplicationOperate, BrowserControl));
 
+    public static TeamMemberGrants SecurityResearcher { get; } = new(
+        TeamMemberKind.SecurityResearcher,
+        ReadsRepository: false,
+        WritesRepository: false,
+        ControlsBrowser: true,
+        SubmitsReviews: true,
+        AgentFixtureKind.InProcess,
+        // It never reads the repository: it attacks the running revision from the outside with
+        // the Kali-backed security tools, and drives the browser to see what an exploit did.
+        Set(WorkspaceRead, ApplicationRead, ApplicationOperate, BrowserControl, SecurityExploit));
+
     public static TeamMemberGrants For(TeamMemberKind kind) => kind switch
     {
         TeamMemberKind.DevReviewer => DevReviewer,
         TeamMemberKind.PmReviewer => PmReviewer,
         TeamMemberKind.EpicManager => EpicManager,
+        TeamMemberKind.SecurityResearcher => SecurityResearcher,
         _ => Author
     };
 

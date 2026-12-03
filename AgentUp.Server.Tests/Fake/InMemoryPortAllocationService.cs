@@ -1,4 +1,5 @@
 using AgentUp.Server.Features.Ports.Interfaces;
+using AgentUp.Server.Features.Ports.Models;
 using AgentUp.Server.Features.Ports.Services;
 
 namespace AgentUp.Server.Tests.Fake;
@@ -17,6 +18,12 @@ internal sealed class InMemoryPortAllocationService : IPortAllocationService
             _ranges[workspaceId] = idx;
         }
         return Task.FromResult(10000 + idx * 100);
+    }
+
+    public async Task<WorkspacePortRange> GetRangeAsync(string workspaceId)
+    {
+        var basePort = await GetBasePortAsync(workspaceId);
+        return new WorkspacePortRange(basePort, basePort + 99);
     }
 
     public Task<int> GetConflictFreeBasePortAsync(string workspaceId, int portCount) =>

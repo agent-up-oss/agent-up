@@ -91,6 +91,7 @@ public static class PullRequestReviewInference
     {
         "devReviewer" => 0,
         "pmReviewer" => 1,
-        _ => 2,
+        "securityResearcher" => 2,
+        _ => 3,
     };
 }

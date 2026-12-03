@@ -1,5 +1,6 @@
 using AgentUp.Server.Features.Ports.Controllers;
 using AgentUp.Server.Features.Ports.Interfaces;
+using AgentUp.Server.Features.Ports.Models;
 
 namespace AgentUp.Server.Tests.Features.Ports.Controller;
 
@@ -45,6 +46,22 @@ public sealed class PortsControllerTests
         Assert.That(service.ReleasedWorkspaceId, Is.EqualTo("workspace-c"));
     }
 
+    [Test]
+    public async Task GetRangeAsync_returns_the_service_base_port_and_its_span()
+    {
+        var service = new RecordingPortAllocationService { BasePort = 12300 };
+        var controller = new PortsController(service);
+
+        var range = await controller.GetRangeAsync("workspace-a");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(range.BasePort, Is.EqualTo(12300));
+            Assert.That(range.EndPort, Is.EqualTo(12399));
+            Assert.That(service.WorkspaceId, Is.EqualTo("workspace-a"));
+        });
+    }
+
     private sealed class RecordingPortAllocationService : IPortAllocationService
     {
         public int BasePort { get; init; }
@@ -57,6 +74,12 @@ public sealed class PortsControllerTests
         {
             WorkspaceId = workspaceId;
             return Task.FromResult(BasePort);
+        }
+
+        public Task<WorkspacePortRange> GetRangeAsync(string workspaceId)
+        {
+            WorkspaceId = workspaceId;
+            return Task.FromResult(new WorkspacePortRange(BasePort, BasePort + 99));
         }
 
         public Task<int> GetConflictFreeBasePortAsync(string workspaceId, int portCount)

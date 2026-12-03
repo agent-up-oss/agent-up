@@ -26,7 +26,7 @@ public sealed class InProcessAgentToolService(
         new HashSet<string>(StringComparer.Ordinal) { "submit_review", "submit_work", "submit_epic_assessment" };
 
     /// <summary>The MCP endpoints an in-process agent draws tools from. Code endpoints are absent on purpose.</summary>
-    public static IReadOnlyList<string> Endpoints { get; } = ["/mcp/tasks", "/mcp/browser", "/mcp/orchestration"];
+    public static IReadOnlyList<string> Endpoints { get; } = ["/mcp/tasks", "/mcp/browser", "/mcp/security", "/mcp/orchestration"];
 
     public async Task<IReadOnlyList<InProcessTool>> ListAsync(string workspaceId, CancellationToken cancellationToken)
     {

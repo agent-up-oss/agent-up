@@ -21,5 +21,12 @@ public enum TeamMemberKind
     /// reads or writes the repository; drives the browser. Its ACP session lasts for the epic,
     /// not for one activation.
     /// </summary>
-    EpicManager
+    EpicManager,
+
+    /// <summary>
+    /// Attacks the running revision from the outside. Never reads or writes the repository;
+    /// exploits the workspace's applications through the Server's Kali-backed security tools and
+    /// the browser, and its review is required on every proposal the team's repositories take.
+    /// </summary>
+    SecurityResearcher
 }
