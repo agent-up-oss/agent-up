@@ -148,7 +148,48 @@ public sealed class ExternalAccessServiceTests
         Assert.That(refusal, Does.Contain("Ignored entries").And.Contain("drop the scheme"));
     }
 
-    private static async Task<(ExternalAccessHarness Access, string WorkspaceId)> ComposeAsync(TeamMemberKind kind)
+    [Test]
+    public async Task AuthorizeAsync_connectsAnIpv6LoopbackRequestToTheAddressItNamed()
+    {
+        var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
+
+        var decision = await access.Service.AuthorizeAsync(workspaceId, "[::1]", access.AllocatedHttpPort(workspaceId), CancellationToken.None);
+
+        Assert.That(decision.Addresses, Is.EqualTo(new[] { IPAddress.IPv6Loopback }));
+    }
+
+    [Test]
+    public async Task AllowlistAsync_rereadsTheBranchOnlyOnceTheCachedListHasAged()
+    {
+        var clock = new SteppedClock();
+        var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager, clock);
+        access.Commit(ServerDomain.StagingDomain);
+        await access.Service.AllowlistAsync(workspaceId, CancellationToken.None);
+        access.Commit(ServerDomain.StagingApiDomain);
+
+        var cached = await access.Service.AllowlistAsync(workspaceId, CancellationToken.None);
+        clock.Advance(TimeSpan.FromSeconds(6));
+        var reread = await access.Service.AllowlistAsync(workspaceId, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cached.Domains, Is.EqualTo(new[] { ServerDomain.StagingDomain }));
+            Assert.That(reread.Domains, Is.EqualTo(new[] { ServerDomain.StagingApiDomain }));
+        });
+    }
+
+    [Test]
+    public async Task DisposeAsync_stopsEveryProxyItStarted()
+    {
+        var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
+        var address = access.Service.BrowserProxy(workspaceId);
+
+        await access.Service.DisposeAsync();
+
+        Assert.That(access.Proxies.Disposed, Is.EqualTo(new[] { address }));
+    }
+
+    private static async Task<(ExternalAccessHarness Access, string WorkspaceId)> ComposeAsync(TeamMemberKind kind, TimeProvider? clock = null)
     {
         var registry = ServerTestComposition.CreateRegistry();
         var workspace = await registry.RegisterAsync(ServerDomain.Workspace()
@@ -156,7 +197,7 @@ public sealed class ExternalAccessServiceTests
                 .WithPort(ServerDomain.Port().Named("PORT").On(3000).WithProtocol("http"))
                 .Build())
             .Build());
-        var access = new ExternalAccessHarness(registry, new FixedHostResolver());
+        var access = new ExternalAccessHarness(registry, new FixedHostResolver(), clock);
         access.Make(workspace.Id, kind);
         return (access, workspace.Id);
     }

@@ -15,6 +15,8 @@ public sealed class EgressAddressRulesTests
     [TestCase("::1", false)]
     [TestCase("::ffff:127.0.0.1", false)]
     [TestCase("0.0.0.0", false)]
+    [TestCase("0.1.2.3", false)]
+    [TestCase("169.1.2.3", true)]
     [TestCase("169.254.169.254", false)]
     [TestCase("fe80::1", false)]
     [TestCase("224.0.0.1", false)]

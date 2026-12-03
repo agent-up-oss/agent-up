@@ -86,7 +86,7 @@ public sealed record ExternalDomainAllowlist(IReadOnlyList<string> Domains, IRea
         var normalized = Normalize(trimmed)!;
         if (!normalized.Contains('.', StringComparison.Ordinal))
             return $"'{value}' is not a fully qualified host name.";
-        if (normalized is "localhost" || normalized.EndsWith(".localhost", StringComparison.Ordinal))
+        if (normalized.EndsWith(".localhost", StringComparison.Ordinal))
             return $"'{value}' is a loopback name; the workspace's own applications are already reachable.";
         return null;
     }

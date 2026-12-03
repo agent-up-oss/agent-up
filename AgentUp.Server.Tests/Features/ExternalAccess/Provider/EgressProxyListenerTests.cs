@@ -117,6 +117,20 @@ public sealed class EgressProxyListenerTests
     }
 
     [Test]
+    public async Task AHeadThatNeverEndsIsABadRequestOnceItOutgrowsTheLimit()
+    {
+        await using var proxy = Proxy(Allow(ServerDomain.StagingDomain));
+        using var client = await ConnectAsync(proxy.Address);
+        var stream = client.GetStream();
+
+        var head = "GET http://staging.harbor.test/ HTTP/1.1\r\nX-Pad: ";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(head + new string('a', (32 * 1024) - head.Length)));
+        var reply = await ReadUntilAsync(stream, "too large");
+
+        Assert.That(reply, Does.StartWith("HTTP/1.1 400"));
+    }
+
+    [Test]
     public async Task TheFactoryStartsAProxyOnLoopback()
     {
         await using var proxy = new EgressProxyFactory(NullLogger<EgressProxyListener>.Instance).Start(Allow(ServerDomain.StagingDomain));

@@ -23,6 +23,7 @@ public sealed class ExternalDomainAllowlistTests
     [TestCase("")]
     [TestCase("""{"name":"Harbor"}""")]
     [TestCase("""{"name":"Harbor","epicManager":{}}""")]
+    [TestCase("""["staging.harbor.test"]""")]
     public void Parse_isEmptyWhenTheBranchDeclaresNothing(string? json)
     {
         var allowlist = ExternalDomainAllowlist.Parse(json);
@@ -38,6 +39,7 @@ public sealed class ExternalDomainAllowlistTests
     [TestCase("staging", "fully qualified")]
     [TestCase("app.localhost", "loopback")]
     [TestCase("", "empty")]
+    [TestCase("localhost", "fully qualified")]
     public void Parse_dropsAnEntryThatIsNotOneExactExternalHost(string entry, string reason)
     {
         var allowlist = ExternalDomainAllowlist.Parse(
@@ -47,6 +49,19 @@ public sealed class ExternalDomainAllowlistTests
         {
             Assert.That(allowlist.Domains, Is.EqualTo(new[] { ServerDomain.StagingDomain }));
             Assert.That(allowlist.Errors.Single(), Does.Contain(reason));
+        });
+    }
+
+    [Test]
+    public void Parse_dropsAnEntryThatIsNotAString()
+    {
+        var allowlist = ExternalDomainAllowlist.Parse(
+            $$$"""{"epicManager":{"allowedDomains":[42,"{{{ServerDomain.StagingDomain}}}"]}}""");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(allowlist.Domains, Is.EqualTo(new[] { ServerDomain.StagingDomain }));
+            Assert.That(allowlist.Errors.Single(), Does.Contain("'42'"));
         });
     }
 
@@ -69,6 +84,8 @@ public sealed class ExternalDomainAllowlistTests
     [TestCase("evil-staging.harbor.test", false)]
     [TestCase("harbor.test", false)]
     [TestCase("x.staging.harbor.test", false)]
+    [TestCase(".", false)]
+    [TestCase("not a host", false)]
     public void Allows_matchesExactlyTheListedHost(string host, bool allowed)
     {
         var allowlist = ExternalDomainAllowlist.Parse(

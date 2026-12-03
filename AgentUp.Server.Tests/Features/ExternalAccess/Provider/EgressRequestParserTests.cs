@@ -42,6 +42,8 @@ public sealed class EgressRequestParserTests
     [TestCase("CONNECT staging.harbor.test HTTP/1.1", "host:port")]
     [TestCase("CONNECT staging.harbor.test:443/x HTTP/1.1", "host:port")]
     [TestCase("garbage", "HTTP/1.x")]
+    [TestCase("GET http:// HTTP/1.1", "absolute")]
+    [TestCase("GET http://staging.harbor.test/ HTTP/1.1\r\nno colon here", "malformed")]
     public void Parse_refusesWhatIsNotAForwardProxyRequest(string requestLine, string reason)
     {
         var (request, error) = EgressRequestParser.Parse(requestLine);

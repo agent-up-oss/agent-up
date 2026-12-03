@@ -21,7 +21,7 @@ internal sealed class ExternalAccessHarness
 {
     private readonly WorkspaceQueryController _workspaces;
 
-    public ExternalAccessHarness(WorkspaceRegistry registry, FixedHostResolver resolver)
+    public ExternalAccessHarness(WorkspaceRegistry registry, FixedHostResolver resolver, TimeProvider? clock = null)
     {
         var workspaces = _workspaces = new WorkspaceQueryController(registry);
         Resolver = resolver;
@@ -30,7 +30,8 @@ internal sealed class ExternalAccessHarness
             new GitQueryController(new GitChangeTreeService(workspaces, Git, new FakeWorkspacePromptGuard())),
             workspaces,
             Proxies,
-            resolver);
+            resolver,
+            clock);
         Controller = new ExternalAccessController(Service);
     }
 
@@ -73,13 +74,29 @@ internal sealed class RecordingEgressProxyFactory : IEgressProxyFactory
     public IEgressProxy Start(Func<string, int, CancellationToken, ValueTask<EgressDecision>> authorize)
     {
         Started.Add(authorize);
-        return new AddressOnlyProxy($"http://127.0.0.1:{40000 + Started.Count}");
+        return new AddressOnlyProxy($"http://127.0.0.1:{40000 + Started.Count}", this);
     }
 
-    private sealed class AddressOnlyProxy(string address) : IEgressProxy
+    public List<string> Disposed { get; } = [];
+
+    private sealed class AddressOnlyProxy(string address, RecordingEgressProxyFactory factory) : IEgressProxy
     {
         public string Address { get; } = address;
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            factory.Disposed.Add(Address);
+            return ValueTask.CompletedTask;
+        }
     }
+}
+
+/// <summary>A clock the test moves by hand.</summary>
+internal sealed class SteppedClock : TimeProvider
+{
+    private DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    public void Advance(TimeSpan by) => _now += by;
+
+    public override DateTimeOffset GetUtcNow() => _now;
 }
