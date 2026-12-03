@@ -510,6 +510,7 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<IProcessExitCode, ProcessExitCode>();
         builder.Services.AddSingleton<IEgressProxyFactory, EgressProxyFactory>();
         builder.Services.AddSingleton<IExternalHostResolver, DnsExternalHostResolver>();
+        builder.Services.AddSingleton<IServerAddressProvider, NetworkInterfaceServerAddressProvider>();
         builder.Services.AddSingleton<ExternalAccessService>();
         builder.Services.AddSingleton<ExternalAccessController>();
         builder.Services.AddSingleton<BrowserSessionStore>();

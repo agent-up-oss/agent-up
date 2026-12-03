@@ -26,8 +26,10 @@ public sealed class ExternalAccessService(
     WorkspaceQueryController workspaces,
     IEgressProxyFactory proxies,
     IExternalHostResolver resolver,
+    IServerAddressProvider serverAddresses,
     TimeProvider? clock = null) : IAsyncDisposable
 {
+    private const int HttpsPort = 443;
     private static readonly TimeSpan AllowlistLifetime = TimeSpan.FromSeconds(5);
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly ConcurrentDictionary<string, Lazy<IEgressProxy>> _proxies = new(StringComparer.Ordinal);
@@ -89,8 +91,13 @@ public sealed class ExternalAccessService(
         return $"'{host}' is not in {ExternalDomainAllowlist.Section}.{ExternalDomainAllowlist.Key} of the agent-up.json committed on this workspace's branch.{detail}";
     }
 
-    /// <summary>Whether one proxy connection may open, and to which addresses.</summary>
-    public async ValueTask<EgressDecision> AuthorizeAsync(string workspaceId, string host, int port, CancellationToken cancellationToken)
+    /// <summary>
+    /// Whether one proxy connection may open, and to which addresses. A <paramref name="tunnel"/>
+    /// to an external host must be HTTPS on port 443: the proxy cannot read inside a tunnel, and a
+    /// plain-HTTP tunnel would let the client name any site on a shared edge in its own Host header.
+    /// Plain HTTP is forwarded as a request instead, with its Host held to the allowlisted name.
+    /// </summary>
+    public async ValueTask<EgressDecision> AuthorizeAsync(string workspaceId, string host, int port, bool tunnel, CancellationToken cancellationToken)
     {
         if (!HasExternalAccess(workspaceId))
             return EgressDecision.Refuse("This workspace's team member has no external access.");
@@ -100,11 +107,13 @@ public sealed class ExternalAccessService(
         var allowlist = await AllowlistAsync(workspaceId, cancellationToken);
         if (!allowlist.Allows(host))
             return EgressDecision.Refuse($"{host} is not an allowed domain for this epic manager.");
+        if (tunnel && port != HttpsPort)
+            return EgressDecision.Refuse($"A tunnel to {host} must be HTTPS on port {HttpsPort}; send plain HTTP as a proxied request instead.");
         var addresses = await resolver.ResolveAsync(host, cancellationToken);
         if (addresses.Count == 0)
             return EgressDecision.Refuse($"{host} does not resolve on the Server host.");
-        if (addresses.Any(address => !EgressAddressRules.IsExternal(address)))
-            return EgressDecision.Refuse($"{host} resolves to a loopback or link-local address, which an external domain may not.");
+        if (addresses.Any(address => !EgressAddressRules.IsExternal(address) || serverAddresses.IsServerAddress(address)))
+            return EgressDecision.Refuse($"{host} resolves to the Server host itself or to a loopback or link-local address, which an external domain may not.");
         return EgressDecision.Allow(addresses);
     }
 
@@ -122,7 +131,7 @@ public sealed class ExternalAccessService(
 
     private IEgressProxy Proxy(string workspaceId) =>
         _proxies.GetOrAdd(workspaceId, id => new Lazy<IEgressProxy>(
-            () => proxies.Start((host, port, ct) => AuthorizeAsync(id, host, port, ct)))).Value;
+            () => proxies.Start((host, port, tunnel, ct) => AuthorizeAsync(id, host, port, tunnel, ct)))).Value;
 
     public async ValueTask DisposeAsync()
     {

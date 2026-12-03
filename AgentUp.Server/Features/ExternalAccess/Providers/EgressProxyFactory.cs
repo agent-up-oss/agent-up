@@ -5,6 +5,6 @@ namespace AgentUp.Server.Features.ExternalAccess.Providers;
 
 public sealed class EgressProxyFactory(ILogger<EgressProxyListener> logger) : IEgressProxyFactory
 {
-    public IEgressProxy Start(Func<string, int, CancellationToken, ValueTask<EgressDecision>> authorize) =>
+    public IEgressProxy Start(Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> authorize) =>
         EgressProxyListener.Start(authorize, logger);
 }

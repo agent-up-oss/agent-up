@@ -83,7 +83,9 @@ public sealed record ExternalDomainAllowlist(IReadOnlyList<string> Domains, IRea
             return $"'{value}' is not a bare host name; drop the scheme, port, and path.";
         if (Uri.CheckHostName(trimmed) != UriHostNameType.Dns)
             return $"'{value}' is not a DNS host name; IP addresses are not allowed.";
-        var normalized = Normalize(trimmed)!;
+        var normalized = Normalize(trimmed);
+        if (normalized is null)
+            return $"'{value}' is not a DNS host name; IP addresses are not allowed.";
         if (!normalized.Contains('.', StringComparison.Ordinal))
             return $"'{value}' is not a fully qualified host name.";
         if (normalized.EndsWith(".localhost", StringComparison.Ordinal))

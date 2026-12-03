@@ -18,16 +18,17 @@ public sealed class EgressProxyListener : IEgressProxy
     private const int MaxHeadBytes = 32 * 1024;
     private static readonly TimeSpan HeadTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(60);
     private static readonly byte[] HeadEnd = "\r\n\r\n"u8.ToArray();
 
     private readonly TcpListener _listener;
-    private readonly Func<string, int, CancellationToken, ValueTask<EgressDecision>> _authorize;
+    private readonly Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> _authorize;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _accepting;
 
     private EgressProxyListener(
-        Func<string, int, CancellationToken, ValueTask<EgressDecision>> authorize,
+        Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> authorize,
         ILogger logger)
     {
         _authorize = authorize;
@@ -41,7 +42,7 @@ public sealed class EgressProxyListener : IEgressProxy
     public string Address { get; }
 
     public static EgressProxyListener Start(
-        Func<string, int, CancellationToken, ValueTask<EgressDecision>> authorize,
+        Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> authorize,
         ILogger logger) => new(authorize, logger);
 
     private async Task AcceptAsync(CancellationToken cancellationToken)
@@ -102,7 +103,18 @@ public sealed class EgressProxyListener : IEgressProxy
             return;
         }
 
-        var decision = await _authorize(request.Host, request.Port, cancellationToken);
+        EgressDecision decision;
+        try
+        {
+            decision = await _authorize(request.Host, request.Port, request.Tunnel, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(exception, "Egress authorization failed for {Host}:{Port}.", request.Host, request.Port);
+            await RespondAsync(downstream, 502, "Bad Gateway", $"Access to {request.Host} could not be checked.", cancellationToken);
+            return;
+        }
+
         if (!decision.Allowed)
         {
             _logger.LogInformation("Egress refused {Host}:{Port}: {Reason}", request.Host, request.Port, decision.Refusal);
@@ -128,14 +140,21 @@ public sealed class EgressProxyListener : IEgressProxy
         using var pumping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var toUpstream = PumpAsync(downstream, upstreamStream, pumping.Token);
         var toDownstream = PumpAsync(upstreamStream, downstream, pumping.Token);
-        await Task.WhenAny(toUpstream, toDownstream);
+        var first = await Task.WhenAny(toUpstream, toDownstream);
+        if (first == toUpstream && await toUpstream)
+        {
+            // The client finished sending but may still be waiting for the answer.
+            upstream.Client.Shutdown(SocketShutdown.Send);
+            await Task.WhenAny(toDownstream, Task.Delay(DrainTimeout, pumping.Token));
+        }
+
         await pumping.CancelAsync();
     }
 
     /// <summary>
-    /// Copies one direction until it ends. Either side closing ends the exchange, which is the
-    /// normal way a connection finishes, so that is reported as false rather than thrown; the
-    /// caller then cancels the other direction.
+    /// Copies one direction until it ends: true when the sender finished cleanly, false when the
+    /// connection broke. A client that finishes sending still gets the rest of the answer; any
+    /// other end cancels the other direction.
     /// </summary>
     private static async Task<bool> PumpAsync(Stream from, Stream to, CancellationToken cancellationToken)
     {

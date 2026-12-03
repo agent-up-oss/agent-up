@@ -96,6 +96,7 @@ public sealed class ExternalAccessE2ETests
         var registered = await CallAsync(orchestration, "start_workspace", null, ("worktreePath", workspace.Path));
         var workspaceId = await WorkspaceIdAsync(server, workspace.Path, registered);
         await CallAsync(orchestration, "stop_workspace", workspaceId);
+        File.Delete(workspace.CheckerResult);
         await SetMemberAsync(server, workspaceId, "EpicManager");
         await CallAsync(orchestration, "start_workspace", workspaceId);
         var port = await RunningWebPortAsync(server, workspaceId);

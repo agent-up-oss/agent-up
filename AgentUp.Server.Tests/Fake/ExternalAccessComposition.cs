@@ -31,6 +31,7 @@ internal sealed class ExternalAccessHarness
             workspaces,
             Proxies,
             resolver,
+            ServerAddresses,
             clock);
         Controller = new ExternalAccessController(Service);
     }
@@ -40,6 +41,8 @@ internal sealed class ExternalAccessHarness
     public FakeGitWorkingTreeProvider Git { get; } = new();
 
     public RecordingEgressProxyFactory Proxies { get; } = new();
+
+    public FixedServerAddresses ServerAddresses { get; } = new();
 
     public FixedHostResolver Resolver { get; }
 
@@ -67,11 +70,18 @@ internal sealed class FixedHostResolver : IExternalHostResolver
         Task.FromResult<IReadOnlyList<IPAddress>>(Answers.GetValueOrDefault(host) ?? []);
 }
 
+internal sealed class FixedServerAddresses : IServerAddressProvider
+{
+    public HashSet<IPAddress> Held { get; } = [];
+
+    public bool IsServerAddress(IPAddress address) => Held.Contains(address);
+}
+
 internal sealed class RecordingEgressProxyFactory : IEgressProxyFactory
 {
-    public List<Func<string, int, CancellationToken, ValueTask<EgressDecision>>> Started { get; } = [];
+    public List<Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>>> Started { get; } = [];
 
-    public IEgressProxy Start(Func<string, int, CancellationToken, ValueTask<EgressDecision>> authorize)
+    public IEgressProxy Start(Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> authorize)
     {
         Started.Add(authorize);
         return new AddressOnlyProxy($"http://127.0.0.1:{40000 + Started.Count}", this);

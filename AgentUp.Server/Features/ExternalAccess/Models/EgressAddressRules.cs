@@ -4,10 +4,11 @@ using System.Net.Sockets;
 namespace AgentUp.Server.Features.ExternalAccess.Models;
 
 /// <summary>
-/// Which resolved addresses an allowlisted domain may lead to. A domain is an external resource:
-/// an answer that points back at this host (loopback, unspecified) or at link-local addresses,
-/// where cloud metadata services live, would turn a reviewed domain name into a way around the
-/// fence, so those are refused. Private ranges stay allowed, because a cluster or a container
+/// Which resolved addresses an allowlisted domain may lead to, judged from the address alone. A
+/// domain is an external resource: an answer that is loopback or unspecified, or link-local where
+/// cloud metadata services live, would turn a reviewed domain name into a way around the fence, so
+/// those are refused. Addresses held by the Server host's own interfaces are refused separately,
+/// because only the host knows which they are. Private ranges stay allowed, because a cluster or a container
 /// network serving the staging environment usually lives there.
 /// </summary>
 public static class EgressAddressRules

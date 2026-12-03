@@ -37,7 +37,7 @@ public sealed class ExternalAccessServiceTests
     {
         var (access, workspaceId) = await ComposeAsync(kind);
 
-        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, CancellationToken.None);
+        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, tunnel: true, CancellationToken.None);
 
         Assert.That(decision.Allowed, Is.False);
     }
@@ -67,7 +67,7 @@ public sealed class ExternalAccessServiceTests
         access.Commit(ServerDomain.StagingDomain);
         access.Resolver.Answers[ServerDomain.StagingDomain] = [Staging];
 
-        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, CancellationToken.None);
+        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, tunnel: true, CancellationToken.None);
 
         Assert.That(decision.Addresses, Is.EqualTo(new[] { Staging }));
     }
@@ -79,7 +79,7 @@ public sealed class ExternalAccessServiceTests
         access.Commit(ServerDomain.StagingDomain);
         access.Resolver.Answers[ServerDomain.UnlistedDomain] = [Staging];
 
-        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.UnlistedDomain, 443, CancellationToken.None);
+        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.UnlistedDomain, 443, tunnel: true, CancellationToken.None);
 
         Assert.That(decision.Refusal, Does.Contain(ServerDomain.UnlistedDomain));
     }
@@ -91,9 +91,39 @@ public sealed class ExternalAccessServiceTests
         access.Commit(ServerDomain.StagingDomain);
         access.Resolver.Answers[ServerDomain.StagingDomain] = [Staging, IPAddress.Loopback];
 
-        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, CancellationToken.None);
+        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, tunnel: true, CancellationToken.None);
 
         Assert.That(decision.Refusal, Does.Contain("loopback"));
+    }
+
+    [Test]
+    public async Task AuthorizeAsync_refusesAnAllowlistedDomainThatResolvesToAnAddressTheServerHolds()
+    {
+        var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
+        access.Commit(ServerDomain.StagingDomain);
+        access.Resolver.Answers[ServerDomain.StagingDomain] = [Staging];
+        access.ServerAddresses.Held.Add(Staging);
+
+        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, tunnel: true, CancellationToken.None);
+
+        Assert.That(decision.Refusal, Does.Contain("the Server host itself"));
+    }
+
+    [Test]
+    public async Task AuthorizeAsync_refusesAPlainHttpTunnelButForwardsPlainHttpAsARequest()
+    {
+        var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
+        access.Commit(ServerDomain.StagingDomain);
+        access.Resolver.Answers[ServerDomain.StagingDomain] = [Staging];
+
+        var tunnel = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 80, tunnel: true, CancellationToken.None);
+        var request = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 80, tunnel: false, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tunnel.Refusal, Does.Contain("must be HTTPS on port 443"));
+            Assert.That(request.Addresses, Is.EqualTo(new[] { Staging }));
+        });
     }
 
     [Test]
@@ -102,7 +132,7 @@ public sealed class ExternalAccessServiceTests
         var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
         access.Commit(ServerDomain.StagingDomain);
 
-        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, CancellationToken.None);
+        var decision = await access.Service.AuthorizeAsync(workspaceId, ServerDomain.StagingDomain, 443, tunnel: true, CancellationToken.None);
 
         Assert.That(decision.Refusal, Does.Contain("does not resolve"));
     }
@@ -113,8 +143,8 @@ public sealed class ExternalAccessServiceTests
         var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
         var port = access.AllocatedHttpPort(workspaceId);
 
-        var own = await access.Service.AuthorizeAsync(workspaceId, "127.0.0.1", port, CancellationToken.None);
-        var server = await access.Service.AuthorizeAsync(workspaceId, "localhost", port + 1, CancellationToken.None);
+        var own = await access.Service.AuthorizeAsync(workspaceId, "127.0.0.1", port, tunnel: true, CancellationToken.None);
+        var server = await access.Service.AuthorizeAsync(workspaceId, "localhost", port + 1, tunnel: true, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -153,7 +183,7 @@ public sealed class ExternalAccessServiceTests
     {
         var (access, workspaceId) = await ComposeAsync(TeamMemberKind.EpicManager);
 
-        var decision = await access.Service.AuthorizeAsync(workspaceId, "[::1]", access.AllocatedHttpPort(workspaceId), CancellationToken.None);
+        var decision = await access.Service.AuthorizeAsync(workspaceId, "[::1]", access.AllocatedHttpPort(workspaceId), tunnel: true, CancellationToken.None);
 
         Assert.That(decision.Addresses, Is.EqualTo(new[] { IPAddress.IPv6Loopback }));
     }

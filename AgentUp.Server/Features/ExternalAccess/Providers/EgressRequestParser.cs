@@ -7,7 +7,9 @@ namespace AgentUp.Server.Features.ExternalAccess.Providers;
 /// Reads the head of a forward-proxy request: <c>CONNECT host:port</c> for a tunnel, or an
 /// absolute-form <c>http://</c> request for plain HTTP, which is rewritten to origin form with
 /// the proxy's hop-by-hop headers removed and <c>Connection: close</c>, so one client connection
-/// can never be reused to reach a second host the check did not see.
+/// can never be reused to reach a second host the check did not see. The client's <c>Host</c>
+/// is replaced by the authority that was checked (RFC 9112 §3.2.2), so a shared edge that routes
+/// by Host cannot be steered to a site the allowlist does not name.
 /// </summary>
 public static class EgressRequestParser
 {
@@ -48,13 +50,15 @@ public static class EgressRequestParser
             return (null, "Credentials in the URL are not forwarded.");
 
         var builder = new StringBuilder()
-            .Append(method).Append(' ').Append(uri.PathAndQuery).Append(' ').Append(version).Append("\r\n");
+            .Append(method).Append(' ').Append(uri.PathAndQuery).Append(' ').Append(version).Append("\r\n")
+            .Append("Host: ").Append(uri.Authority).Append("\r\n");
         foreach (var header in headers.Where(line => line.Length > 0))
         {
             var colon = header.IndexOf(':', StringComparison.Ordinal);
             if (colon <= 0)
                 return (null, "A request header is malformed.");
-            if (!HopByHop.Contains(header[..colon].Trim()))
+            var name = header[..colon].Trim();
+            if (!HopByHop.Contains(name) && !string.Equals(name, "Host", StringComparison.OrdinalIgnoreCase))
                 builder.Append(header).Append("\r\n");
         }
 

@@ -131,6 +131,51 @@ public sealed class EgressProxyListenerTests
     }
 
     [Test]
+    public async Task AClientThatStopsSendingAfterItsRequestStillGetsTheWholeAnswer()
+    {
+        using var upstream = new TcpListener(IPAddress.Loopback, 0);
+        upstream.Start();
+        await using var proxy = Proxy(Allow(ServerDomain.StagingDomain));
+        var answering = AnswerAfterClientFinishesAsync(upstream, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nlater");
+
+        using var client = await ConnectAsync(proxy.Address);
+        var stream = client.GetStream();
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"GET http://{ServerDomain.StagingDomain}:{Port(upstream)}/ HTTP/1.1\r\n\r\n"));
+        client.Client.Shutdown(SocketShutdown.Send);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        var reply = await reader.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await answering;
+
+        Assert.That(reply, Does.StartWith("HTTP/1.1 200 OK").And.EndWith("later"));
+    }
+
+    [Test]
+    public async Task AnAuthorizerThatFailsIsABadGatewayRatherThanADroppedConnection()
+    {
+        await using var proxy = Proxy((_, _, _, _) => throw new InvalidOperationException("git could not start"));
+
+        var reply = await SendAsync(proxy.Address, $"CONNECT {ServerDomain.StagingDomain}:443 HTTP/1.1\r\n\r\n");
+
+        Assert.That(reply, Does.StartWith("HTTP/1.1 502").And.Contain("could not be checked"));
+    }
+
+    [Test]
+    public async Task TheAuthorizerIsToldWhetherTheConnectionIsATunnel()
+    {
+        var seen = new List<bool>();
+        await using var proxy = Proxy((_, _, tunnel, _) =>
+        {
+            seen.Add(tunnel);
+            return ValueTask.FromResult(EgressDecision.Refuse("no"));
+        });
+
+        await SendAsync(proxy.Address, $"CONNECT {ServerDomain.StagingDomain}:443 HTTP/1.1\r\n\r\n");
+        await SendAsync(proxy.Address, $"GET http://{ServerDomain.StagingDomain}/ HTTP/1.1\r\n\r\n");
+
+        Assert.That(seen, Is.EqualTo(new[] { true, false }));
+    }
+
+    [Test]
     public async Task TheFactoryStartsAProxyOnLoopback()
     {
         await using var proxy = new EgressProxyFactory(NullLogger<EgressProxyListener>.Instance).Start(Allow(ServerDomain.StagingDomain));
@@ -138,12 +183,12 @@ public sealed class EgressProxyListenerTests
         Assert.That(proxy.Address, Does.Match(@"^http://127\.0\.0\.1:\d+$"));
     }
 
-    private static Func<string, int, CancellationToken, ValueTask<EgressDecision>> Allow(string host) =>
-        (requested, _, _) => ValueTask.FromResult(requested == host
+    private static Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> Allow(string host) =>
+        (requested, _, _, _) => ValueTask.FromResult(requested == host
             ? EgressDecision.Allow([IPAddress.Loopback])
             : EgressDecision.Refuse($"{requested} is not allowed."));
 
-    private static EgressProxyListener Proxy(Func<string, int, CancellationToken, ValueTask<EgressDecision>> authorize) =>
+    private static EgressProxyListener Proxy(Func<string, int, bool, CancellationToken, ValueTask<EgressDecision>> authorize) =>
         EgressProxyListener.Start(authorize, NullLogger.Instance);
 
     private static int Port(TcpListener listener) => ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -172,6 +217,20 @@ public sealed class EgressProxyListenerTests
         var request = await ReadUntilAsync(stream, "\r\n\r\n");
         await stream.WriteAsync(Encoding.ASCII.GetBytes(response));
         return request;
+    }
+
+    /// <summary>Answers only once the proxy has passed on the client's end of sending.</summary>
+    private static async Task AnswerAfterClientFinishesAsync(TcpListener upstream, string response)
+    {
+        using var accepted = await upstream.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        var stream = accepted.GetStream();
+        var buffer = new byte[4096];
+        int read;
+        do
+            read = await stream.ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        while (read > 0);
+
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(response));
     }
 
     private static async Task EchoOnceAsync(TcpListener upstream)

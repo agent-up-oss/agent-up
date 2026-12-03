@@ -36,6 +36,21 @@ public sealed class EgressRequestParserTests
         });
     }
 
+    [Test]
+    public void Parse_replacesTheClientsHostWithTheAuthorityThatIsChecked()
+    {
+        var (request, _) = EgressRequestParser.Parse(
+            $"GET http://{ServerDomain.StagingDomain}:8080/ HTTP/1.1\r\nHost: {ServerDomain.UnlistedDomain}\r\nhost: {ServerDomain.UnlistedDomain}");
+        var head = Encoding.Latin1.GetString(request!.UpstreamHead);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(request.Host, Is.EqualTo(ServerDomain.StagingDomain));
+            Assert.That(head, Does.StartWith($"GET / HTTP/1.1\r\nHost: {ServerDomain.StagingDomain}:8080\r\n"));
+            Assert.That(head, Does.Not.Contain(ServerDomain.UnlistedDomain));
+        });
+    }
+
     [TestCase("GET /epics HTTP/1.1", "absolute")]
     [TestCase("GET https://staging.harbor.test/ HTTP/1.1", "absolute")]
     [TestCase("GET http://user:pw@staging.harbor.test/ HTTP/1.1", "Credentials")]

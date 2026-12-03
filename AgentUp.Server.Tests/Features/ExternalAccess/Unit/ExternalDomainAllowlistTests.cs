@@ -40,6 +40,7 @@ public sealed class ExternalDomainAllowlistTests
     [TestCase("app.localhost", "loopback")]
     [TestCase("", "empty")]
     [TestCase("localhost", "fully qualified")]
+    [TestCase("\uFF0F.example", "not a DNS host name")]
     public void Parse_dropsAnEntryThatIsNotOneExactExternalHost(string entry, string reason)
     {
         var allowlist = ExternalDomainAllowlist.Parse(
