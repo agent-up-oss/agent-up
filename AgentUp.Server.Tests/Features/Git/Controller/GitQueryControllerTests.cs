@@ -59,6 +59,42 @@ public sealed class GitQueryControllerTests
         Assert.That(changes!.Single().Path, Is.EqualTo("src/main.cs"));
     }
 
+    [Test]
+    public async Task ReadCommittedFileAsync_readsTheFileAtTheWorkspacesHead()
+    {
+        var git = new FakeGitWorkingTreeProvider();
+        git.HeadFiles["agent-up.json"] = "{}";
+        var controller = await CreateAsync(git);
+
+        var committed = await controller.Query.ReadCommittedFileAsync(controller.WorkspaceId, "agent-up.json");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(committed, Is.EqualTo("{}"));
+            Assert.That(git.LastWorktreePath, Is.EqualTo("/clones/widgets"));
+        });
+    }
+
+    [Test]
+    public async Task ReadCommittedFileAsync_isNullForAnUnknownWorkspace()
+    {
+        var controller = await CreateAsync(new FakeGitWorkingTreeProvider());
+
+        var committed = await controller.Query.ReadCommittedFileAsync("missing", "agent-up.json");
+
+        Assert.That(committed, Is.Null);
+    }
+
+    [Test]
+    public async Task ReadCommittedFileAsync_isNullWhenGitRefusesThePath()
+    {
+        var controller = await CreateAsync(new FakeGitWorkingTreeProvider { Failure = "'../secret' is not a path inside the workspace." });
+
+        var committed = await controller.Query.ReadCommittedFileAsync(controller.WorkspaceId, "../secret");
+
+        Assert.That(committed, Is.Null);
+    }
+
     private static async Task<(GitQueryController Query, string WorkspaceId)> CreateAsync(FakeGitWorkingTreeProvider git)
     {
         var workspaces = new WorkspaceQueryController(ServerTestComposition.CreateRegistry());

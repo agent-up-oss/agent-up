@@ -1,9 +1,11 @@
 using AgentUp.Browser.Streaming;
+using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Applications.DTOs;
 using AgentUp.Server.Features.DesktopApplications.Providers;
 using AgentUp.Server.Features.DesktopApplications.Services;
 using AgentUp.Server.Features.Workspaces.DTOs;
 using AgentUp.Server.Tests.Fake;
+using AgentUp.Server.Tests.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentUp.Server.Tests.Features.DesktopApplications.Unit;
@@ -22,6 +24,33 @@ public sealed class DesktopSessionServiceTests
 
         Assert.That(environment, Is.Empty);
         Assert.That(service.Get("workspace", "Web"), Is.Null);
+    }
+
+    [Test]
+    public async Task Prepare_routesAnEpicManagersApplicationThroughItsEgressProxy()
+    {
+        var (service, workspace) = await EpicManagerServiceAsync(TeamMemberKind.EpicManager);
+
+        var environment = await service.PrepareAsync(workspace, DesktopApplication(), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(environment["HTTPS_PROXY"], Does.StartWith("http://127.0.0.1:"));
+            Assert.That(environment["NO_PROXY"], Is.Empty);
+            Assert.That(environment["DISPLAY"], Is.Not.Empty, "the display variables are still set");
+        });
+        await service.StopAsync(workspace.Id, DesktopApplication().Name, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task Prepare_leavesEveryOtherMembersApplicationOffTheProxy()
+    {
+        var (service, workspace) = await EpicManagerServiceAsync(TeamMemberKind.PmReviewer);
+
+        var environment = await service.PrepareAsync(workspace, DesktopApplication(), CancellationToken.None);
+
+        Assert.That(environment.Keys, Has.None.Contains("PROXY"));
+        await service.StopAsync(workspace.Id, DesktopApplication().Name, CancellationToken.None);
     }
 
     [Test]
@@ -101,6 +130,23 @@ public sealed class DesktopSessionServiceTests
             new DesktopViewerTicketProvider(),
             new FakeHostedDesktopNativeLibraryProvider(),
             NullLogger<DesktopSessionService>.Instance);
+    }
+
+    private static async Task<(DesktopSessionService Service, Workspace Workspace)> EpicManagerServiceAsync(TeamMemberKind kind)
+    {
+        var registry = ServerTestComposition.CreateRegistry();
+        var registered = await registry.RegisterAsync(ServerDomain.Workspace().Build());
+        var access = new ExternalAccessHarness(registry, new FixedHostResolver());
+        access.Make(registered.Id, kind);
+        var service = new DesktopSessionService(
+            new FakeDesktopDisplayProvider(),
+            new BrowserRemoteDisplayService(NullLogger<BrowserRemoteDisplayService>.Instance),
+            new DesktopInputMessageProvider(),
+            new DesktopViewerTicketProvider(),
+            new FakeHostedDesktopNativeLibraryProvider(),
+            NullLogger<DesktopSessionService>.Instance,
+            access.Controller);
+        return (service, registered);
     }
 
     private static Workspace Workspace() => new()

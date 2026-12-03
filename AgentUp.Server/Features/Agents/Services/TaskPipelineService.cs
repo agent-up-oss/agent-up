@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using AgentUp.Server.Features.Agents.DTOs;
 using AgentUp.Server.Features.Agents.Interfaces;
 using AgentUp.Server.Features.Agents.Models;
+using AgentUp.Server.Features.ExternalAccess.Controllers;
 using AgentUp.Server.Features.Forge.Controllers;
 using AgentUp.Server.Features.Forge.DTOs;
 using AgentUp.Server.Features.Git.Controllers;
@@ -28,7 +29,8 @@ public sealed class TaskPipelineService(
     TaskReviewRequirementService requirements,
     IReviewApplicationHost? applications = null,
     ILogger<TaskPipelineService>? logger = null,
-    IAssignedEpicQueue? epics = null) : ITaskPipeline
+    IAssignedEpicQueue? epics = null,
+    ExternalAccessController? externalAccess = null) : ITaskPipeline
 {
     public string LifecycleKey(string workspaceId, AssignedIssue task)
     {
@@ -199,7 +201,10 @@ public sealed class TaskPipelineService(
             addresses = running;
         }
 
-        return TaskTurnPlan.Ready(TaskPrompts.EpicManager(role, issue, addresses));
+        var external = externalAccess is null
+            ? []
+            : await externalAccess.AllowedDomainsAsync(workspaceId, cancellationToken);
+        return TaskTurnPlan.Ready(TaskPrompts.EpicManager(role, issue, addresses, external));
     }
 
     /// <summary>

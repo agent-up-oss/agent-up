@@ -6,6 +6,7 @@ using AgentUp.Server.Features.DesktopApplications.DTOs;
 using AgentUp.Server.Features.DesktopApplications.Interfaces;
 using AgentUp.Server.Features.DesktopApplications.Models;
 using AgentUp.Server.Features.DesktopApplications.Providers;
+using AgentUp.Server.Features.ExternalAccess.Controllers;
 using AgentUp.Server.Features.Workspaces.DTOs;
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +18,8 @@ public sealed class DesktopSessionService(
     DesktopInputMessageProvider inputMessages,
     DesktopViewerTicketProvider tickets,
     IHostedDesktopNativeLibraryProvider nativeLibraries,
-    ILogger<DesktopSessionService> logger) : IHostedService
+    ILogger<DesktopSessionService> logger,
+    ExternalAccessController? externalAccess = null) : IHostedService
 {
     private readonly ConcurrentDictionary<(string WorkspaceId, string Application), DesktopSession> _sessions = new();
     private long _generation;
@@ -63,6 +65,11 @@ public sealed class DesktopSessionService(
             ["WAYLAND_DISPLAY"] = "agentup-hosted-no-wayland"
         };
         foreach (var (key, value) in nativeLibraries.CreateEnvironment(workspace.WorktreePath))
+            environment[key] = value;
+        // An epic manager validates the application against its allowlisted external domains,
+        // so the application reaches them, and its own ports, through the same egress proxy as
+        // the epic manager's browser. Every other member's application is launched unchanged.
+        foreach (var (key, value) in externalAccess?.ProcessEnvironment(workspace.Id) ?? new Dictionary<string, string>())
             environment[key] = value;
         return environment;
     }

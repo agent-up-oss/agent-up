@@ -33,6 +33,13 @@ public interface IGitWorkingTreeProvider
     /// <summary>The commit <paramref name="reference"/> names, or null when the repository has no such ref.</summary>
     Task<string?> ResolveCommitAsync(string worktreePath, string reference, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The text of <paramref name="relativePath"/> as committed at <c>HEAD</c>, relative to
+    /// <paramref name="worktreePath"/>, or null when HEAD has no such file. Uncommitted edits in
+    /// the working tree are never read.
+    /// </summary>
+    Task<string?> ReadCommittedFileAsync(string worktreePath, string relativePath, CancellationToken cancellationToken = default);
+
     /// <summary>Points <paramref name="branch"/> at the fetched <c>origin/&lt;branch&gt;</c> and checks it out.</summary>
     Task ResetToRemoteBranchAsync(string worktreePath, string branch, CancellationToken cancellationToken = default);
 

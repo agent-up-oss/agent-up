@@ -627,6 +627,18 @@ public sealed partial class GitWorkingTreeProvider : IGitWorkingTreeProvider
         return exitCode == 0 && stdout.Trim() is { Length: > 0 } commit ? commit : null;
     }
 
+    public async Task<string?> ReadCommittedFileAsync(string worktreePath, string relativePath, CancellationToken cancellationToken = default)
+    {
+        var normalized = relativePath.Replace('\\', '/');
+        if (normalized.Length == 0
+            || normalized.StartsWith('/')
+            || normalized.Contains(':', StringComparison.Ordinal)
+            || normalized.Split('/').Any(part => part is ".." or ""))
+            throw new InvalidOperationException($"'{relativePath}' is not a path inside the workspace.");
+        var (exitCode, stdout, _) = await RunGitCoreAsync(worktreePath, ["cat-file", "blob", $"HEAD:./{normalized}"], cancellationToken);
+        return exitCode == 0 ? stdout : null;
+    }
+
     public async Task ResetToRemoteBranchAsync(string worktreePath, string branch, CancellationToken cancellationToken = default)
     {
         var repoRoot = await RunGitAsync(worktreePath, ["rev-parse", "--show-toplevel"], cancellationToken);

@@ -20,6 +20,10 @@ public sealed class GitQueryController(GitChangeTreeService changes)
     public Task<string?> ResolveCommitAsync(string workspaceId, string reference, CancellationToken cancellationToken = default)
         => changes.ResolveCommitAsync(workspaceId, reference, cancellationToken);
 
+    /// <summary>A file as committed at HEAD, never the working tree's copy of it.</summary>
+    public Task<string?> ReadCommittedFileAsync(string workspaceId, string relativePath, CancellationToken cancellationToken = default)
+        => changes.ReadCommittedFileAsync(workspaceId, relativePath, cancellationToken);
+
     public Task<GitHeadState?> GetHeadAsync(string workspaceId, CancellationToken cancellationToken = default)
         => changes.GetHeadAsync(workspaceId, cancellationToken);
 }

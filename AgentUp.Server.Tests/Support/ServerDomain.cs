@@ -32,6 +32,11 @@ internal static class ServerDomain
     public const string ThirdBranch = "feature/tertiary";
     public const string ThirdCommit = "c3";
 
+    /// <summary>A staged deployment an epic manager checks: its frontend and API, outside this host.</summary>
+    public const string StagingDomain = "staging.harbor.test";
+    public const string StagingApiDomain = "api.staging.harbor.test";
+    public const string UnlistedDomain = "admin.harbor.test";
+
     public const string ApiName = "Api";
     public const string ApiCommand = "dotnet run";
     public const string ApiPath = "api";

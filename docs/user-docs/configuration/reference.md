@@ -22,6 +22,7 @@ Property names are shown in the JSON form Agent-Up examples use. Existing config
 | `dotnet` | array of [.NET Application](#net-application-object) | No | `[]` | .NET applications hosted by the enabled `dotnet` runtime module. |
 | `docker` | array of [Docker Capability](#docker-capability-object) | No | `[]` | Docker containers hosted by the enabled `docker` runtime module. |
 | *(enabled runtime id)* | array of objects | No | omitted | Any other enabled runtime-kind module id may appear as a root array. Extra keys must match that module's schema. |
+| `epicManager` | [Epic Manager](#epic-manager-object) | No | no external access | External domains an epic manager may reach, such as a staging deployment. Read from the committed branch. |
 | `prompts` | [Prompts](#prompts-object) | No | default Agent-Up guidance | Optional repository-specific guidance for AI agents. |
 | `commits` | [Commits](#commits-object) | No | legacy local queue | Optional `enabled` Server proposal queue, plus legacy local-queue test commands. |
 | `verification` | [Verification](#verification-object) | No | unset (no required checks) | Path-rule check selection and receipts for `agent-up verify` and `/mcp/verification`. |
@@ -35,6 +36,28 @@ Used at the root to make Desktop workspace list entries more expressive. These v
 |---|---:|---:|---:|---|
 | `name` | string | No | root `name` | Workspace list title override. |
 | `branch` | string | No | detected Git branch or `not on a git branch` | Workspace list subtitle override. |
+
+## Epic Manager Object
+
+Used at the root to let an epic manager check the deployed default branch, such as a staging environment behind a cluster ingress. Only an epic manager reaches these domains; every other team member stays on its own workspace's local ports.
+
+Agent-Up reads this object from the file as committed on the workspace's branch, not from uncommitted edits. An epic manager cannot change the repository, so the list is whatever your team reviewed and merged.
+
+| Property | Type | Required | Default | Description |
+|---|---:|---:|---:|---|
+| `allowedDomains` | array of string | No | `[]` | Exact host names, such as `staging.example.com` and `api.staging.example.com`. List every host the deployed frontend calls. No scheme, port, path, wildcard, IP address, or `localhost` name; such an entry is ignored and reported when navigation is refused. |
+
+```json
+{
+  "epicManager": {
+    "allowedDomains": ["staging.example.com", "api.staging.example.com"]
+  }
+}
+```
+
+The epic manager's browser can open these domains and its own workspace's applications, and nothing else; calls the page makes to any other host are refused. Desktop applications in an epic manager's workspace receive proxy settings that route them the same way; an application that ignores proxy settings is not confined by them. Each domain must resolve, on the Server host, to an address outside that host: an answer that is loopback, link-local, or held by one of the Server host's own network interfaces is refused.
+
+The browser reaches an allowlisted domain over `http://`, or over `https://` on port 443. HTTPS is passed through without being decrypted, so on an edge that serves several sites from one address the allowlist checks the name a connection asks for, not the site the edge answers with.
 
 ## Prompts Object
 

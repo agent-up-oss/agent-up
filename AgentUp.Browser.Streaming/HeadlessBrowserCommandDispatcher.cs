@@ -92,7 +92,9 @@ public sealed class HeadlessBrowserCommandDispatcher(
 
             result = session is null
                 ? Fail(command, $"No browser session for workspace '{command.WorkspaceId}'. Navigate to a URL first.")
-                : await executor.ExecuteAsync(session, command, executionToken);
+                : BrowserProxyRequirement.Refusal(command, session.ProxyServer) is { } refusal
+                    ? Fail(command, refusal)
+                    : await executor.ExecuteAsync(session, command, executionToken);
         }
         catch (OperationCanceledException) when (executionToken.IsCancellationRequested)
         {

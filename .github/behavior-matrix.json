@@ -109,6 +109,12 @@
           "proves": "A sandboxed agent starts an app and drives it in the real browser through the MCP servers it is offered."
         },
         {
+          "id": "external-access",
+          "title": "Epic manager external access",
+          "dependency": "nginx edge, Chromium, Xvfb",
+          "proves": "An epic manager's browser, page fetches, and hosted desktop app reach only the domains its committed agent-up.json allowlists behind a real nginx edge, and every other member kind reaches none of them."
+        },
+        {
           "id": "cpu-inference",
           "title": "Loop on CPU inference",
           "dependency": "Qwen2.5 1.5B GGUF on llama.cpp",

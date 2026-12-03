@@ -78,6 +78,22 @@ public sealed class TeamRolePromptTests
     }
 
     [Test]
+    public void EpicManager_namesTheDeployedDomainsItsBranchAllowsAndOnlyThose()
+    {
+        var role = TeamRoles.For(TeamMemberKind.EpicManager, null);
+        var epic = ServerDomain.Issue().Numbered(4).Titled("Checkout that never forgets").Build();
+
+        var withDomains = TaskPrompts.EpicManager(role, epic, [], [ServerDomain.StagingDomain, ServerDomain.StagingApiDomain]);
+        var without = TaskPrompts.EpicManager(role, epic, []);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(withDomains, Does.Contain($"{ServerDomain.StagingDomain}, {ServerDomain.StagingApiDomain}"));
+            Assert.That(without, Does.Not.Contain("deployed domains"));
+        });
+    }
+
+    [Test]
     public void Reviewer_carriesTheDiffInlineAndCutsALongOne()
     {
         var role = TeamRoles.For(TeamMemberKind.DevReviewer, null);
