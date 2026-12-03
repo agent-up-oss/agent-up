@@ -402,7 +402,29 @@ public sealed class BrowserMcpServiceTests
         store.CompleteCommand(new BrowserCommandResultDto(command!.CommandId, true, "{}", null));
         var result = await resultTask;
 
-        Assert.That(result.Succeeded, Is.True, result.Message);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True, result.Message);
+            Assert.That(command.RequiredProxy, Is.EqualTo(access.Service.BrowserProxy(workspaceId)),
+                "the navigation only runs in a browser that still uses the proxy it was approved under");
+        });
+    }
+
+    [Test]
+    public async Task NavigateAsync_requiresNoProxyForTheWorkspacesOwnApplication()
+    {
+        var store = new BrowserSessionStore();
+        var (registry, workspaceId) = await RegistryWithWorkspaceAsync();
+        var access = new ExternalAccessHarness(registry, new FixedHostResolver());
+        access.Make(workspaceId, TeamMemberKind.EpicManager);
+        var service = Service(store, registry: registry, access: access);
+        var resultTask = service.NavigateAsync(workspaceId, $"http://127.0.0.1:{access.AllocatedHttpPort(workspaceId)}/", CancellationToken.None);
+
+        var command = await store.TryDequeueAsync([workspaceId], TimeSpan.FromSeconds(1), CancellationToken.None);
+        store.CompleteCommand(new BrowserCommandResultDto(command!.CommandId, true, "{}", null));
+        await resultTask;
+
+        Assert.That(command.RequiredProxy, Is.Null);
     }
 
     [Test]

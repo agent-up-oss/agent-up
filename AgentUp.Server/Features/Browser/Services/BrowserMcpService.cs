@@ -24,7 +24,7 @@ public sealed class BrowserMcpService(
 
     public async Task<McpToolResult> NavigateAsync(string workspaceId, string url, CancellationToken ct)
     {
-        var validation = await ValidateNavigationUrlAsync(workspaceId, url, ct);
+        var (validation, requiredProxy) = await ValidateNavigationUrlAsync(workspaceId, url, ct);
         if (validation is not null)
         {
             var failed = new McpToolResult(false, validation);
@@ -39,7 +39,7 @@ public sealed class BrowserMcpService(
         }
 
         return await DispatchAsync(new BrowserCommandDto(Guid.NewGuid(), workspaceId, BrowserCommandKind.Navigate,
-                Url: url, Selector: null, Text: null, Key: null, TimeoutMs: 10_000), ct,
+                Url: url, Selector: null, Text: null, Key: null, TimeoutMs: 10_000, RequiredProxy: requiredProxy), ct,
             r => new McpToolResult(true, $"Navigated to {url}.", r.Data));
     }
 
@@ -303,22 +303,27 @@ public sealed class BrowserMcpService(
     /// Loopback URLs must name one of this workspace's HTTP application ports. Any other host is
     /// refused unless this workspace is an epic manager and its branch allowlists that domain;
     /// the epic manager's browser also runs behind an egress proxy that enforces the same list
-    /// for every request the page makes.
+    /// for every request the page makes. An external URL is approved together with that proxy, and
+    /// the navigation only runs in a session that still uses it.
     /// </summary>
-    private async Task<string?> ValidateNavigationUrlAsync(string workspaceId, string url, CancellationToken ct)
+    private async Task<(string? Refusal, string? RequiredProxy)> ValidateNavigationUrlAsync(string workspaceId, string url, CancellationToken ct)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            return "Browser navigation blocked: URL must be absolute.";
+            return ("Browser navigation blocked: URL must be absolute.", null);
         if (uri.Scheme is not ("http" or "https"))
-            return "Browser navigation blocked: only HTTP and HTTPS URLs are allowed.";
+            return ("Browser navigation blocked: only HTTP and HTTPS URLs are allowed.", null);
         if (!uri.IsLoopback)
-            return await externalAccess.NavigationRefusalAsync(workspaceId, uri.IdnHost, ct) is { } refusal
-                ? $"Browser navigation blocked: {refusal}"
-                : null;
+        {
+            if (await externalAccess.NavigationRefusalAsync(workspaceId, uri.IdnHost, ct) is { } refusal)
+                return ($"Browser navigation blocked: {refusal}", null);
+            return externalAccess.BrowserProxy(workspaceId) is { } proxy
+                ? (null, proxy)
+                : ("Browser navigation blocked: this workspace's external access changed before the navigation ran.", null);
+        }
 
         var workspace = workspaces.GetById(workspaceId);
         if (workspace is null)
-            return $"Browser navigation blocked: workspace '{workspaceId}' was not found.";
+            return ($"Browser navigation blocked: workspace '{workspaceId}' was not found.", null);
 
         var allowedPorts = workspace.Applications
             .SelectMany(app => app.AllocatedPorts)
@@ -326,8 +331,8 @@ public sealed class BrowserMcpService(
             .Select(port => port.AllocatedPort)
             .ToHashSet();
         return allowedPorts.Contains(uri.Port)
-            ? null
-            : "Browser navigation blocked: URL port is not allocated to an HTTP application in this workspace.";
+            ? (null, null)
+            : ("Browser navigation blocked: URL port is not allocated to an HTTP application in this workspace.", null);
     }
 
     private static CallToolResult ErrorResult(string message) =>
