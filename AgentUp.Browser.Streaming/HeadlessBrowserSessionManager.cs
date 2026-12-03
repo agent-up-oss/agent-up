@@ -14,7 +14,8 @@ public sealed class HeadlessBrowserSessionManager(
     BrowserRemoteDisplayService display,
     IStreamSessionEventSink streamState,
     ILogger<HeadlessBrowserSessionManager> logger,
-    string? configuredExecutablePath = null)
+    string? configuredExecutablePath = null,
+    Func<string, string?>? proxyServerFor = null)
     : IHostedService
 {
     private readonly ConcurrentDictionary<string, BrowserSessionState> _sessions = new();
@@ -182,7 +183,7 @@ public sealed class HeadlessBrowserSessionManager(
 
     public async Task<BrowserSessionState> EnsureSessionAsync(string workspaceId, CancellationToken ct)
     {
-        if (_sessions.TryGetValue(workspaceId, out var fast) && fast.Browser.IsConnected)
+        if (_sessions.TryGetValue(workspaceId, out var fast) && IsCurrent(fast))
         {
             // Re-affirm: on workspace start the stream state may have been reset while the
             // session is still alive. Idempotent — dedupe drops a no-change publish.
@@ -193,7 +194,7 @@ public sealed class HeadlessBrowserSessionManager(
         await _createLock.WaitAsync(ct);
         try
         {
-            if (_sessions.TryGetValue(workspaceId, out var locked) && locked.Browser.IsConnected)
+            if (_sessions.TryGetValue(workspaceId, out var locked) && IsCurrent(locked))
             {
                 streamState.OnSessionActive(workspaceId);
                 return locked;
@@ -203,6 +204,8 @@ public sealed class HeadlessBrowserSessionManager(
 
             if (_sessions.TryGetValue(workspaceId, out var stale))
             {
+                // Disconnected, or launched behind a different egress proxy than the workspace's
+                // member now needs: a browser's network is fixed at launch, so it is relaunched.
                 _sessions.TryRemove(workspaceId, out _);
                 try { await stale.Browser.DisposeAsync(); }
                 catch (Exception ex) when (ex is PuppeteerException or ObjectDisposedException)
@@ -221,6 +224,12 @@ public sealed class HeadlessBrowserSessionManager(
             _createLock.Release();
         }
     }
+
+    private bool IsCurrent(BrowserSessionState session) =>
+        session.Browser.IsConnected
+        && string.Equals(session.ProxyServer, ProxyServerFor(session.WorkspaceId), StringComparison.Ordinal);
+
+    private string? ProxyServerFor(string workspaceId) => proxyServerFor?.Invoke(workspaceId);
 
     public async Task StreamDisplayAsync(
         string workspaceId,
@@ -382,19 +391,14 @@ public sealed class HeadlessBrowserSessionManager(
         var profilePath = Path.Join(profilesDir, workspaceId);
         Directory.CreateDirectory(profilePath);
 
+        var proxyServer = ProxyServerFor(workspaceId);
         var options = new LaunchOptions
         {
             Headless = true,
             HeadlessMode = HeadlessMode.Shell,
             Pipe = false,
             UserDataDir = profilePath,
-            Args =
-            [
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-            ]
+            Args = BrowserLaunchArguments.Build(proxyServer)
         };
 
         if (_executablePath is not null)
@@ -405,7 +409,7 @@ public sealed class HeadlessBrowserSessionManager(
         var page = await browser.NewPageAsync().WaitAsync(ct);
         await page.SetViewportAsync(new ViewPortOptions { Width = 1280, Height = 720 }).WaitAsync(ct);
 
-        var session = new BrowserSessionState(workspaceId, browser, page);
+        var session = new BrowserSessionState(workspaceId, browser, page) { ProxyServer = proxyServer };
         _ = Task.Run(() => RunRemoteDisplayLoopAsync(session, _stopCts.Token));
 
         return session;

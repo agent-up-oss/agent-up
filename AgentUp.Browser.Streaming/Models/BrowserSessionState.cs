@@ -17,6 +17,9 @@ public sealed class BrowserSessionState
     public IBrowser Browser { get; }
     public IPage Page { get; private set; }
 
+    /// <summary>The egress proxy this browser was launched behind, or null for the default network.</summary>
+    public string? ProxyServer { get; init; }
+
     /// <summary>
     /// Cursor-change tracking for this session's viewers. Per-session rather than shared,
     /// so it cannot outlive the session and suppress the next one's first frame.

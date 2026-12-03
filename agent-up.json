@@ -311,7 +311,7 @@
       },
       "server": {
         "requires": ["dotnet"],
-        "command": "dotnet test AgentUp.Server.Tests --filter Category!=LoopInference&Category!=LoopSoak&Category!=OpencodeInference&Category!=AgentSandboxE2E&Category!=AgentMcpE2E&Category!=TeamForgejoE2E&Category!=ForgejoE2E&Category!=SecurityToolsE2E --settings coverlet.runsettings --collect:\"XPlat Code Coverage\" --results-directory artifacts/coverage/server",
+        "command": "dotnet test AgentUp.Server.Tests --filter Category!=LoopInference&Category!=LoopSoak&Category!=OpencodeInference&Category!=AgentSandboxE2E&Category!=AgentMcpE2E&Category!=TeamForgejoE2E&Category!=ForgejoE2E&Category!=ExternalAccessE2E&Category!=SecurityToolsE2E --settings coverlet.runsettings --collect:\"XPlat Code Coverage\" --results-directory artifacts/coverage/server",
         "tier": "fast",
         "inputs": [
           "AgentUp.Server",
@@ -512,6 +512,20 @@
           "AgentUp.Server",
           "AgentUp.Server.Tests",
           "shell.nix"
+        ]
+      },
+      "external-access-e2e": {
+        "requires": ["dotnet", "docker", "nix"],
+        "command": "./.github/scripts/run-external-access-e2e.sh",
+        "tier": "slow",
+        "platforms": [
+          "linux"
+        ],
+        "ciOnly": true,
+        "inputs": [
+          "AgentUp.Browser.Streaming",
+          "AgentUp.Server",
+          "AgentUp.Server.Tests"
         ]
       },
       "mobile": {
@@ -1064,6 +1078,24 @@
         ]
       },
       {
+        "match": "AgentUp.Server/Features/ExternalAccess/**",
+        "checks": [
+          "external-access-e2e"
+        ]
+      },
+      {
+        "match": "AgentUp.Server/Features/Browser/**",
+        "checks": [
+          "external-access-e2e"
+        ]
+      },
+      {
+        "match": "AgentUp.Server/Features/DesktopApplications/**",
+        "checks": [
+          "external-access-e2e"
+        ]
+      },
+      {
         "match": "AgentUp.Server.Benchmarks/**",
         "checks": [
           "architecture"
@@ -1091,6 +1123,12 @@
         "match": "AgentUp.Server.Tests/Features/Forge/**",
         "checks": [
           "forgejo-e2e"
+        ]
+      },
+      {
+        "match": "AgentUp.Server.Tests/Features/ExternalAccess/**",
+        "checks": [
+          "external-access-e2e"
         ]
       },
       {
@@ -1171,6 +1209,7 @@
         "checks": [
           "browser-streaming",
           "server",
+          "external-access-e2e",
           "patch-coverage"
         ]
       },
@@ -1398,6 +1437,18 @@
         "match": ".github/scripts/run-forgejo-e2e.sh",
         "checks": [
           "forgejo-e2e"
+        ]
+      },
+      {
+        "match": ".github/scripts/run-external-access-e2e.sh",
+        "checks": [
+          "external-access-e2e"
+        ]
+      },
+      {
+        "match": ".github/scripts/external-access-e2e/**",
+        "checks": [
+          "external-access-e2e"
         ]
       },
       {

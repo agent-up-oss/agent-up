@@ -148,7 +148,11 @@ public static class TaskPrompts
     /// What an epic manager reads: the epic, the ticket that just landed, and where the product
     /// is running. Never the code.
     /// </summary>
-    public static string EpicManager(AgentRoleDefinition role, AssignedIssue epic, IReadOnlyList<string> addresses)
+    public static string EpicManager(
+        AgentRoleDefinition role,
+        AssignedIssue epic,
+        IReadOnlyList<string> addresses,
+        IReadOnlyList<string>? externalDomains = null)
     {
         var prompt = new StringBuilder()
             .AppendLine($"Epic #{epic.Number}: {epic.Title}")
@@ -156,6 +160,9 @@ public static class TaskPrompts
             .AppendLine(epic.Body.Trim());
         foreach (var address in addresses)
             prompt.AppendLine($"The product is open in your browser at {address} - inspect the page to see it.");
+        if (externalDomains is { Count: > 0 })
+            prompt.AppendLine(
+                $"Your browser may also open these deployed domains, and no others outside your workspace: {string.Join(", ", externalDomains)}.");
         return prompt
             .AppendLine()
             .AppendLine(role.Prompt)

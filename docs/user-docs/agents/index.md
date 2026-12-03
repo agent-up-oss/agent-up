@@ -75,6 +75,10 @@ On a phone each repository is a card with its counts: **Issues** reads active / 
 
 Each team member's card shows a pill for the work they hold: repository and number for an issue, **Epic** and number for an epic manager. That pill opens the issue or epic. The member's Apps page repeats it above the workspace, and names the branch the workspace is on. An epic manager works on the default branch, because its tickets land there directly.
 
+When that default branch is also deployed, for example to a staging environment, the epic manager can check the deployment too. List its host names under `epicManager.allowedDomains` in `agent-up.json` and merge that change; see [Epic Manager](/docs/configuration/reference#epic-manager-object). The epic manager's browser then reaches those domains and nothing else outside the workspace. No other team member's browser reaches them.
+
+Desktop applications the epic manager validates receive proxy settings that send them through the same rule. That only steers applications that honor proxy settings: it is not a network boundary, and a desktop application that ignores them can reach other hosts, in any team member's workspace.
+
 Only reviewers submit reviews, so only their comments become threads an author must address. A PM reviewer or epic manager runs on a local Ollama-compatible model the Server talks to directly. Set `AGENTUP_OLLAMA_MODEL` on the Server, and `AGENTUP_OLLAMA_URL` when the model is not at `http://127.0.0.1:11434`, then choose **Ollama (in-process)** for that workspace.
 
 <DocNext href="/docs/configuration" title="Configuration">

@@ -148,6 +148,17 @@ internal sealed class FakeGitWorkingTreeProvider : IGitWorkingTreeProvider
         return Task.FromResult(reference == "HEAD" && !Refs.ContainsKey("HEAD") ? Commit : Refs.GetValueOrDefault(reference));
     }
 
+    /// <summary>Files as committed at HEAD, by path relative to the workspace.</summary>
+    public Dictionary<string, string> HeadFiles { get; } = new(StringComparer.Ordinal);
+
+    public Task<string?> ReadCommittedFileAsync(string worktreePath, string relativePath, CancellationToken cancellationToken = default)
+    {
+        LastWorktreePath = worktreePath;
+        if (Failure is not null)
+            return Task.FromException<string?>(new InvalidOperationException(Failure));
+        return Task.FromResult(HeadFiles.GetValueOrDefault(relativePath));
+    }
+
     public Task ResetToRemoteBranchAsync(string worktreePath, string branch, CancellationToken cancellationToken = default)
     {
         LastWorktreePath = worktreePath;

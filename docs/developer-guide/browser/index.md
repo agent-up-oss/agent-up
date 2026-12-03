@@ -48,6 +48,8 @@ After `start_workspace`, use the returned workspace id and allocated ports direc
 
 `browser_navigate` is restricted to loopback URLs whose port matches one of the workspace's allocated HTTP application ports. Future external redirects, such as OAuth providers, must be represented by explicit allowlist rules rather than arbitrary agent-supplied domains.
 
+The one such rule today is an epic manager's `epicManager.allowedDomains`, committed on its branch. An epic manager may navigate to those domains, and its Chromium runs behind the `ExternalAccess` egress proxy so every request the page makes is held to the same list. `HeadlessBrowserSessionManager` takes the proxy per workspace at launch and relaunches a browser whose proxy no longer matches. See [Team members](/developer-guide/agents/team-members#epic-manager-external-access).
+
 `browser_click` is a visible Desktop action. Before executing the DOM click, Desktop activates the application tab for the current browser URL, waits 500 ms, animates the agent mouse marker from its previous position to the target element for 500 ms, shows a 500 ms expanding attention ping, then performs the actual click. The Browser MCP call completes only after this staged click operation and the follow-up page-state read finish.
 
 `browser_screenshot` returns a bounded low-resolution MCP image content block for immediate agent inspection and stores the screenshot as a Server-managed audit artifact. Agents should use the returned artifact id with `/mcp/audit` when they need to reload the screenshot later; they should not request direct access to `/tmp` screenshot paths.
