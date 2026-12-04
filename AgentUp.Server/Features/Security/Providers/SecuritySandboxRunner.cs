@@ -18,6 +18,7 @@ namespace AgentUp.Server.Features.Security.Providers;
 public sealed class SecuritySandboxRunner : ISecurityToolRunner
 {
     public const int OutputLimit = 32_000;
+    private static readonly TimeSpan CaptureDrainGrace = TimeSpan.FromSeconds(2);
     private static readonly string[] LibraryRoots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/nix"];
     private static readonly string[] EtcFiles = ["/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/localtime"];
     private static readonly string[] EtcDirectories = ["/etc/ssl", "/etc/pki", "/etc/alternatives"];
@@ -35,8 +36,26 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
     {
         if (!SecurityToolCatalog.Commands.Contains(invocation.Command))
             return SecurityToolOutcome.NotStarted(invocation.Tool, invocation.Target, $"'{invocation.Command}' is not an allowlisted security command.");
-        var (fileName, arguments) = BuildLaunch(invocation);
-        return await ExecuteAsync(invocation, BuildStartInfo(fileName, arguments), cancellationToken);
+        await using var guard = invocation.Command == "sqlmap"
+            ? SecurityRedirectGuard.Start(PermittedAuthority(invocation))
+            : null;
+        var effective = guard is null
+            ? invocation
+            : invocation with { Arguments = [.. invocation.Arguments, $"--proxy={guard.ProxyUrl}"] };
+        var (fileName, arguments) = BuildLaunch(effective);
+        return await ExecuteAsync(effective, BuildStartInfo(fileName, arguments), cancellationToken);
+    }
+
+    internal static string PermittedAuthority(SecurityToolInvocation invocation)
+    {
+        var target = new Uri(invocation.Target);
+        var host = target.Host.Trim('[', ']');
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+            return $"localhost:{target.Port}";
+        return System.Net.IPAddress.TryParse(host, out var address)
+                && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+            ? $"127.0.0.1:{target.Port}"
+            : $"[{host}]:{target.Port}";
     }
 
     /// <summary>The process the invocation becomes: bubblewrap around the tool on Linux, the tool itself elsewhere.</summary>
@@ -84,10 +103,13 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         }
 
         // Server-prepared data the tool legitimately reads: wordlists and scratch files,
-        // bound read-only at their real paths. Only directories under the Server's own
-        // security root can be bound; caller text in other arguments never reaches here.
+        // bound read-only at their real paths. Caller text can reach here too — a hydra
+        // username or a gobuster extension is a separate argument — so every candidate is
+        // normalized with GetFullPath before its directory is checked against the security
+        // root, and only then bound.
         var dataDirectories = invocation.Arguments
-            .Where(argument => argument.StartsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) && File.Exists(argument))
+            .Select(Path.GetFullPath)
+            .Where(path => path.StartsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) && File.Exists(path))
             .Select(Path.GetDirectoryName)
             .Where(directory => !string.IsNullOrWhiteSpace(directory)
                 && IsUnderSecurityRoot(directory!))
@@ -167,9 +189,16 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
             {
                 // Either the run budget expired or the caller gave up. In both cases the tool
                 // is still running, so the whole tree is terminated and the captures drained
-                // before the process handle goes away.
+                // before the process handle goes away. A descendant that survived the kill can
+                // keep the inherited pipes open, so the drain gets a grace period and the
+                // output is reported as truncated rather than waited on forever.
                 SecurityToolCommands.KillTree(process);
-                await Task.WhenAll(stdout, stderr);
+                if (!await DrainedAsync(stdout, stderr))
+                    lock (output)
+                    {
+                        truncated = true;
+                    }
+
                 var timedOut = timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested;
                 return new SecurityToolOutcome(
                     invocation.Tool, invocation.Target, true, null, timedOut, Finalize(output, truncated), truncated,
@@ -178,7 +207,12 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
                         : "The call was cancelled; the running tool was terminated.");
             }
 
-            await Task.WhenAll(stdout, stderr);
+            if (!await DrainedAsync(stdout, stderr))
+                lock (output)
+                {
+                    truncated = true;
+                }
+
             var exit = process.HasExited ? process.ExitCode : (int?)null;
             return new SecurityToolOutcome(
                 invocation.Tool, invocation.Target, true, exit, false, Finalize(output, truncated), truncated, null);
@@ -212,6 +246,20 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         {
             return ex;
         }
+    }
+
+    /// <summary>
+    /// Awaits both captures for at most <see cref="CaptureDrainGrace"/>. A tool stopped by
+    /// cancellation or exit normally closes its pipes within that window; a descendant that
+    /// inherited them and survived does not get to hold the caller forever.
+    /// </summary>
+    internal static async Task<bool> DrainedAsync(Task stdout, Task stderr)
+    {
+        var drains = Task.WhenAll(stdout, stderr);
+        if (await Task.WhenAny(drains, Task.Delay(CaptureDrainGrace)) != drains)
+            return false;
+        await drains;
+        return true;
     }
 
     /// <summary>

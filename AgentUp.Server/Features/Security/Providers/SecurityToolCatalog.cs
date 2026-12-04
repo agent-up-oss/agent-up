@@ -107,8 +107,10 @@ public sealed class SecurityToolCatalog
 
     // sqlmap's HTTP client follows 3xx redirects unconditionally and exposes no CLI option to
     // stop; gobuster and nikto do not follow them, and whatweb is pinned to
-    // --follow-redirect=never above. An sqlmap redirect lands wherever the workspace
-    // application's Location header points, which stays on loopback.
+    // --follow-redirect=never above. The runner therefore routes sqlmap through a
+    // SecurityRedirectGuard: an absolute request for any authority other than the validated
+    // target is refused before a socket opens, so a redirect cannot carry the tool to another
+    // workspace's port.
     private static IReadOnlyList<string> BuildSqlmap(SecurityTarget target, SecurityRunOptions options)
     {
         var arguments = new List<string>

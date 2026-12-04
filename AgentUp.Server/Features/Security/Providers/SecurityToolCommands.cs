@@ -30,7 +30,7 @@ public static class SecurityToolCommands
         {
             process.Kill(entireProcessTree: true);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException)
         {
             Debug.WriteLine($"security tool tree could not be killed: {ex.Message}");
         }
