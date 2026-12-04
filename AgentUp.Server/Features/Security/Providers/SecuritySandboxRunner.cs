@@ -11,8 +11,8 @@ namespace AgentUp.Server.Features.Security.Providers;
 /// cleared to what the tool needs — and every capability is dropped. The network namespace stays
 /// shared: a security tool's whole job is connecting to the workspace application's loopback
 /// ports, and the target is already restricted to this workspace's allocated range before the
-/// tool starts. On a non-Linux host, where bubblewrap does not exist, the tool runs confined to
-/// the same cleared environment without the mount namespace, and the Server says so in the
+/// tool starts. On a non-Linux host, where bubblewrap does not exist, the tool runs with the
+/// same cleared environment but without the mount namespace, and the Server says so in the
 /// outcome's note rather than pretending otherwise.
 /// </summary>
 public sealed class SecuritySandboxRunner : ISecurityToolRunner
@@ -34,9 +34,9 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
     public async Task<SecurityToolOutcome> RunAsync(SecurityToolInvocation invocation, CancellationToken cancellationToken)
     {
         if (!SecurityToolCatalog.Commands.Contains(invocation.Command))
-            return SecurityToolOutcome.NotStarted(invocation.Tool, "", $"'{invocation.Command}' is not an allowlisted security command.");
+            return SecurityToolOutcome.NotStarted(invocation.Tool, invocation.Target, $"'{invocation.Command}' is not an allowlisted security command.");
         var (fileName, arguments) = BuildLaunch(invocation);
-        return await ExecuteAsync(invocation, fileName, arguments, cancellationToken);
+        return await ExecuteAsync(invocation, BuildStartInfo(fileName, arguments), cancellationToken);
     }
 
     /// <summary>The process the invocation becomes: bubblewrap around the tool on Linux, the tool itself elsewhere.</summary>
@@ -118,11 +118,12 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         return arguments;
     }
 
-    private static async Task<SecurityToolOutcome> ExecuteAsync(
-        SecurityToolInvocation invocation,
-        string fileName,
-        IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// The launch record for one resolved command. The environment is cleared to the same
+    /// three values bubblewrap is given, so the non-Linux fallback — where there is no
+    /// <c>--clearenv</c> — never hands the Server's connection credentials to a scanner.
+    /// </summary>
+    internal static ProcessStartInfo BuildStartInfo(string fileName, IReadOnlyList<string> arguments)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -134,7 +135,18 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         };
         foreach (var argument in arguments)
             startInfo.ArgumentList.Add(argument);
+        startInfo.Environment.Clear();
+        startInfo.Environment["PATH"] = Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin";
+        startInfo.Environment["HOME"] = "/tmp";
+        startInfo.Environment["LANG"] = "C.UTF-8";
+        return startInfo;
+    }
 
+    internal static async Task<SecurityToolOutcome> ExecuteAsync(
+        SecurityToolInvocation invocation,
+        ProcessStartInfo startInfo,
+        CancellationToken cancellationToken)
+    {
         using var timeout = new CancellationTokenSource(invocation.Timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         var output = new StringBuilder();
@@ -144,28 +156,32 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         try
         {
             using var process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException($"{fileName} could not be started.");
+                ?? throw new InvalidOperationException($"{startInfo.FileName} could not be started.");
             stdout = CaptureAsync(process.StandardOutput, output, () => truncated = true);
             stderr = CaptureAsync(process.StandardError, output, () => truncated = true);
             try
             {
                 await process.WaitForExitAsync(linked.Token);
             }
-            catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException)
             {
+                // Either the run budget expired or the caller gave up. In both cases the tool
+                // is still running, so the whole tree is terminated and the captures drained
+                // before the process handle goes away.
                 SecurityToolCommands.KillTree(process);
                 await Task.WhenAll(stdout, stderr);
+                var timedOut = timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested;
                 return new SecurityToolOutcome(
-                    invocation.Tool, TargetOf(invocation), true, null, true, Snapshot(output, out _), truncated,
-                    $"The tool was stopped after {invocation.Timeout.TotalSeconds:0}s without finishing.");
+                    invocation.Tool, invocation.Target, true, null, timedOut, Finalize(output, truncated), truncated,
+                    timedOut
+                        ? $"The tool was stopped after {invocation.Timeout.TotalSeconds:0}s without finishing."
+                        : "The call was cancelled; the running tool was terminated.");
             }
 
             await Task.WhenAll(stdout, stderr);
-            if (timeout.IsCancellationRequested && !process.HasExited)
-                SecurityToolCommands.KillTree(process);
             var exit = process.HasExited ? process.ExitCode : (int?)null;
             return new SecurityToolOutcome(
-                invocation.Tool, TargetOf(invocation), true, exit, false, Snapshot(output, out truncated), truncated, null);
+                invocation.Tool, invocation.Target, true, exit, false, Finalize(output, truncated), truncated, null);
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -174,8 +190,8 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
                 ? $" Capture also failed: {streamFailure.Message}."
                 : string.Empty;
             return SecurityToolOutcome.NotStarted(
-                invocation.Tool, TargetOf(invocation),
-                $"{invocation.Command} did not start: {exception.Message}.{streamNote} Kali tools come from the Server's Nix shell (shell.nix).");
+                invocation.Tool, invocation.Target,
+                $"{startInfo.FileName} did not start: {exception.Message}.{streamNote} Kali tools come from the Server's Nix shell (shell.nix).");
         }
     }
 
@@ -198,31 +214,32 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
         }
     }
 
-    private static async Task CaptureAsync(System.IO.StreamReader reader, StringBuilder sink, Action markTruncated)
+    /// <summary>
+    /// Copies at most <see cref="OutputLimit"/> characters out of the stream in bounded blocks,
+    /// so one endless line cannot grow the buffer past the cap before the limit is checked.
+    /// The shared buffer is locked: stdout and stderr append to it concurrently.
+    /// </summary>
+    internal static async Task CaptureAsync(System.IO.StreamReader reader, StringBuilder sink, Action markTruncated)
     {
-        while (await reader.ReadLineAsync() is { } line)
+        var block = new char[8192];
+        while (await reader.ReadBlockAsync(block.AsMemory()) is var read && read > 0)
         {
-            if (sink.Length >= OutputLimit)
+            lock (sink)
             {
-                markTruncated();
-                continue;
+                var take = Math.Min(read, Math.Max(0, OutputLimit - sink.Length));
+                if (take > 0)
+                    sink.Append(block.AsSpan(0, take));
+                if (take < read)
+                    markTruncated();
             }
-
-            sink.Append(line).Append('\n');
         }
     }
 
-    private static string Snapshot(StringBuilder output, out bool truncated)
+    internal static string Finalize(StringBuilder output, bool truncatedAlready)
     {
-        truncated = false;
         var text = output.ToString();
-        if (text.Length <= OutputLimit)
+        if (!truncatedAlready && text.Length <= OutputLimit)
             return text;
-        truncated = true;
-        return text[..OutputLimit] + "\n[truncated]";
+        return text[..Math.Min(text.Length, OutputLimit)] + "\n[truncated]";
     }
-
-    private static string TargetOf(SecurityToolInvocation invocation) =>
-        invocation.Arguments.FirstOrDefault(argument => argument.StartsWith("http", StringComparison.Ordinal)
-            || (argument.Length > 0 && argument[0] == '/')) ?? "";
 }

@@ -94,7 +94,7 @@ pkgs.mkShell {
 
   shellHook = ''
     # Security wordlists: point the Server's Security slice at the packaged SecLists tree.
-    export AGENTUP_SECLISTS_ROOT="${pkgs.seclists}"
+    export AGENTUP_SECLISTS_ROOT="${pkgs.seclists}/share/wordlists/seclists"
 
     # AgentUp.Tests WebKitGTK/GTK must not attach to a session Wayland compositor when
     # this shell is inherited (direnv, nix-shell). Rider still isolates itself in-process.

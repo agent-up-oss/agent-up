@@ -15,6 +15,10 @@ public sealed class WorkspaceTargetProvider(PortsController ports)
         string? targetUrl,
         CancellationToken cancellationToken)
     {
+        // Shape first: a malformed or non-loopback URL must not allocate and persist a port
+        // range for a workspace id the Server has never registered.
+        if (!SecurityTarget.TryParseShape(targetUrl, out var scheme, out var host, out var port, out var path, out var shapeError))
+            return new SecurityTargetResolution(null, null, shapeError);
         var range = await ports.GetRangeAsync(workspaceId);
         return SecurityTarget.TryParse(targetUrl, range, out var target, out var error)
             ? new SecurityTargetResolution(target, range, null)

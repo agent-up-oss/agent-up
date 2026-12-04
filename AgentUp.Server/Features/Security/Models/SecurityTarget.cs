@@ -12,17 +12,21 @@ public sealed record SecurityTarget(string Scheme, string Host, int Port, string
     public string BaseUrl => $"{Scheme}://{Host}:{Port}";
 
     /// <summary>
-    /// Parses an absolute http(s) URL and requires the port to sit inside the workspace's
-    /// allocated range. Loopback spellings only: the tools attack applications the Server is
-    /// hosting, not hosts across the network.
+    /// Checks the target's shape — absolute http(s), loopback host — without consulting any
+    /// port range, so an unparseable or non-loopback URL never causes a port allocation.
     /// </summary>
-    public static bool TryParse(
+    public static bool TryParseShape(
         string? url,
-        WorkspacePortRange range,
-        out SecurityTarget? target,
+        out string? scheme,
+        out string? host,
+        out int port,
+        out string? path,
         out string? error)
     {
-        target = null;
+        scheme = null;
+        host = null;
+        port = 0;
+        path = null;
         error = null;
         if (string.IsNullOrWhiteSpace(url)
             || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
@@ -38,14 +42,35 @@ public sealed record SecurityTarget(string Scheme, string Host, int Port, string
             return false;
         }
 
-        var port = uri.Port;
+        scheme = uri.Scheme;
+        host = uri.Host;
+        port = uri.Port;
+        path = string.IsNullOrEmpty(uri.PathAndQuery) ? "/" : uri.PathAndQuery;
+        return true;
+    }
+
+    /// <summary>
+    /// Parses an absolute http(s) URL and requires the port to sit inside the workspace's
+    /// allocated range. Loopback spellings only: the tools attack applications the Server is
+    /// hosting, not hosts across the network.
+    /// </summary>
+    public static bool TryParse(
+        string? url,
+        WorkspacePortRange range,
+        out SecurityTarget? target,
+        out string? error)
+    {
+        target = null;
+        if (!TryParseShape(url, out var scheme, out var host, out var port, out var path, out error))
+            return false;
+
         if (!range.Contains(port))
         {
             error = $"port {port} is outside this workspace's allocated range {range.BasePort}-{range.EndPort}; use an address from the running application.";
             return false;
         }
 
-        target = new SecurityTarget(uri.Scheme, uri.Host, port, string.IsNullOrEmpty(uri.PathAndQuery) ? "/" : uri.PathAndQuery);
+        target = new SecurityTarget(scheme!, host!, port, path!);
         return true;
     }
 

@@ -114,6 +114,86 @@ public sealed class SecuritySandboxLaunchTests : IDisposable
         });
     }
 
+    [Test]
+    public void BuildStartInfo_clears_the_server_environment_to_the_three_values_the_tool_needs()
+    {
+        var startInfo = SecuritySandboxRunner.BuildStartInfo("/nix/store/x/nmap", ["-p", "10000"]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(startInfo.ArgumentList, Is.EqualTo(new[] { "-p", "10000" }));
+            Assert.That(startInfo.Environment.Keys, Is.EquivalentTo(new[] { "PATH", "HOME", "LANG" }));
+        });
+    }
+
+    [Test]
+    public async Task Capture_stops_at_the_output_cap_and_reports_the_dropped_tail()
+    {
+        var sink = new System.Text.StringBuilder();
+        var truncated = false;
+
+        await SecuritySandboxRunner.CaptureAsync(
+            ReaderOf(new string('x', SecuritySandboxRunner.OutputLimit * 2)), sink, () => truncated = true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Length, Is.EqualTo(SecuritySandboxRunner.OutputLimit));
+            Assert.That(truncated, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Capture_at_the_exact_limit_is_not_reported_as_truncated()
+    {
+        var sink = new System.Text.StringBuilder();
+        var truncated = false;
+
+        await SecuritySandboxRunner.CaptureAsync(
+            ReaderOf(new string('y', SecuritySandboxRunner.OutputLimit)), sink, () => truncated = true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Length, Is.EqualTo(SecuritySandboxRunner.OutputLimit));
+            Assert.That(truncated, Is.False);
+        });
+    }
+
+    [Test]
+    public void Finalize_keeps_a_truncation_the_capture_already_observed()
+    {
+        var text = SecuritySandboxRunner.Finalize(
+            new System.Text.StringBuilder(new string('x', SecuritySandboxRunner.OutputLimit)), truncatedAlready: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(text, Does.EndWith("[truncated]"));
+            Assert.That(text.Length, Is.EqualTo(SecuritySandboxRunner.OutputLimit + "\n[truncated]".Length));
+        });
+    }
+
+    [Test]
+    public async Task ExecuteAsync_terminates_the_tool_and_reports_cancellation_when_the_caller_cancels()
+    {
+        var invocation = new SecurityToolInvocation(
+            "security_port_scan", "nmap", [], TimeSpan.FromMinutes(1), "http://127.0.0.1:10001/");
+        var startInfo = SecuritySandboxRunner.BuildStartInfo(Environment.ProcessPath!, ["--version"]);
+
+        var outcome = await SecuritySandboxRunner.ExecuteAsync(
+            invocation, startInfo, new CancellationToken(canceled: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Started, Is.True);
+            Assert.That(outcome.ExitCode, Is.Null);
+            Assert.That(outcome.TimedOut, Is.False);
+            Assert.That(outcome.Error, Does.Contain("cancelled"));
+            Assert.That(outcome.Target, Is.EqualTo("http://127.0.0.1:10001/"));
+        });
+    }
+
+    private static System.IO.StreamReader ReaderOf(string text) =>
+        new(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)));
+
     private string WriteWordlist()
     {
         var directory = Path.Join(_root, "main", "wordlists");

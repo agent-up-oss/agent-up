@@ -9,4 +9,5 @@ public sealed record SecurityToolInvocation(
     string Tool,
     string Command,
     IReadOnlyList<string> Arguments,
-    TimeSpan Timeout);
+    TimeSpan Timeout,
+    string Target = "");

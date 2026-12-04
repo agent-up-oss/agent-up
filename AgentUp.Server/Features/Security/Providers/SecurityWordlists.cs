@@ -55,24 +55,26 @@ public sealed class SecurityWordlists(string scratchRoot)
             ? FindInSecLists(candidates)
             : null;
         var content = source is not null ? await File.ReadAllTextAsync(source, cancellationToken) : fallback;
-        await File.WriteAllTextAsync(path, content, cancellationToken);
+        // Publish atomically: the final path appears only once the whole list is on disk, so a
+        // concurrent caller never binds a sandbox to a half-written wordlist.
+        var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        await File.WriteAllTextAsync(staging, content, cancellationToken);
+        File.Move(staging, path, overwrite: true);
         return path;
     }
 
     private static string? FindInSecLists(string[] relativePaths)
     {
-        var roots = new List<string?> { Environment.GetEnvironmentVariable("AGENTUP_SECLISTS_ROOT"), "/usr/share/seclists", "/usr/local/share/seclists" };
-        foreach (var root in roots.Where(root => !string.IsNullOrWhiteSpace(root)))
+        var roots = new List<string?>
         {
-            foreach (var relative in relativePaths)
-            {
-                var candidate = Path.Join(root!, relative);
-                if (File.Exists(candidate))
-                    return candidate;
-            }
-        }
-
-        return null;
+            Environment.GetEnvironmentVariable("AGENTUP_SECLISTS_ROOT"),
+            "/usr/share/seclists",
+            "/usr/local/share/seclists"
+        };
+        return roots
+            .Where(root => !string.IsNullOrWhiteSpace(root))
+            .SelectMany(root => relativePaths.Select(relative => Path.Join(root!, relative)))
+            .FirstOrDefault(File.Exists);
     }
 
     private static string Sanitize(string workspaceId)

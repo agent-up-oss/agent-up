@@ -1,3 +1,4 @@
+using AgentUp.Server.Tests.Support;
 using System.Net;
 using System.Text;
 using AgentUp.Server.Features.Ports.Controllers;
@@ -103,12 +104,14 @@ internal sealed class SecurityToolsAttackE2ETests
         var result = await RunAsync(
             "security_credential_brute",
             app.TargetUrl("/login"),
-            new SecurityRunOptions(FormPath: "/login", Username: "admin"));
+            new SecurityRunOptionsBuilder().PostingTo("/login").AsUser("admin").Build());
 
         Assert.Multiple(() =>
         {
             Assert.That(result.Ok, Is.True, result.Error);
-            Assert.That(result.Output, Does.Contain("admin").And.Contain("password"));
+            // The fixture accepts only admin/password; hydra prints the winning pair as
+            // "login: admin   password: password", so require the values, not the field labels.
+            Assert.That(result.Output, Does.Contain("login: admin").And.Contain("password: password"));
         });
     }
 
@@ -124,7 +127,7 @@ internal sealed class SecurityToolsAttackE2ETests
             new SecurityWordlists(_root),
             new SecuritySandboxRunner(_root),
             NullLogger<SecurityToolService>.Instance);
-        return await service.RunAsync("e2e", toolId, targetUrl, options ?? new SecurityRunOptions(), CancellationToken.None);
+        return await service.RunAsync("e2e", toolId, targetUrl, options ?? new SecurityRunOptionsBuilder().Build(), CancellationToken.None);
     }
 
     private static string Tail(string text) =>

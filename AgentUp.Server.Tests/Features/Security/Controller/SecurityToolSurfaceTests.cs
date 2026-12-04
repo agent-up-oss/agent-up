@@ -1,3 +1,4 @@
+using AgentUp.Server.Tests.Support;
 using AgentUp.Server.Features.Ports.Controllers;
 using AgentUp.Server.Features.Security.Controllers;
 using AgentUp.Server.Features.Security.Interfaces;
@@ -61,7 +62,7 @@ public sealed class SecurityToolSurfaceTests : IDisposable
         var runner = new RecordingRunner();
 
         var unknown = await Service(runner)
-            .RunAsync("main", "security_exploit", "http://127.0.0.1:10001/", new SecurityRunOptions(), CancellationToken.None);
+            .RunAsync("main", "security_exploit", "http://127.0.0.1:10001/", new SecurityRunOptionsBuilder().Build(), CancellationToken.None);
 
         Assert.Multiple(() =>
         {

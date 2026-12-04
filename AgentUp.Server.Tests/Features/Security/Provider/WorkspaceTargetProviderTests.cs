@@ -36,6 +36,22 @@ public sealed class WorkspaceTargetProviderTests
         });
     }
 
+    [TestCase("not a url")]
+    [TestCase("http://example.test:10001/")]
+    public async Task ResolveAsync_of_a_malformed_or_foreign_target_never_allocates_a_port_range(string target)
+    {
+        var provider = Provider();
+
+        var resolution = await provider.ResolveAsync("never-registered", target, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(resolution.Ok, Is.False);
+            Assert.That(resolution.Range, Is.Null);
+            Assert.That(resolution.Error, Is.Not.Null);
+        });
+    }
+
     private static WorkspaceTargetProvider Provider() =>
         new(new PortsController(new InMemoryPortAllocationService()));
 }

@@ -58,10 +58,8 @@ public sealed class SecurityToolCatalog
         var spec = Find(toolId) ?? throw new ArgumentException($"Unknown security tool '{toolId}'.", nameof(toolId));
         var arguments = toolId switch
         {
-            "security_port_scan" => (IReadOnlyList<string>)[
-                "-Pn", "-n", "-sT", "--open", "-T4",
-                $"-p{range.BasePort}-{range.EndPort}", target.Host],
-            "security_fingerprint" => [$"--color=never", "--no-errors", "-a", "1", target.BaseUrl + target.Path],
+            "security_port_scan" => BuildNmap(target, range),
+            "security_fingerprint" => [$"--color=never", "--no-errors", "--follow-redirect=never", "-a", "1", target.BaseUrl + target.Path],
             "security_directory_scan" => BuildGobuster(target, options, wordlists),
             "security_vulnerability_scan" => ["-h", target.BaseUrl + target.Path, "-Cok", "-maxtime", "2m"],
             "security_sql_inject" => BuildSqlmap(target, options),
@@ -69,7 +67,26 @@ public sealed class SecurityToolCatalog
             _ => throw new ArgumentException($"Unknown security tool '{toolId}'.", nameof(toolId))
         };
         var timeout = toolId == "security_sql_inject" && options.Deep ? TimeSpan.FromSeconds(420) : spec.Timeout;
-        return new SecurityToolInvocation(spec.Id, spec.Command, arguments, timeout);
+        return new SecurityToolInvocation(spec.Id, spec.Command, arguments, timeout, target.BaseUrl + target.Path);
+    }
+
+    private static IReadOnlyList<string> BuildNmap(SecurityTarget target, WorkspacePortRange range)
+    {
+        // An IPv6 literal arrives bracketed from the URL parser; nmap wants the bare address
+        // plus -6, otherwise it parses the brackets as part of an IPv4 operand and scans nothing.
+        var host = target.Host;
+        var ipv6 = host.Contains(':');
+        if (ipv6)
+            host = host.Trim('[', ']');
+        var arguments = new List<string>
+        {
+            "-Pn", "-n", "-sT", "--open", "-T4",
+            $"-p{range.BasePort}-{range.EndPort}"
+        };
+        if (ipv6)
+            arguments.Add("-6");
+        arguments.Add(host);
+        return arguments;
     }
 
     private static IReadOnlyList<string> BuildGobuster(SecurityTarget target, SecurityRunOptions options, IReadOnlyDictionary<string, string> wordlists)
@@ -88,6 +105,10 @@ public sealed class SecurityToolCatalog
         return arguments;
     }
 
+    // sqlmap's HTTP client follows 3xx redirects unconditionally and exposes no CLI option to
+    // stop; gobuster and nikto do not follow them, and whatweb is pinned to
+    // --follow-redirect=never above. An sqlmap redirect lands wherever the workspace
+    // application's Location header points, which stays on loopback.
     private static IReadOnlyList<string> BuildSqlmap(SecurityTarget target, SecurityRunOptions options)
     {
         var arguments = new List<string>
@@ -99,7 +120,7 @@ public sealed class SecurityToolCatalog
         {
             arguments.Add("--tables");
             arguments.Add("--dump");
-            arguments.Add("--dump-limit=5");
+            arguments.Add("--stop=5");
         }
 
         return arguments;
@@ -122,9 +143,15 @@ public sealed class SecurityToolCatalog
             .. users, "-P", Require(wordlists, SecurityWordlists.PasswordList),
             target.Host,
             target.Scheme == Uri.UriSchemeHttps ? "https-post-form" : "http-post-form",
-            $"{formPath}:{userField}=^USER^&{passField}=^PASS^:F={failure}"
+            $"{EscapeFormComponent(formPath)}:{EscapeFormComponent(userField)}=^USER^&{EscapeFormComponent(passField)}=^PASS^:F={EscapeFormComponent(failure)}"
         ];
     }
+
+    // hydra splits the http-post-form spec on unescaped colons, so a failure string like
+    // "Error: Invalid" would otherwise be cut at the colon and the module would reject the rest.
+    // Only ':' and the escape character itself are rewritten; '=' is plain data inside a field.
+    private static string EscapeFormComponent(string value) =>
+        value.Replace("\\", "\\\\").Replace(":", "\\:");
 
     private static string Require(IReadOnlyDictionary<string, string> wordlists, string kind) =>
         wordlists.TryGetValue(kind, out var path)

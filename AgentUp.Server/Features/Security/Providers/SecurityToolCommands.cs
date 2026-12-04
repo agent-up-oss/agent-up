@@ -15,19 +15,13 @@ public static class SecurityToolCommands
             return null;
         var search = path ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
         var separator = OperatingSystem.IsWindows() ? ';' : ':';
-        foreach (var directory in search.Split(separator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            foreach (var name in OperatingSystem.IsWindows()
-                         ? new[] { command + ".exe", command + ".bat", command + ".cmd", command }
-                         : new[] { command })
-            {
-                var candidate = Path.Join(directory, name);
-                if (File.Exists(candidate))
-                    return candidate;
-            }
-        }
-
-        return null;
+        var names = OperatingSystem.IsWindows()
+            ? new[] { command + ".exe", command + ".bat", command + ".cmd", command }
+            : new[] { command };
+        return search
+            .Split(separator, StringSplitOptions.RemoveEmptyEntries)
+            .SelectMany(directory => names.Select(name => Path.Join(directory, name)))
+            .FirstOrDefault(File.Exists);
     }
 
     public static void KillTree(Process process)
