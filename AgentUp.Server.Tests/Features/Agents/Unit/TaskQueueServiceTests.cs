@@ -318,6 +318,25 @@ public sealed class TaskQueueServiceTests
         Assert.That(other, Is.Null);
     }
 
+    // An approval counts only toward its own kind: a reviewer who later also holds the
+    // security review cannot let an earlier developer approval stand in for it.
+    [Test]
+    public void Review_countsAnApprovalOnlyTowardItsOwnKind()
+    {
+        var queue = InReview();
+        queue.TryClaimReview("hector", Dev, "acme", "widgets", "1");
+        queue.TryClaimReview("hector", Sec, "acme", "widgets", "1");
+
+        var devOnly = queue.Review("acme", "widgets", "1", Verdict("hector", TaskReviewVerdict.Approve, Dev), [Sec]);
+        var secured = queue.Review("acme", "widgets", "1", Verdict("hector", TaskReviewVerdict.Approve, Sec), [Sec]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(devOnly!.Stage, Is.EqualTo(TaskStage.InReview));
+            Assert.That(secured!.Stage, Is.EqualTo(TaskStage.Approved));
+        });
+    }
+
     // Both reviewers looked at the same revision; the author reads both, not only the first.
     [Test]
     public void Review_keepsAReviewThatLandsAfterChangesWereRequested()
@@ -503,6 +522,8 @@ public sealed class TaskQueueServiceTests
     private const TeamMemberKind Dev = TeamMemberKind.DevReviewer;
 
     private const TeamMemberKind Pm = TeamMemberKind.PmReviewer;
+
+    private const TeamMemberKind Sec = TeamMemberKind.SecurityResearcher;
 
     private static TaskReview Verdict(string workspaceId, TaskReviewVerdict verdict, TeamMemberKind kind) => new(workspaceId, verdict, 1, "notes", kind);
 

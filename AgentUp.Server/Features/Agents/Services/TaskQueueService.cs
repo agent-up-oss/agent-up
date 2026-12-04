@@ -293,7 +293,9 @@ public sealed class TaskQueueService
             var stage = task.Stage == TaskStage.ChangesRequested || current.Any(item => item.Verdict == TaskReviewVerdict.RequestChanges)
                 ? TaskStage.ChangesRequested
                 : required.Count > 0 && required.All(kind => current.Any(item =>
-                    string.Equals(item.WorkspaceId, reviewed.ReviewerFor(kind), StringComparison.Ordinal) && item.Verdict == TaskReviewVerdict.Approve))
+                    item.Kind == kind
+                    && string.Equals(item.WorkspaceId, reviewed.ReviewerFor(kind), StringComparison.Ordinal)
+                    && item.Verdict == TaskReviewVerdict.Approve))
                     ? TaskStage.Approved
                     : TaskStage.InReview;
             var next = reviewed with { Stage = stage };
