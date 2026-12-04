@@ -36,7 +36,21 @@ public sealed class PortAllocationService : IPortAllocationService
         {
             if (!_workspaceRanges.TryGetValue(workspaceId, out var rangeIndex))
             {
+                // Skip a range something external already listens on, so consumers of
+                // GetRangeAsync — the security target check above all — never accept a
+                // range that belongs to another process.
                 rangeIndex = NextRangeIndex();
+                for (var attempt = 1; attempt < MaxConflictRetries; attempt++)
+                {
+                    var candidate = BasePort + rangeIndex * RangeSize;
+                    if (_ports.ArePortsAvailable(candidate, RangeSize))
+                        break;
+                    _logger.LogWarning(
+                        "Port range {Base}-{End} already carries a listener; skipping it for workspace",
+                        candidate, candidate + RangeSize - 1);
+                    rangeIndex = NextRangeIndex();
+                }
+
                 _workspaceRanges[workspaceId] = rangeIndex;
                 await SaveToDiskAsync();
                 _logger.LogInformation(

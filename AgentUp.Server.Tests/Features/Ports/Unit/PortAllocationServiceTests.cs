@@ -45,6 +45,23 @@ public sealed class PortAllocationServiceTests
     }
 
     [Test]
+    public async Task GetBasePortAsync_skips_a_range_that_already_carries_a_listener()
+    {
+        var store = new RecordingStore();
+        var ports = new SequenceAvailability(false, true);
+        var service = Create(store, ports);
+
+        var assigned = await service.GetBasePortAsync("workspace");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(assigned, Is.EqualTo(10100));
+            Assert.That(ports.Requests, Is.EqualTo(new[] { (10000, 100), (10100, 100) }));
+            Assert.That(store.Saves[^1].Ranges["workspace"], Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task ReleaseAsync_recycles_the_released_range_before_allocating_a_new_one()
     {
         var store = new RecordingStore();
@@ -178,7 +195,7 @@ public sealed class PortAllocationServiceTests
         public bool ArePortsAvailable(int basePort, int count)
         {
             Requests.Add((basePort, count));
-            return _results.Dequeue();
+            return _results.Count == 0 || _results.Dequeue();
         }
     }
 }
