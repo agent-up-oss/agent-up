@@ -141,7 +141,8 @@ public sealed class ApplicationAuditViewModelTests
         await vm.LoadAsync("ws-1", "web");
         foreach (var filter in vm.KindFilters)
             filter.IsSelected = string.Equals(filter.Kind, "health", StringComparison.Ordinal);
-        await WaitForReloadAsync(vm, () => requestCount, 2);
+        await WaitForReloadAsync(vm, () => requestCount >= 2
+            && vm.Events.Count == 1 && vm.Events[0].Category == "Health");
 
         Assert.Multiple(() =>
         {
@@ -169,7 +170,9 @@ public sealed class ApplicationAuditViewModelTests
         await vm.LoadAsync("ws-1", "web");
         foreach (var filter in vm.KindFilters)
             filter.IsSelected = string.Equals(filter.Stream, "stderr", StringComparison.Ordinal);
-        await WaitForReloadAsync(vm, () => requestCount, 2);
+        await WaitForReloadAsync(vm, () => requestCount >= 2
+            && vm.Events.Count == 1 && vm.Events[0].Category == "Stderr"
+            && vm.Events[0].Message == "brokers are down");
 
         Assert.Multiple(() =>
         {
@@ -485,10 +488,10 @@ public sealed class ApplicationAuditViewModelTests
             await Task.Delay(20);
     }
 
-    private static async Task WaitForReloadAsync(ApplicationAuditViewModel vm, Func<int> requestCount, int expected)
+    private static async Task WaitForReloadAsync(ApplicationAuditViewModel vm, Func<bool> settled)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        while (DateTime.UtcNow < deadline && (vm.IsLoading || requestCount() < expected))
+        while (DateTime.UtcNow < deadline && (vm.IsLoading || !settled()))
             await Task.Delay(10);
         for (var attempt = 0; attempt < 100 && vm.IsLoading; attempt++)
             await Task.Delay(20);
