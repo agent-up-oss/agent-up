@@ -80,7 +80,7 @@ When that default branch is also deployed, for example to a staging environment,
 
 Desktop applications the epic manager validates receive proxy settings that send them through the same rule. That only steers applications that honor proxy settings: it is not a network boundary, and a desktop application that ignores them can reach other hosts, in any team member's workspace.
 
-Only reviewers submit reviews, so only their comments become threads an author must address. A PM reviewer or epic manager runs on a local Ollama-compatible model the Server talks to directly. Set `AGENTUP_OLLAMA_MODEL` on the Server, and `AGENTUP_OLLAMA_URL` when the model is not at `http://127.0.0.1:11434`, then choose **Ollama (in-process)** for that workspace.
+Only reviewers submit reviews, so only their comments become threads an author must address. A PM reviewer, epic manager, or security researcher runs on a local Ollama-compatible model the Server talks to directly. Set `AGENTUP_OLLAMA_MODEL` on the Server, and `AGENTUP_OLLAMA_URL` when the model is not at `http://127.0.0.1:11434`, then choose **Ollama (in-process)** for that workspace.
 
 <DocNext href="/docs/configuration" title="Configuration">
 How to declare `dotnet[]` and `docker[]` shims.
