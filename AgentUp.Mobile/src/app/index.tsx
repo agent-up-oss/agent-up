@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocalSearchParams } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { ServerSetupScreen } from '@/features/servers/components/ServerSetupScreen';
 import { WorkspaceLaunchHandoff } from '@/features/servers/components/WorkspaceLaunchHandoff';
 import { useServers } from '@/features/servers/controllers/ServersContext';
@@ -16,6 +17,7 @@ export default function RootIndex() {
   const view = rootIndexView(ready, hasValidLogin);
   useEffect(() => {
     emitIosBootReady(view);
+    void SplashScreen.hideAsync();
   }, [view]);
   if (view === 'connect') {
     return <ServerSetupScreen presetServerUrl={first(server)} presetWorkspaceId={first(workspace)} />;

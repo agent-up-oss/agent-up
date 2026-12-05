@@ -154,6 +154,33 @@ export function bootLogShowCommand({ last = BOOT_LOG_SHOW_LAST } = {}) {
   };
 }
 
+export function bootSimulatorLogShowCommand(udid, { last = BOOT_LOG_SHOW_LAST } = {}) {
+  if (!udid) {
+    throw new Error('bootSimulatorLogShowCommand needs a simulator udid.');
+  }
+  // One-shot `simctl spawn log show`, not a long-running stream. A stream holds
+  // the per-device lock so `simctl launch` never returns a pid; this runs only
+  // after launch, and returns so later `simctl io` / shutdown can proceed.
+  return {
+    command: 'xcrun',
+    args: [
+      'simctl',
+      'spawn',
+      udid,
+      'log',
+      'show',
+      '--style',
+      'compact',
+      '--info',
+      '--debug',
+      '--last',
+      last,
+      '--predicate',
+      BOOT_LOG_PREDICATE,
+    ],
+  };
+}
+
 export function logStreamDroppedEvents(text) {
   return String(text ?? '').includes(LOG_STREAM_DROPPED);
 }
@@ -166,8 +193,7 @@ export function shouldRefreshBootShowLogs(lastShowAt, now, intervalMs = BOOT_LOG
   return lastShowAt === 0 || now - lastShowAt >= intervalMs;
 }
 
-export async function readBootShowLogs({ exec = execFile, last = BOOT_LOG_SHOW_LAST } = {}) {
-  const cmd = bootLogShowCommand({ last });
+async function runLogShow(exec, cmd) {
   try {
     const result = await exec(cmd.command, cmd.args, {
       encoding: 'utf8',
@@ -178,6 +204,22 @@ export async function readBootShowLogs({ exec = execFile, last = BOOT_LOG_SHOW_L
   } catch (cause) {
     return `${cause?.stdout ?? ''}\n${cause?.stderr ?? ''}`;
   }
+}
+
+export async function readBootShowLogs({ exec = execFile, last = BOOT_LOG_SHOW_LAST, udid } = {}) {
+  const host = await runLogShow(exec, bootLogShowCommand({ last }));
+  if (!udid) {
+    return host;
+  }
+  const guest = await runLogShow(exec, bootSimulatorLogShowCommand(udid, { last }));
+  return mergeBootLogs(host, guest);
+}
+
+export function formatLaunchFailureLog({ error, attempts, pid } = {}) {
+  const pidLine = Number.isInteger(pid) && pid > 0 ? `pid=${pid}\n` : '';
+  const detail = error instanceof Error ? error.message : String(error ?? '');
+  const recorded = (attempts ?? []).join('\n---\n');
+  return `${pidLine}${detail}\n${recorded}\n`;
 }
 
 export function simulatorUiCandidates(developerDir) {
@@ -482,6 +524,7 @@ export async function launchIosApp(appDir, {
     ].join('\n') + '\n',
   );
   let udid;
+  let launched;
   const created = await createIos27Simulator(deviceName, target.runtime, target.deviceTypes);
   udid = created.udid;
   writeFileSync(
@@ -516,7 +559,7 @@ export async function launchIosApp(appDir, {
     // Do not pass --stdout/--stderr. On Xcode 27 that waits for a process handle that
     // never arrives (NSPOSIXErrorDomain 3 / No such process) while SpringBoard still
     // shows the home screen with the icon installed.
-    const launched = await launchIosAppProcess(udid, bundleId, {
+    launched = await launchIosAppProcess(udid, bundleId, {
       attempts,
       onRetry: () => openSimulatorForDevice(udid),
     });
@@ -535,7 +578,7 @@ export async function launchIosApp(appDir, {
         return shownLogs;
       }
       lastShowAt = now;
-      shownLogs = await readBootShowLogs();
+      shownLogs = await readBootShowLogs({ udid });
       writeFileSync(showLogPath, shownLogs);
       return shownLogs;
     };
@@ -554,14 +597,11 @@ export async function launchIosApp(appDir, {
     writeFileSync(join(artifactsDir, 'boot-ready.txt'), `${verdict.view}\n`);
     return { udid, pid: launched.pid, view: verdict.view };
   } catch (error) {
-    writeFileSync(
-      launchLog,
-      `${error instanceof Error ? error.message : String(error)}\n${attempts.join('\n---\n')}\n`,
-    );
+    writeFileSync(launchLog, formatLaunchFailureLog({ error, attempts, pid: launched?.pid }));
     try {
-      writeFileSync(join(artifactsDir, 'log-show.txt'), await readBootShowLogs());
+      writeFileSync(join(artifactsDir, 'log-show.txt'), await readBootShowLogs({ udid }));
     } catch {
-      // Host `log show` is evidence, not required to report the launch failure.
+      // Host and simulator `log show` are evidence, not required to report the launch failure.
     }
     if (udid) {
       try {
