@@ -50,6 +50,9 @@ public sealed class TeamRolePromptTests
         {
             Assert.That(prompt, Does.StartWith("Issue #3: Call the bell bronze"));
             Assert.That(prompt, Does.Contain("Rename the test too."));
+            Assert.That(prompt, Does.Contain("Review (code):"));
+            Assert.That(prompt, Does.Contain("Review (product):"));
+            Assert.That(prompt, Does.Contain("Review (security):"));
             Assert.That(prompt, Does.Not.Contain("Fine by me."), "only the requests for changes are the author's to address");
             Assert.That(prompt, Does.Not.Contain("https://example.test/issues/3"), "a URL invites an agent to fetch instead of edit");
         });
@@ -174,6 +177,8 @@ public sealed class TeamRolePromptTests
         Reviews:
         [
             new TaskReview("lucy", TaskReviewVerdict.RequestChanges, 1, "Rename the test too."),
-            new TaskReview("hector", TaskReviewVerdict.Approve, 1, "Fine by me.")
+            new TaskReview("hector", TaskReviewVerdict.Approve, 1, "Fine by me."),
+            new TaskReview("pm", TaskReviewVerdict.RequestChanges, 1, "The empty state is confusing.", Kind: TeamMemberKind.PmReviewer),
+            new TaskReview("sec", TaskReviewVerdict.RequestChanges, 1, "The login is brute-forceable.", Kind: TeamMemberKind.SecurityResearcher)
         ]);
 }

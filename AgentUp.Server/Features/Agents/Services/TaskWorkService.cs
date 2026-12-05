@@ -332,7 +332,7 @@ public sealed class TaskWorkService(
         return reviewing.FirstOrDefault(task => task.Id == looping) ?? reviewing.FirstOrDefault();
     }
 
-    private static string Next(TeamMemberKind kind, QueuedTask task) => kind switch
+    internal static string Next(TeamMemberKind kind, QueuedTask task) => kind switch
     {
         TeamMemberKind.DevReviewer =>
             $"Read the change with git diff origin/{task.Proposal?.BaseBranch ?? "main"}...HEAD and check it against the issue. Start the workspace with start_workspace to see that it runs. "
