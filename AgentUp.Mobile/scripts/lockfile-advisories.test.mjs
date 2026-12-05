@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const pins = {
-  minimatch: { override: '11.0.8', min: [11, 0, 1] },
+  minimatch: { override: '11.0.10', min: [11, 0, 1] },
   glob: { override: '14.0.6', min: [14, 0, 2] },
   picomatch: { override: '$picomatch', min: [4, 0, 8] },
 };

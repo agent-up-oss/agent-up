@@ -50,11 +50,20 @@ test('Jest 30 glob copies are patched without replacing rimraf or test-exclude g
 });
 
 test('Expo fingerprint minimatch is patched without replacing Detox glob 6/8', () => {
-  assert.equal(appPackageJson.overrides?.['@expo/fingerprint']?.minimatch, '11.0.8');
+  assert.equal(appPackageJson.overrides?.['@expo/fingerprint']?.minimatch, '11.0.10');
   const fingerprint = Object.entries(appLockfile.packages ?? {})
     .filter(([key]) => key.endsWith('node_modules/@expo/fingerprint/node_modules/minimatch'))
     .map(([, value]) => value.version);
-  assert.deepEqual(fingerprint, ['11.0.8']);
+  assert.deepEqual(fingerprint, ['11.0.10']);
+});
+
+test('Jest minimatch copies are patched without a top-level override that would hoist onto Detox', () => {
+  assert.equal(packageJson.overrides?.minimatch, undefined);
+  const jestMinimatch = Object.entries(lockfile.packages ?? {})
+    .filter(([key]) => /node_modules\/(@jest\/reporters|jest-config|jest-runtime)\/node_modules\/minimatch$/.test(key))
+    .map(([, value]) => value.version);
+  assert.ok(jestMinimatch.length > 0);
+  assert.ok(jestMinimatch.every(version => version === '11.0.10'));
 });
 
 test('picomatch copies are the GHSA-fc5q-39xc-vjpf overlay, not registry 4.0.7', () => {

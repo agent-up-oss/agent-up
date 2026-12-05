@@ -11,15 +11,18 @@ const { VOID_PATCHED_MARKER } = require('../plugins/withIosLaunchAbortGuards.js'
 const {
   bootLogShowCommand,
   bootLogStreamCommand,
+  bootSimulatorLogShowCommand,
   createIos27Simulator,
   evaluateLaunchObservation,
   findBuiltApp,
+  formatLaunchFailureLog,
   inspectIosApp,
   isNoSuchProcessLaunchError,
   launchIosAppProcess,
   logStreamDroppedEvents,
   mergeBootLogs,
   openSimulatorForDevice,
+  parseBootReadyView,
   parseSimctlLaunchPid,
   pidIsAlive,
   pickIos27LaunchTarget,
@@ -202,6 +205,44 @@ test('recovers first paint from log show when live streaming drops events', asyn
   assert.deepEqual(evaluateLaunchObservation({ logs, pidAlive: true, crashes: [] }), { ok: true, view: 'pending' });
 });
 
+test('host log-show argv containing the token is not first paint', () => {
+  assert.equal(
+    parseBootReadyView('log show --predicate eventMessage CONTAINS "agent-up.ios.boot-ready"'),
+    null,
+  );
+});
+
+test('recovers first paint from simulator log show when host unified logs are empty', async () => {
+  const guest = bootSimulatorLogShowCommand('UDID-27');
+  assert.equal(guest.command, 'xcrun');
+  assert.deepEqual(guest.args.slice(0, 5), ['simctl', 'spawn', 'UDID-27', 'log', 'show']);
+  assert.equal(guest.args.includes('stream'), false);
+
+  const calls = [];
+  const shown = await readBootShowLogs({
+    udid: 'UDID-27',
+    exec: async (command, args) => {
+      calls.push(command === 'xcrun' ? args.slice(0, 5).join(' ') : command);
+      if (command === 'xcrun') {
+        return { stdout: 'Agent-Up[1] agent-up.ios.boot-ready view=connect\n', stderr: '' };
+      }
+      return { stdout: 'log show --predicate agent-up.ios.boot-ready\n', stderr: '' };
+    },
+  });
+  assert.equal(parseBootReadyView(shown), 'connect');
+  assert.deepEqual(calls, ['log', 'simctl spawn UDID-27 log show']);
+});
+
+test('keeps the simctl launch pid on a first-paint timeout', () => {
+  const text = formatLaunchFailureLog({
+    error: new Error('Timed out after 180000ms waiting for the shipping iOS client to stay up through first paint.'),
+    attempts: ['code=ETIMEDOUT'],
+    pid: 61234,
+  });
+  assert.match(text, /^pid=61234\n/);
+  assert.match(text, /Timed out after 180000ms/);
+});
+
 test('attaches Device Hub after install, then again if simctl launch hangs', () => {
   const source = fs.readFileSync(path.join(here, 'ios-boot-smoke.mjs'), 'utf8');
   const launchIosApp = source.slice(
@@ -215,6 +256,8 @@ test('attaches Device Hub after install, then again if simctl launch hangs', () 
   assert.ok(install > boot);
   assert.ok(open > install);
   assert.match(launchIosApp, /onRetry:\s*\(\)\s*=>\s*openSimulatorForDevice\(udid\)/);
+  assert.match(launchIosApp, /readBootShowLogs\(\{\s*udid\s*\}\)/);
+  assert.match(launchIosApp, /formatLaunchFailureLog\(\{\s*error,\s*attempts,\s*pid: launched\?\.pid\s*\}\)/);
 });
 
 test('retries simctl launch after No such process instead of attaching stdout pipes', async () => {
