@@ -77,7 +77,7 @@ internal sealed class SecurityRedirectGuard : IAsyncDisposable
                 return;
             }
 
-            await ForwardAsync(method, target, headers, stream, cancellationToken);
+            await ForwardAsync(method, target, headers, reader, stream, cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or SocketException or InvalidOperationException
                                       or OperationCanceledException or FormatException)
@@ -126,7 +126,7 @@ internal sealed class SecurityRedirectGuard : IAsyncDisposable
     }
 
     private async Task ForwardAsync(
-        string method, Uri target, List<string> headers, NetworkStream client, CancellationToken cancellationToken)
+        string method, Uri target, List<string> headers, StreamReader reader, NetworkStream client, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(new HttpMethod(method), target);
         var contentLength = 0;
@@ -147,9 +147,18 @@ internal sealed class SecurityRedirectGuard : IAsyncDisposable
 
         if (contentLength > 0)
         {
-            var body = new byte[contentLength];
-            await ReadFullyAsync(client, body, cancellationToken);
-            request.Content = new ByteArrayContent(body);
+            // The header reader may already have buffered part of the body; read through it.
+            var bodyChars = new char[contentLength];
+            var bodyLength = 0;
+            while (bodyLength < bodyChars.Length)
+            {
+                var more = await reader.ReadBlockAsync(bodyChars.AsMemory(bodyLength), cancellationToken);
+                if (more == 0)
+                    break;
+                bodyLength += more;
+            }
+
+            request.Content = new ByteArrayContent(Encoding.ASCII.GetBytes(bodyChars, 0, bodyLength));
         }
 
         foreach (var (name, value) in deferred)
@@ -173,18 +182,6 @@ internal sealed class SecurityRedirectGuard : IAsyncDisposable
         await client.WriteAsync(Encoding.ASCII.GetBytes(head.ToString()), cancellationToken);
         await client.WriteAsync(responseBody, cancellationToken);
         await client.FlushAsync(cancellationToken);
-    }
-
-    private static async Task ReadFullyAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
-    {
-        var read = 0;
-        while (read < buffer.Length)
-        {
-            var more = await stream.ReadAsync(buffer.AsMemory(read), cancellationToken);
-            if (more == 0)
-                break;
-            read += more;
-        }
     }
 
     public async ValueTask DisposeAsync()

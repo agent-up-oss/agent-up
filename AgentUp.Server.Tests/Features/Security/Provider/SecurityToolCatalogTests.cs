@@ -36,6 +36,19 @@ public sealed class SecurityToolCatalogTests
     }
 
     [Test]
+    public void Sqlmap_gets_the_long_timeout_only_for_a_deep_run()
+    {
+        var quick = _catalog.Build("security_sql_inject", Target, Range, new SecurityRunOptionsBuilder().Build(), Wordlists);
+        var deep = _catalog.Build("security_sql_inject", Target, Range, new SecurityRunOptionsBuilder().Deep().Build(), Wordlists);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(quick.Timeout, Is.EqualTo(TimeSpan.FromSeconds(240)));
+            Assert.That(deep.Timeout, Is.EqualTo(TimeSpan.FromSeconds(420)));
+        });
+    }
+
+    [Test]
     public void Port_scan_of_an_ipv6_target_asks_nmap_for_the_address_family()
     {
         var loopback6 = new SecurityTarget("http", "[::1]", 10001, "/");

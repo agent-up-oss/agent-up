@@ -1,3 +1,4 @@
+using System.IO;
 using AgentUp.Server.Features.Security.Models;
 using AgentUp.Server.Features.Security.Providers;
 
@@ -22,6 +23,39 @@ public sealed class SecuritySandboxLaunchTests : IDisposable
                 TestContext.Progress.WriteLine($"security sandbox test root left behind: {ex.Message}");
             }
         }
+    }
+
+    [Test]
+    [Platform(Include = "Linux")]
+    [CancelAfter(30_000)]
+    public async Task ExecuteAsync_reports_truncated_when_a_detached_child_keeps_holding_the_pipe_open()
+    {
+        var invocation = new SecurityToolInvocation(
+            "security_port_scan", "sh", ["-c", "setsid sleep 5 & echo scanned"], TimeSpan.FromSeconds(5));
+        var startInfo = SecuritySandboxRunner.BuildStartInfo("/bin/sh", ["-c", "setsid sleep 5 & echo scanned"]);
+
+        var outcome = await SecuritySandboxRunner.ExecuteAsync(
+            invocation, startInfo, CancellationToken.None, TimeSpan.FromMilliseconds(150));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Output, Does.Contain("scanned"));
+            Assert.That(outcome.Truncated, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task DrainQuietly_waits_for_a_completed_capture_without_faulting()
+    {
+        Assert.That(await SecuritySandboxRunner.DrainQuietlyAsync(Task.CompletedTask), Is.Null);
+    }
+
+    [Test]
+    public async Task DrainQuietly_returns_the_capture_failure_instead_of_throwing()
+    {
+        var failed = Task.FromException(new IOException("pipe closed"));
+
+        Assert.That(await SecuritySandboxRunner.DrainQuietlyAsync(failed), Is.InstanceOf<IOException>());
     }
 
     [Test]

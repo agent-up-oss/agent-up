@@ -19,6 +19,7 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
 {
     public const int OutputLimit = 32_000;
     private static readonly TimeSpan CaptureDrainGrace = TimeSpan.FromSeconds(2);
+
     private static readonly string[] LibraryRoots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/nix"];
     private static readonly string[] EtcFiles = ["/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/localtime"];
     private static readonly string[] EtcDirectories = ["/etc/ssl", "/etc/pki", "/etc/alternatives"];
@@ -167,7 +168,8 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
     internal static async Task<SecurityToolOutcome> ExecuteAsync(
         SecurityToolInvocation invocation,
         ProcessStartInfo startInfo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeSpan? drainGrace = null)
     {
         using var timeout = new CancellationTokenSource(invocation.Timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
@@ -193,7 +195,7 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
                 // keep the inherited pipes open, so the drain gets a grace period and the
                 // output is reported as truncated rather than waited on forever.
                 SecurityToolCommands.KillTree(process);
-                if (!await DrainedAsync(stdout, stderr))
+                if (!await DrainedAsync(stdout, stderr, drainGrace ?? CaptureDrainGrace))
                     lock (output)
                     {
                         truncated = true;
@@ -207,7 +209,7 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
                         : "The call was cancelled; the running tool was terminated.");
             }
 
-            if (!await DrainedAsync(stdout, stderr))
+            if (!await DrainedAsync(stdout, stderr, drainGrace ?? CaptureDrainGrace))
                 lock (output)
                 {
                     truncated = true;
@@ -235,7 +237,7 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
             : directory.StartsWith(_securityRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 
     /// <summary>Awaits a capture task from the failed-start path, reporting the expected teardown error rather than hiding it.</summary>
-    private static async Task<Exception?> DrainQuietlyAsync(Task task)
+    internal static async Task<Exception?> DrainQuietlyAsync(Task task)
     {
         try
         {
@@ -253,10 +255,12 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
     /// cancellation or exit normally closes its pipes within that window; a descendant that
     /// inherited them and survived does not get to hold the caller forever.
     /// </summary>
-    internal static async Task<bool> DrainedAsync(Task stdout, Task stderr)
+    internal static Task<bool> DrainedAsync(Task stdout, Task stderr) => DrainedAsync(stdout, stderr, CaptureDrainGrace);
+
+    internal static async Task<bool> DrainedAsync(Task stdout, Task stderr, TimeSpan grace)
     {
         var drains = Task.WhenAll(stdout, stderr);
-        if (await Task.WhenAny(drains, Task.Delay(CaptureDrainGrace)) != drains)
+        if (await Task.WhenAny(drains, Task.Delay(grace)) != drains)
             return false;
         await drains;
         return true;
@@ -270,7 +274,7 @@ public sealed class SecuritySandboxRunner : ISecurityToolRunner
     internal static async Task CaptureAsync(System.IO.StreamReader reader, StringBuilder sink, Action markTruncated)
     {
         var block = new char[8192];
-        while (await reader.ReadBlockAsync(block.AsMemory()) is var read && read > 0)
+        while (await reader.ReadAsync(block.AsMemory()) is var read && read > 0)
         {
             lock (sink)
             {
