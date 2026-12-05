@@ -5,12 +5,12 @@ title: Team members
 # Team members
 
 <DocWhat>
-One Server hosts many workspaces, and each workspace is one team member with its own checkout and its own orchestration. The member kind fixes what that workspace's agent may read, write, drive, and raise. This page is the contract for that matrix and for the in-process agent PM reviewers and epic managers run on.
+One Server hosts many workspaces, and each workspace is one team member with its own checkout and its own orchestration. The member kind fixes what that workspace's agent may read, write, drive, and raise. This page is the contract for that matrix and for the in-process agent PM reviewers, epic managers, and security researchers run on.
 </DocWhat>
 
 <DocFacts>
 <DocFact label="Read">{'GET /api/workspaces/{id}/agent/member'}</DocFact>
-<DocFact label="Change">{'PUT /api/workspaces/{id}/agent/member'} with `{ "kind": "Author" | "DevReviewer" | "PmReviewer" | "EpicManager", "systemPrompt"?, "customizationPrompt"? }`</DocFact>
+<DocFact label="Change">{'PUT /api/workspaces/{id}/agent/member'} with `{ "kind": "Author" | "DevReviewer" | "PmReviewer" | "EpicManager" | "SecurityResearcher", "systemPrompt"?, "customizationPrompt"? }`</DocFact>
 <DocFact label="Default">`Author`</DocFact>
 <DocFact label="Definition">`TeamMemberGrants` in the Server Agents slice</DocFact>
 </DocFacts>
@@ -23,8 +23,9 @@ One Server hosts many workspaces, and each workspace is one team member with its
 | `DevReviewer` | yes | no | yes | no | yes | ACP coding CLI |
 | `PmReviewer` | no | no | no, the Server starts it | yes | yes | in-process |
 | `EpicManager` | no | no | no, the Server starts it | yes | no | in-process |
+| `SecurityResearcher` | no | no | no, the Server starts it | yes | yes | in-process |
 
-Authors and dev reviewers work on code, so they run an ACP coding CLI against their checkout: Claude, Codex, or Cursor today. PM reviewers and epic managers have nothing to do with code and skip that layer.
+Authors and dev reviewers work on code, so they run an ACP coding CLI against their checkout: Claude, Codex, or Cursor today. PM reviewers, epic managers, and security researchers have nothing to do with code and skip that layer.
 
 Each kind also has a default unattended role: authors take picked issues and end with a proposal, reviewers take proposals awaiting their review and end with a verdict, and epic managers wake when a ticket in their epic merges and end with an assessment. The Server commits, pushes, and posts for them under the member's own forge account; see [Team pipeline](/developer-guide/agents/autonomy#team-pipeline). `GET` returns that kind's default `systemPrompt` until a Settings save stores a different one, plus `defaultSystemPrompt` so a client can tell they differ, and `customizationPrompt` when one is set. Changing `kind` without `systemPrompt` replaces a stored system prompt with the new kind's default and keeps customization. Command-center member Settings warn before that overwrite only when the draft system prompt is not the current default.
 
@@ -67,7 +68,7 @@ The `ollama` agent runs inside the Server against an Ollama-compatible `/api/cha
 
 It answers ACP v1 (`initialize`, `session/new`, `session/prompt`, `session/cancel`), so scheduling, the event stream, permission decisions, the loop kernel, and both clients treat it like any other agent. It has no process, no filesystem, and no shell.
 
-Its tools come from the Server's own `/mcp/browser` and `/mcp/orchestration` over loopback, through `LoopbackMcpClientProvider`. `AGENTUP_INPROCESS_MCP_URL` overrides the dialed listener. `InProcessAgentToolService` narrows them three ways, each only removing:
+Its tools come from the Server's own `/mcp/tasks`, `/mcp/browser`, `/mcp/security`, and `/mcp/orchestration` over loopback, through `LoopbackMcpClientProvider`. `AGENTUP_INPROCESS_MCP_URL` overrides the dialed listener. `InProcessAgentToolService` narrows them three ways, each only removing:
 
 1. Tools that name their workspace through `workspaceId`. That parameter and `worktreePath` are removed from the schema the model sees and supplied by the host.
 2. Tools whose `McpToolPermissionMap` permission the member grant holds.
@@ -76,6 +77,27 @@ Its tools come from the Server's own `/mcp/browser` and `/mcp/orchestration` ove
 Two host tools sit beside them; they are not MCP tools. **Submit review** goes through the forge review check and records `ReviewSubmitted` for the role termination. **Complete task** ends the loop task.
 
 Every tool call except Complete task is first sent as ACP `session/request_permission` with tool kind `fetch`, which `DeclaredPermissionPolicy` classifies as `Network`. A PM's autonomy policy is therefore one `Network` allow rule, and without a policy a person approves each call.
+
+## Security researcher
+
+A security researcher is an autonomous workspace with role trigger `ProposalAwaitingReview` and termination `ReviewSubmitted`. Like a PM reviewer it tries the running revision, but it attacks from the outside: it never reads the repository, and it holds `security.exploit` where the other kinds hold `git.read` or browser control alone.
+
+The tools are the `Security` slice's MCP surface on `/mcp/security`. Each of the six requires `security.exploit`, and the commands are a closed allowlist:
+
+| Tool | Command | What it answers |
+|---|---|---|
+| `security_port_scan` | nmap | which ports in the workspace range actually listen, and what answers |
+| `security_fingerprint` | whatweb | the framework and version surface of the target |
+| `security_directory_scan` | gobuster | unlinked paths and files reachable through a wordlist |
+| `security_vulnerability_scan` | nikto | known weaknesses matched against the fingerprint |
+| `security_sql_inject` | sqlmap | whether a query parameter is injectable and what it yields |
+| `security_credential_brute` | hydra | whether the login form falls to the wordlist |
+
+- **Targets.** Each tool takes an absolute `http`/`https` URL whose host is loopback and whose port is inside the caller workspace's allocated range; anything else is a refusal before a process starts. `security_port_scan` takes any loopback URL of the application and scans the whole workspace range on that host.
+- **Arguments.** Tool parameters choose only options: a form path, field names, failure text, file extensions, an explicit username. No parameter becomes an executable path or is spliced unvalidated into the command line.
+- **Wordlists.** `security_directory_scan` and `security_credential_brute` consume SecLists through `AGENTUP_SECLISTS_ROOT`; without that root the two wordlist tools fail with a `not installed` remedy rather than an empty scan reading as a clean result.
+- **Execution.** Tools run on the Server host under a per-tool timeout (60 to 240 seconds, 420 for a `deep` sqlmap run) and return captured output, exit status, and run state. A missing Kali binary surfaces in the tool result, not as a crash.
+- **Review.** Findings land through the same `submit_review` contract as the other reviewer kinds, with browser screenshots as artifacts to show what an exploit actually gave an attacker.
 
 ## Epic manager loop
 
@@ -111,7 +133,7 @@ A PM reviewer is an autonomous workspace with role trigger `ProposalAwaitingRevi
 
 ## Tests
 
-`TeamMemberGrantsTests` holds the matrix. `AutonomyHttpTests` covers the member routes, fixture refusal, and policy refusal. `ForgeServiceTests` covers the review gate. Provider tests cover the chat request shape, loopback MCP sessions, schema pinning, and the ACP emulation with a scripted model.
+`TeamMemberGrantsTests` holds the matrix. `AutonomyHttpTests` covers the member routes, fixture refusal, and policy refusal. `ForgeServiceTests` covers the review gate. Provider tests cover the chat request shape, loopback MCP sessions, schema pinning, and the ACP emulation with a scripted model. `SecurityTargetValidator` and the catalog builders hold the loopback-and-range rule and the closed command shapes; `SecurityToolsAttackE2ETests` (`Category=SecurityToolsE2E`, CI leg Backend · Security tools) drives all six tools against a real vulnerable app, including a real sqlmap extraction.
 
 <DocNext href="/developer-guide/agents/sign-in" title="Sign-in">
 Subscription sign-in transports for ACP coding CLIs.

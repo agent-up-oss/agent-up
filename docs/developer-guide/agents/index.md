@@ -37,7 +37,7 @@ The Server stores ACP session IDs and their display metadata under its data dire
 
 Message submission returns `202 Accepted` after the prompt has been handed to the workspace session; the completed turn arrives over SSE. A message sent while a turn is running is never executed concurrently: it is queued as steering, published as a user message marked `steering: true`, and sent as the next turn once the running one ends. Under a loop policy the loop folds it into its own next prompt instead. Agent failures become structured operation errors or state events, and stopping an unresponsive adapter escalates from standard-input closure to process-tree termination after a bounded grace period.
 
-When an agent's `initialize` result advertises `mcpCapabilities.http`, `session/new` and `session/load` offer the Server's own MCP endpoints - orchestration, commits, verification, browser, audit, and training - as HTTP servers on the Server's loopback address. An agent without HTTP MCP is offered none. `AgentMcpServerProvider` owns that list.
+When an agent's `initialize` result advertises `mcpCapabilities.http`, `session/new` and `session/load` offer the Server's own MCP endpoints - tasks, orchestration, commits, verification, browser, security, audit, and training - as HTTP servers on the Server's loopback address. An agent without HTTP MCP is offered none. `AgentMcpServerProvider` owns that list.
 
 Each offered server carries an `X-Agent-Up-Agent-Session` header with a credential `AgentMcpSessionService` issues for that session, replaces when the workspace starts another, and revokes when it stops. `AgentMcpSessionMiddleware` turns a live credential into a caller with the workspace's `workspace` claim, a stable subject, and the team member's operation permissions, so the agent meets the same endpoint floors, permission filter, and workspace pin as a workspace-bound token: it never sees another workspace, and a dev reviewer has no orchestration writes, browser, or commit queue. A credential that is not live is answered `404`. A loopback caller that presents no credential is still the anonymous full-toolset caller human tools rely on, so the header is what an agent is confined by, not the network.
 
@@ -112,7 +112,7 @@ Verdicts come back through the same space. `train_list_decisions` and `train_get
 
 ## Team members
 
-Each workspace is one team member: `Author`, `DevReviewer`, `PmReviewer`, or `EpicManager`. The kind fixes repository read and write, browser control, and who may submit reviews. Authors and dev reviewers run ACP coding CLIs; PM reviewers and epic managers run the in-process `ollama` agent, which reaches the workspace only through pinned Agent-Up MCP tools. The contract is on Team members.
+Each workspace is one team member: `Author`, `DevReviewer`, `PmReviewer`, `EpicManager`, or `SecurityResearcher`. The kind fixes repository read and write, browser control, who may submit reviews, and whether a member may wield the Kali-backed tools on `/mcp/security`. Authors and dev reviewers run ACP coding CLIs; PM reviewers, epic managers, and security researchers run the in-process `ollama` agent, which reaches the workspace only through pinned Agent-Up MCP tools. The contract is on Team members.
 
 ## Loop coverage
 

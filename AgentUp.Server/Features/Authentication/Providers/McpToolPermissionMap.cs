@@ -60,6 +60,16 @@ public static class McpToolPermissionMap
         ["browser_wait_for_navigation"] = OperationPermissions.BrowserControl,
         ["browser_screenshot"] = OperationPermissions.BrowserControl,
 
+        // The Kali-backed tools probe and attack the running revision from the outside. Each one
+        // executes an external tool against a workspace-owned loopback port, so they all sit on
+        // the dedicated exploit permission rather than on browser or application control.
+        ["security_port_scan"] = OperationPermissions.SecurityExploit,
+        ["security_fingerprint"] = OperationPermissions.SecurityExploit,
+        ["security_directory_scan"] = OperationPermissions.SecurityExploit,
+        ["security_vulnerability_scan"] = OperationPermissions.SecurityExploit,
+        ["security_sql_inject"] = OperationPermissions.SecurityExploit,
+        ["security_credential_brute"] = OperationPermissions.SecurityExploit,
+
         // A hosted desktop application is an application, not a browser: looking at its
         // framebuffer reads it, and sending input operates it. This matches the REST rows for
         // DesktopApplicationsHttp.

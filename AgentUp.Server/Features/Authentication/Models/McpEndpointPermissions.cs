@@ -16,6 +16,7 @@ public static class McpEndpointPermissions
         new("/mcp/verification", OperationPermissions.GitRead),
         new("/mcp/orchestration", OperationPermissions.WorkspaceRead),
         new("/mcp/browser", OperationPermissions.BrowserControl),
+        new("/mcp/security", OperationPermissions.SecurityExploit),
         new("/mcp/audit", OperationPermissions.DiagnosticsRead),
         new("/mcp/capabilities", OperationPermissions.ServerRead),
         new("/mcp/training", OperationPermissions.AgentRead),

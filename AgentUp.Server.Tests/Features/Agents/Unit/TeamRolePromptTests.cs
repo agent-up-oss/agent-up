@@ -22,6 +22,7 @@ public sealed class TeamRolePromptTests
     [TestCase(TeamMemberKind.Author, RoleTriggerKind.IssueAssigned, RoleTerminationKind.ProposalOpened)]
     [TestCase(TeamMemberKind.DevReviewer, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
     [TestCase(TeamMemberKind.PmReviewer, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
+    [TestCase(TeamMemberKind.SecurityResearcher, RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted)]
     [TestCase(TeamMemberKind.EpicManager, RoleTriggerKind.EpicTicketMerged, RoleTerminationKind.EpicAssessed)]
     public void TeamRoles_giveEachMemberKindItsOwnRole(TeamMemberKind member, RoleTriggerKind trigger, RoleTerminationKind termination)
     {
@@ -49,6 +50,9 @@ public sealed class TeamRolePromptTests
         {
             Assert.That(prompt, Does.StartWith("Issue #3: Call the bell bronze"));
             Assert.That(prompt, Does.Contain("Rename the test too."));
+            Assert.That(prompt, Does.Contain("Review (code):"));
+            Assert.That(prompt, Does.Contain("Review (product):"));
+            Assert.That(prompt, Does.Contain("Review (security):"));
             Assert.That(prompt, Does.Not.Contain("Fine by me."), "only the requests for changes are the author's to address");
             Assert.That(prompt, Does.Not.Contain("https://example.test/issues/3"), "a URL invites an agent to fetch instead of edit");
         });
@@ -122,6 +126,48 @@ public sealed class TeamRolePromptTests
         });
     }
 
+    [Test]
+    public void SecurityReviewer_names_the_running_revision_and_its_only_usable_addresses()
+    {
+        var role = TeamRoles.For(TeamMemberKind.SecurityResearcher, null);
+
+        var prompt = TaskPrompts.SecurityReviewer(role, ReviewedTask(), ["http://127.0.0.1:10001/"]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(prompt, Does.StartWith("Attack the change for issue #3: Call the bell bronze"));
+            Assert.That(prompt, Does.Contain("http://127.0.0.1:10001/ - that is the only target your security tools accept"));
+            Assert.That(prompt, Does.Contain("VERDICT:"));
+            Assert.That(prompt, Does.Not.Contain("```diff"));
+        });
+    }
+
+    [TestCase(TeamMemberKind.DevReviewer, "devReviewer")]
+    [TestCase(TeamMemberKind.PmReviewer, "pmReviewer")]
+    [TestCase(TeamMemberKind.SecurityResearcher, "securityResearcher")]
+    public void ReviewKindNames_roundTrip(TeamMemberKind member, string name)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(TeamRoles.ReviewKindName(member), Is.EqualTo(name));
+            Assert.That(TeamRoles.ReviewKindFromName(name), Is.EqualTo(member));
+        });
+    }
+
+    [Test]
+    public void Reviews_offers_the_proposal_queue_to_the_three_reviewer_kinds_only()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                new[] { TeamMemberKind.DevReviewer, TeamMemberKind.PmReviewer, TeamMemberKind.SecurityResearcher }
+                    .All(TeamRoles.Reviews),
+                Is.True);
+            Assert.That(TeamRoles.Reviews(TeamMemberKind.Author), Is.False);
+            Assert.That(TeamRoles.Reviews(TeamMemberKind.EpicManager), Is.False);
+        });
+    }
+
     private static QueuedTask ReviewedTask() => new(
         "3", "harbor", "storefront", 3, "Call the bell bronze", "In src/catalog.js replace Brass with Bronze.",
         "https://example.test/issues/3", DateTimeOffset.UnixEpoch,
@@ -131,6 +177,8 @@ public sealed class TeamRolePromptTests
         Reviews:
         [
             new TaskReview("lucy", TaskReviewVerdict.RequestChanges, 1, "Rename the test too."),
-            new TaskReview("hector", TaskReviewVerdict.Approve, 1, "Fine by me.")
+            new TaskReview("hector", TaskReviewVerdict.Approve, 1, "Fine by me."),
+            new TaskReview("pm", TaskReviewVerdict.RequestChanges, 1, "The empty state is confusing.", Kind: TeamMemberKind.PmReviewer),
+            new TaskReview("sec", TaskReviewVerdict.RequestChanges, 1, "The login is brute-forceable.", Kind: TeamMemberKind.SecurityResearcher)
         ]);
 }

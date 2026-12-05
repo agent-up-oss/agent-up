@@ -11,6 +11,15 @@ pkgs.mkShell {
     nodejs_22
     # The Server confines every ACP agent with bubblewrap; it refuses to start one without it.
     bubblewrap
+    # Kali-backed tools behind the /mcp/security endpoint. The Server allowlists exactly these
+    # command names; a missing one surfaces as "not installed" in the tool result, not a crash.
+    nmap
+    whatweb
+    gobuster
+    nikto
+    sqlmap
+    thc-hydra
+    seclists
     zip
     unzip
     alsa-lib
@@ -84,6 +93,9 @@ pkgs.mkShell {
   ]);
 
   shellHook = ''
+    # Security wordlists: point the Server's Security slice at the packaged SecLists tree.
+    export AGENTUP_SECLISTS_ROOT="${pkgs.seclists}/share/wordlists/seclists"
+
     # AgentUp.Tests WebKitGTK/GTK must not attach to a session Wayland compositor when
     # this shell is inherited (direnv, nix-shell). Rider still isolates itself in-process.
     export GDK_BACKEND="''${GDK_BACKEND:-x11}"

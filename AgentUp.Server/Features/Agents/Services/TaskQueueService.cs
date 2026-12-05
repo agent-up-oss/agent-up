@@ -251,7 +251,7 @@ public sealed class TaskQueueService
         lock (_gate)
         {
             var task = Find(owner, repository, id);
-            if (task is null || kind is not (TeamMemberKind.DevReviewer or TeamMemberKind.PmReviewer))
+            if (task is null || !TeamRoles.Reviews(kind))
                 return false;
             var holder = task.ReviewerFor(kind);
             if (holder is not null)
@@ -293,7 +293,9 @@ public sealed class TaskQueueService
             var stage = task.Stage == TaskStage.ChangesRequested || current.Any(item => item.Verdict == TaskReviewVerdict.RequestChanges)
                 ? TaskStage.ChangesRequested
                 : required.Count > 0 && required.All(kind => current.Any(item =>
-                    string.Equals(item.WorkspaceId, reviewed.ReviewerFor(kind), StringComparison.Ordinal) && item.Verdict == TaskReviewVerdict.Approve))
+                    item.Kind == kind
+                    && string.Equals(item.WorkspaceId, reviewed.ReviewerFor(kind), StringComparison.Ordinal)
+                    && item.Verdict == TaskReviewVerdict.Approve))
                     ? TaskStage.Approved
                     : TaskStage.InReview;
             var next = reviewed with { Stage = stage };

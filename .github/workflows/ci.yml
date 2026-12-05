@@ -307,7 +307,7 @@ jobs:
         if: ${{ matrix.leg == 'dotnet' }}
         run: |
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 xvfb x11-apps libxtst6
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 xvfb x11-apps libxtst6 nmap bubblewrap
 
       - name: Run every .NET suite with coverage
         if: ${{ matrix.leg == 'dotnet' }}
@@ -465,6 +465,12 @@ jobs:
             run: ./.github/scripts/run-loop-soak.sh
             results: loop-soak
             timeout: 15
+          - leg: security-tools
+            title: Security tools under attack
+            run: ./.github/scripts/run-security-e2e.sh
+            results: security-e2e
+            nix: true
+            timeout: 30
     steps:
       - uses: actions/checkout@v7
 

@@ -66,6 +66,7 @@ Every workspace on a Server is one team member, and each has its own checkout an
 - **Dev reviewer** reviews code with the same coding agents. It can read the repository and start its workspace to see the change run, but cannot change the code or use the browser. Its checkout is read-only to the agent, so a change fails even if someone allows it.
 - **PM reviewer** reviews the product. It never sees the code: it uses the running application through the browser, takes screenshots, and reports what a user would notice.
 - **Epic manager** portions work. It never sees the code: when a ticket in its epic merges, it checks the running product against the epic and opens follow-up tickets if more work is needed.
+- **Security researcher** attacks the running application from the outside. It never sees the code: it maps the application's surfaces, looks for known weaknesses, tries to exploit what it finds, and reports what an attacker would get. It can only attack applications running in its own workspace on your machine, never anything else on your network.
 
 Coding agents run in a sandbox. They see their own checkout and their tools, never the Server's settings or another workspace. On Linux, they have no general network; the Server forwards their model HTTP so OpenCode, Claude, Codex, Cursor, and Ollama-compatible endpoints still work. The Server needs bubblewrap for this. It is included when the Server runs from its Nix shell, the NixOS module, or the container image. On other Linux hosts, install the `bubblewrap` package. On macOS, agents are not confined to their checkout or network, and the Server does not forward their model HTTP; run the Server on Linux when reviewers must not be able to change code.
 
@@ -79,7 +80,7 @@ When that default branch is also deployed, for example to a staging environment,
 
 Desktop applications the epic manager validates receive proxy settings that send them through the same rule. That only steers applications that honor proxy settings: it is not a network boundary, and a desktop application that ignores them can reach other hosts, in any team member's workspace.
 
-Only reviewers submit reviews, so only their comments become threads an author must address. A PM reviewer or epic manager runs on a local Ollama-compatible model the Server talks to directly. Set `AGENTUP_OLLAMA_MODEL` on the Server, and `AGENTUP_OLLAMA_URL` when the model is not at `http://127.0.0.1:11434`, then choose **Ollama (in-process)** for that workspace.
+Only reviewers submit reviews, so only their comments become threads an author must address. A PM reviewer, epic manager, or security researcher runs on a local Ollama-compatible model the Server talks to directly. Set `AGENTUP_OLLAMA_MODEL` on the Server, and `AGENTUP_OLLAMA_URL` when the model is not at `http://127.0.0.1:11434`, then choose **Ollama (in-process)** for that workspace.
 
 <DocNext href="/docs/configuration" title="Configuration">
 How to declare `dotnet[]` and `docker[]` shims.

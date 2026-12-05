@@ -6,8 +6,8 @@ namespace AgentUp.Server.Features.Ports.Services;
 
 public sealed class PortAllocationService : IPortAllocationService
 {
-    private const int BasePort = 10000;
-    private const int RangeSize = 100;
+    internal const int BasePort = 10000;
+    internal const int RangeSize = 100;
     private const int MaxConflictRetries = 20;
 
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -36,7 +36,21 @@ public sealed class PortAllocationService : IPortAllocationService
         {
             if (!_workspaceRanges.TryGetValue(workspaceId, out var rangeIndex))
             {
+                // Skip a range something external already listens on, so consumers of
+                // GetRangeAsync — the security target check above all — never accept a
+                // range that belongs to another process.
                 rangeIndex = NextRangeIndex();
+                for (var attempt = 1; attempt < MaxConflictRetries; attempt++)
+                {
+                    var candidate = BasePort + rangeIndex * RangeSize;
+                    if (_ports.ArePortsAvailable(candidate, RangeSize))
+                        break;
+                    _logger.LogWarning(
+                        "Port range {Base}-{End} already carries a listener; skipping it for workspace",
+                        candidate, candidate + RangeSize - 1);
+                    rangeIndex = NextRangeIndex();
+                }
+
                 _workspaceRanges[workspaceId] = rangeIndex;
                 await SaveToDiskAsync();
                 _logger.LogInformation(
@@ -51,6 +65,12 @@ public sealed class PortAllocationService : IPortAllocationService
         {
             _lock.Release();
         }
+    }
+
+    public async Task<WorkspacePortRange> GetRangeAsync(string workspaceId)
+    {
+        var basePort = await GetBasePortAsync(workspaceId);
+        return new WorkspacePortRange(basePort, basePort + RangeSize - 1);
     }
 
     public async Task<int> GetConflictFreeBasePortAsync(string workspaceId, int portCount)

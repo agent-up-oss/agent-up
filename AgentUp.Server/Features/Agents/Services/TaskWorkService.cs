@@ -332,7 +332,7 @@ public sealed class TaskWorkService(
         return reviewing.FirstOrDefault(task => task.Id == looping) ?? reviewing.FirstOrDefault();
     }
 
-    private static string Next(TeamMemberKind kind, QueuedTask task) => kind switch
+    internal static string Next(TeamMemberKind kind, QueuedTask task) => kind switch
     {
         TeamMemberKind.DevReviewer =>
             $"Read the change with git diff origin/{task.Proposal?.BaseBranch ?? "main"}...HEAD and check it against the issue. Start the workspace with start_workspace to see that it runs. "
@@ -341,6 +341,11 @@ public sealed class TaskWorkService(
             "The revision is running and open in your browser. Use it the way the issue describes, as a user would, without reading code. "
             + "Take a browser_screenshot of anything that is wrong or confusing. Then call submit_review once with verdict approve or request_changes, "
             + "a summary of what you tried and saw, and the screenshot artifact ids. If you cannot do what the issue asks through the interface, request changes.",
+        TeamMemberKind.SecurityResearcher =>
+            "The revision is running at the addresses in your task. Attack it from the outside without reading code: security_fingerprint to name the stack, "
+            + "security_port_scan and security_directory_scan to map the surfaces, security_vulnerability_scan for known weaknesses, security_sql_inject "
+            + "against injectable parameters, and security_credential_brute against weak logins. Confirm what worked in the browser with a screenshot. "
+            + "Then call submit_review once with verdict approve or request_changes, the attacks you tried and what each gave you, and the screenshot artifact ids.",
         _ when task.Stage == TaskStage.ChangesRequested =>
             "Address every review, finding, failing check and comment, then call submit_work with a summary of what you changed. Do not commit or push yourself.",
         _ => "Change the files the issue needs, then call submit_work with a summary of the change. Do not commit or push yourself."

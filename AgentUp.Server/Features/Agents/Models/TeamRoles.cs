@@ -34,12 +34,22 @@ public static class TeamRoles
         "or when you have opened the next tickets, call submit_epic_assessment. " +
         "Without that tool, finish with ASSESSMENT: COMPLETE or ASSESSMENT: MORE_TICKETS.";
 
+    public const string SecurityResearcherPrompt =
+        "You are the security researcher on this team. You do not read source code; you attack the running application from the outside. " +
+        "The revision under review is already running at the addresses below. Fingerprint it with security_fingerprint, map its surfaces " +
+        "with security_port_scan and security_directory_scan, probe known weaknesses with security_vulnerability_scan, and exploit what you find: " +
+        "security_sql_inject to extract data through an injectable parameter, security_credential_brute to break weak logins. " +
+        "Open results in the browser to confirm what an exploit actually gives an attacker. " +
+        "Submit your review with submit_review: verdict approve or request_changes, the attacks you tried, what worked, and the screenshot artifact ids. " +
+        "Without that tool, finish with your report and a last line that is exactly VERDICT: APPROVE or VERDICT: REQUEST_CHANGES.";
+
     /// <summary>The declared role, or the one this member kind plays by default.</summary>
     public static AgentRoleDefinition For(TeamMemberKind member, AgentRoleDefinition? declared) =>
         declared ?? member switch
         {
             TeamMemberKind.DevReviewer => new(DevReviewerPrompt, [], RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted),
             TeamMemberKind.PmReviewer => new(PmReviewerPrompt, [], RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted),
+            TeamMemberKind.SecurityResearcher => new(SecurityResearcherPrompt, [], RoleTriggerKind.ProposalAwaitingReview, RoleTerminationKind.ReviewSubmitted),
             TeamMemberKind.EpicManager => new(EpicManagerPrompt, [], RoleTriggerKind.EpicTicketMerged, RoleTerminationKind.EpicAssessed),
             _ => new(AuthorPrompt, [], RoleTriggerKind.IssueAssigned, RoleTerminationKind.ProposalOpened)
         };
@@ -61,5 +71,22 @@ public static class TeamRoles
     }
 
     /// <summary>Whether this member kind reviews other members' work rather than writing its own.</summary>
-    public static bool Reviews(TeamMemberKind member) => member is TeamMemberKind.DevReviewer or TeamMemberKind.PmReviewer;
+    public static bool Reviews(TeamMemberKind member) =>
+        member is TeamMemberKind.DevReviewer or TeamMemberKind.PmReviewer or TeamMemberKind.SecurityResearcher;
+
+    /// <summary>The host-facing name of a reviewer kind's review, as stored on host reviews and DTOs.</summary>
+    public static string ReviewKindName(TeamMemberKind kind) => kind switch
+    {
+        TeamMemberKind.PmReviewer => "pmReviewer",
+        TeamMemberKind.SecurityResearcher => "securityResearcher",
+        _ => "devReviewer"
+    };
+
+    /// <summary>The reviewer kind a host-facing review name belongs to.</summary>
+    public static TeamMemberKind ReviewKindFromName(string name) => name switch
+    {
+        "pmReviewer" => TeamMemberKind.PmReviewer,
+        "securityResearcher" => TeamMemberKind.SecurityResearcher,
+        _ => TeamMemberKind.DevReviewer
+    };
 }

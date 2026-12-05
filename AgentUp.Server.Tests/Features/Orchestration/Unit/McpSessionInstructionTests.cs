@@ -121,6 +121,23 @@ public sealed class McpSessionInstructionTests
     }
 
     [Test]
+    public async Task ConfigureAsync_SecurityInstructionsNameTheExploitToolsAndCarryTheAddressingRule()
+    {
+        var options = new McpServerOptions();
+
+        await new McpEndpointSessionProvider().ConfigureAsync(
+            RequestFor("/mcp/security", IPAddress.Parse("10.1.2.3")),
+            options,
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(options.ServerInstructions, Does.Contain("security_port_scan"));
+            Assert.That(options.ServerInstructions, Does.Contain(AgentUpMcpGuidance.Addressing(McpInstructionContext.Remote)));
+        });
+    }
+
+    [Test]
     public async Task ConfigureAsync_FallsBackToTheRootInstructionsForAnUnrecognizedPath()
     {
         var options = new McpServerOptions();

@@ -164,8 +164,11 @@ public sealed class TaskPipelineService(
             return TaskTurnPlan.Refused(checkout);
         await RequestReviewAsync(workspaceId, task, cancellationToken);
         // A product reviewer never reads the repository: it is told what was asked and tries the
-        // checked-out revision in the running application instead of reading a diff.
-        if (settings.Get(workspaceId).Member == TeamMemberKind.PmReviewer)
+        // checked-out revision in the running application instead of reading a diff. A security
+        // reviewer works the same way, except it attacks the running revision with the Server's
+        // Kali-backed tools rather than only clicking through it.
+        var memberKind = settings.Get(workspaceId).Member;
+        if (memberKind is TeamMemberKind.PmReviewer or TeamMemberKind.SecurityResearcher)
         {
             IReadOnlyList<string> addresses = [];
             if (applications is not null)
@@ -176,7 +179,9 @@ public sealed class TaskPipelineService(
                 addresses = running;
             }
 
-            return TaskTurnPlan.Ready(TaskPrompts.ProductReviewer(role, task, addresses));
+            return TaskTurnPlan.Ready(memberKind == TeamMemberKind.SecurityResearcher
+                ? TaskPrompts.SecurityReviewer(role, task, addresses)
+                : TaskPrompts.ProductReviewer(role, task, addresses));
         }
         var diff = await gitRead.GetDiffAsync(workspaceId, $"refs/remotes/origin/{task.Proposal.BaseBranch}", "HEAD", cancellationToken) ?? "";
         return TaskTurnPlan.Ready(TaskPrompts.Reviewer(role, task, diff));

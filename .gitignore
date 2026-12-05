@@ -31,3 +31,4 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/README.md
 google-fastlane.json
+hydra.restore
