@@ -307,7 +307,7 @@ jobs:
         if: ${{ matrix.leg == 'dotnet' }}
         run: |
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 xvfb x11-apps libxtst6
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 xvfb x11-apps libxtst6 nmap bubblewrap
 
       - name: Run every .NET suite with coverage
         if: ${{ matrix.leg == 'dotnet' }}
