@@ -25,6 +25,7 @@
           { "path": "release-artifacts/au-check-osx-arm64",          "label": "au-check (osx-arm64)" },
           { "path": "release-artifacts/au-check-osx-x64",            "label": "au-check (osx-x64)" },
           { "path": "release-artifacts/au-check-win-x64.exe",        "label": "au-check (win-x64)" },
+          { "path": "release-artifacts/agent-up-web.tar.gz",               "label": "Deployable web frontend (PWA)" },
           { "path": "release-artifacts/agent-up-sbom.cdx.json",          "label": "Software Bill of Materials (CycloneDX)" },
           { "path": "release-artifacts/checksums.sha256",                 "label": "SHA-256 checksums" },
           { "path": "release-artifacts/manifest.json",                    "label": "Release manifest" }

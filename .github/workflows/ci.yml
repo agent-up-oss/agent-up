@@ -152,8 +152,10 @@ jobs:
             title: release payloads
             dotnet: true
             timeout: 45
-          # The image used to be built for the first time inside Release, so a broken Dockerfile
-          # surfaced after the tag was planned. Building and checking it here moves that to the PR.
+          - leg: frontend
+            title: deployable web frontend
+            timeout: 20
+          # Build the image on PRs before Release attempts to publish it.
           - leg: container
             title: Server container
             timeout: 45
@@ -184,6 +186,37 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           sentry-dsn-desktop: ${{ secrets.SENTRY_DSN_DESKTOP }}
           sentry-dsn-cli: ${{ secrets.SENTRY_DSN_CLI }}
+
+      - uses: actions/setup-node@v7
+        if: ${{ matrix.leg == 'frontend' }}
+        with:
+          node-version: 22
+
+      - name: Install frontend dependencies
+        if: ${{ matrix.leg == 'frontend' }}
+        run: ./.github/scripts/install-mobile-deps.sh AgentUp.Mobile
+
+      - name: Export the deployable frontend
+        if: ${{ matrix.leg == 'frontend' }}
+        working-directory: AgentUp.Mobile
+        env:
+          SENTRY_DSN_MOBILE_WEB: ${{ secrets.SENTRY_DSN_MOBILE_WEB }}
+        run: node scripts/export-web.mjs
+
+      - name: Package the deployable frontend
+        if: ${{ matrix.leg == 'frontend' }}
+        run: |
+          test -s AgentUp.Mobile/dist/index.html
+          mkdir -p release-artifacts
+          tar -czf release-artifacts/agent-up-web.tar.gz -C AgentUp.Mobile/dist .
+
+      - uses: ./.github/actions/upload-artifact-retry
+        if: ${{ matrix.leg == 'frontend' }}
+        with:
+          name: package-frontend
+          path: release-artifacts/agent-up-web.tar.gz
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Build and check the Server image
         if: ${{ matrix.leg == 'container' }}

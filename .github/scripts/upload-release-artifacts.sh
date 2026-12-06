@@ -27,6 +27,7 @@ expected_artifacts=(
   "agent-up-ubuntu-linux-x64.deb"
   "agent-up-windows-win-x64.exe"
   "agent-up-windows-win-x64.msi"
+  "agent-up-web.tar.gz"
   "agent-up-sbom.cdx.json"
   "au-check-linux-x64"
   "au-check-linux-arm64"
@@ -89,6 +90,7 @@ cat > "$manifest" <<JSON
     "agent-up-ubuntu-linux-x64.deb",
     "agent-up-windows-win-x64.exe",
     "agent-up-windows-win-x64.msi",
+    "agent-up-web.tar.gz",
 ${plugin_manifest_entry}    "agent-up-sbom.cdx.json",
     "au-check-linux-x64",
     "au-check-linux-arm64",
