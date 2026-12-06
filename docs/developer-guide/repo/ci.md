@@ -24,7 +24,7 @@ Each domain is one job id (`build`, `source`, `backend`, `desktop`, `mobile`, `d
 
 <DocFacts>
 <DocFact label="Plan">The release version, and which Mobile release legs a dispatch ships. A single job.</DocFact>
-<DocFact label="Build">The artifacts the desktop release ships, produced once: payloads, Server container, Helm chart, au-check, JetBrains plugin.</DocFact>
+<DocFact label="Build">The artifacts the desktop release ships, produced once: payloads, deployable web frontend, Server container, Helm chart, au-check, JetBrains plugin.</DocFact>
 <DocFact label="Source">The .NET suites with patch and slice coverage, the TypeScript suites, test-tier budgets, performance gates. Gates release only.</DocFact>
 <DocFact label="Backend">The Server's client contract, held against both Demos, and the Server against each real external dependency, one leg per dependency.</DocFact>
 <DocFact label="Desktop">The Desktop client against a real Server, on its Demo, and on each native display.</DocFact>
@@ -39,7 +39,7 @@ The `needs` edges follow artifacts, and nothing else:
 - Installer waits for Build and Plan: it packages the payloads Build published.
 - Source, Backend, Desktop, Mobile and Docs wait for nothing. Desktop's macOS and Windows legs publish their own native-display runner, and the Mobile store legs plan their own version.
 
-Package, payload, au-check, JetBrains plugin, and verdict uploads go through `.github/actions/upload-artifact-retry`. GitHub's artifact client treats `ENOTFOUND` as fatal instead of using its retry budget, so a DNS blip after a green installer smoke would otherwise fail the Behavior matrix and block Release.
+Package, frontend, payload, au-check, JetBrains plugin, and verdict uploads go through `.github/actions/upload-artifact-retry`. GitHub's artifact client treats `ENOTFOUND` as fatal instead of using its retry budget, so a DNS blip after a green installer smoke would otherwise fail the Behavior matrix and block Release.
 
 Source gates release only. No other domain waits for a source suite or for coverage, so a failing test never hides what a behavior leg would have shown. `AgentUp.Architecture.Tests` `CiBehaviorMatrix` enforces that.
 
@@ -54,6 +54,8 @@ Release and Mobile release sit on one tier and wait for the same two jobs, Behav
 - **Mobile release** runs on a `workflow_dispatch` whose `mobile-channel` is `beta` or `prod`. It has one leg per platform `mobile-platforms` names, and uploads the binaries the Mobile store legs built to Google Play and App Store Connect.
 
 A dispatch never reaches Release, and a push never reaches Mobile release. A dispatch with `mobile-channel: none` runs the matrix and ships nothing. Push and dispatch runs never cancel, so a Release or Mobile release is not cut off; a second one on the same ref waits. Pull requests still cancel. A branch with an open pull request runs once, as that pull request's merge commit.
+
+Every product release requires `agent-up-web.tar.gz`, exported from `AgentUp.Mobile` in Build · deployable web frontend. The archive contains the static site at its root, including the hydration bundle; extract it into a static host’s document root. Release preparation includes it in `manifest.json` and `checksums.sha256` and fails if it is absent.
 
 ## The behavior matrix
 
@@ -147,7 +149,7 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 - **Showcase** drives the real client on its Demo through every documented screen; a screen the route cannot reach fails the leg. On CI it drives Playwright's pinned Chromium, which the journeys use too. `.github/scripts/compare-product-screens.sh` then reports each screen's copy against the design system on the run summary. The Mobile route photographs the command center, one screen per New UI phone scene plus the connect page; the comparison reads only the Old UI manifest, so only the connect page is compared, and the Mobile comparison stays a declared gap, not a gate.
 - **Browser SSO front door** signs the web export in through `Examples/browser-sso` and checks that the client hides what its entitlement document forbids: `.github/scripts/run-browser-sso.sh`.
 - **Sign-in** is the end-to-end agent sign-in suite against a real Server, test agents and identity provider. Each leg publishes the Server and test agents itself while it provisions its emulator or toolchain. Sign-in on iOS launches the chat harness (`AgentUp.Mobile.E2E.App`), not the shipping client.
-- **Boot the iOS client** prebuilds shipping `AgentUp.Mobile` the same way the store archive does, compiles it for the iOS 27 simulator on `xcode-27`, requires the void-TurboModule abort-guard string in the compiled React binary, launches it, and fails if the process SIGABRTs or never reaches first paint. Hosted macOS `log stream` drops events and host `log show` does not see simulator RCTLog, so after `simctl launch` returns a pid the waiter polls one-shot `simctl spawn log show` for `agent-up.ios.boot-ready`. A long-running `simctl spawn log stream` is not used: it holds the per-device lock so launch never returns a pid. That is the check that would have gone red on the TestFlight `RCTTurboModule.mm:544` abort. It is not a device or TestFlight run; those remain a gap on the store IPA.
+- **Boot the iOS client** prebuilds shipping `AgentUp.Mobile` the same way the store archive does, compiles it for the iOS 27 simulator on `xcode-27`, requires the void-TurboModule abort-guard string in the compiled React binary, selects the installed runtime matching the selected Xcode simulator SDK (rather than a newer runtime on the hosted image), launches it, and fails if the process SIGABRTs or never reaches first paint. Hosted macOS `log stream` drops events and host `log show` does not see simulator RCTLog, so after `simctl launch` returns a pid the waiter polls one-shot `simctl spawn log show` for `agent-up.ios.boot-ready`. A long-running `simctl spawn log stream` is not used: it holds the per-device lock so launch never returns a pid. That is the check that would have gone red on the TestFlight `RCTTurboModule.mm:544` abort. It is not a device or TestFlight run; those remain a gap on the store IPA.
 - **Store** legs build, sign and validate the full client as the AAB and IPA Mobile release ships. They prove the binaries build; no journey runs them on a device, which is a declared gap on each. The iOS archive runs on `xcode-27` with Xcode 27.1 so the IPA is built with the iOS 27 SDK App Store Connect requires from April 2027.
 
 ## Docs

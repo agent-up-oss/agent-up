@@ -413,3 +413,14 @@ test('keeps the boot-ready token identical in the client and the launch waiter',
   assert.equal(fromClient, fromWaiter);
   assert.equal(fromClient, 'agent-up.ios.boot-ready');
 });
+
+
+test('boots the selected Xcode SDK runtime even when a newer runtime is installed', () => {
+  const runtimes = [
+    { name: 'iOS 27.2', version: '27.2', identifier: 'newer' },
+    { name: 'iOS 27.1', version: '27.1', identifier: 'sdk' },
+  ];
+  const phones = [{ name: 'iPhone 18 Pro', identifier: 'phone' }];
+  assert.equal(pickIos27LaunchTarget(runtimes, phones, { sdkVersion: '27.1' }).runtime.identifier, 'sdk');
+  assert.throws(() => pickIos27LaunchTarget(runtimes, phones, { sdkVersion: '27.3' }), /matches the selected Xcode SDK/);
+});

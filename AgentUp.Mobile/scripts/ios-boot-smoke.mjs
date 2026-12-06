@@ -96,8 +96,17 @@ export function compatibleIphoneDeviceTypes(runtime, deviceTypes) {
   return phones.filter(type => ids.has(type.identifier));
 }
 
-export function pickIos27LaunchTarget(runtimes, deviceTypes) {
-  const matches = ios27Runtimes(runtimes);
+export function pickIos27LaunchTarget(runtimes, deviceTypes, { sdkVersion } = {}) {
+  const installed = ios27Runtimes(runtimes);
+  // Hosted images can carry a newer runtime beside the selected Xcode SDK.
+  // Boot the runtime this toolchain targets, rather than whichever sorts newest.
+  const sdk = String(sdkVersion ?? '').trim().split('.').slice(0, 2).join('.');
+  const matches = sdk
+    ? installed.filter(runtime => String(runtime.version).split('.').slice(0, 2).join('.') === sdk)
+    : installed;
+  if (sdk && matches.length === 0) {
+    throw new Error(`No iOS 27 simulator runtime matches the selected Xcode SDK ${sdk}.`);
+  }
   if (matches.length === 0) {
     throw new Error('No iOS 27 simulator runtime is installed. The TestFlight abort is iOS 27-only; macos-latest / iOS 26 cannot catch it.');
   }
@@ -514,11 +523,13 @@ export async function launchIosApp(appDir, {
 
   const runtimes = JSON.parse((await execXcrun(['simctl', 'list', 'runtimes', '--json'])).stdout).runtimes;
   const deviceTypes = JSON.parse((await execXcrun(['simctl', 'list', 'devicetypes', '--json'])).stdout).devicetypes;
-  const target = pickIos27LaunchTarget(runtimes, deviceTypes);
+  const sdkVersion = (await execXcrun(['--sdk', 'iphonesimulator', '--show-sdk-version'])).stdout.trim();
+  const target = pickIos27LaunchTarget(runtimes, deviceTypes, { sdkVersion });
   const deviceName = `agent-up-boot-${process.pid}`;
   writeFileSync(
     join(artifactsDir, 'simulator.txt'),
     [
+      `sdk=${sdkVersion}`,
       `runtime=${target.runtime.identifier}`,
       `candidates=${target.deviceTypes.map(type => type.identifier).join(',')}`,
     ].join('\n') + '\n',
@@ -529,7 +540,7 @@ export async function launchIosApp(appDir, {
   udid = created.udid;
   writeFileSync(
     join(artifactsDir, 'simulator.txt'),
-    `runtime=${target.runtime.identifier}\ndevice=${created.deviceType.identifier}\nudid=${udid}\n`,
+    `sdk=${sdkVersion}\nruntime=${target.runtime.identifier}\ndevice=${created.deviceType.identifier}\nudid=${udid}\n`,
   );
   const logPath = join(artifactsDir, 'sim.log');
   writeFileSync(logPath, '');

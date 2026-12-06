@@ -13,6 +13,11 @@
           "proves": "Self-contained Server, Desktop, CLI, Tray and installer payloads plus the packaging and smoke tools for every runtime, and the SBOM."
         },
         {
+          "id": "frontend",
+          "title": "Deployable web frontend",
+          "proves": "The shipping PWA exports with its hydration bundle and packages as agent-up-web.tar.gz for every product release."
+        },
+        {
           "id": "container",
           "title": "Server container",
           "proves": "The Server image builds and carries Nix, git and the agent CLIs it promises, as a non-root user."
