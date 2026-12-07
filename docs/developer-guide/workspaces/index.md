@@ -31,6 +31,10 @@ Packaged installations run `agent-up-server` on `http://localhost:5000`; the rep
 Use `start_workspace` immediately when users ask to deploy, run, start, launch, serve, bring up, or open an app/workspace with Agent-Up. A client sharing the Server's host passes the absolute repository/worktree path and must not call `list_workspaces` or `get_workspace_status` first. A client that reached the Server across the network selects a workspace id through `list_workspaces` instead, because it cannot name a path the Server can open. Agent-Up starts the development environment the Server hosts; it does not deploy to cloud infrastructure.
 </DocCallout>
 
+## Registry persistence
+
+The Server shares one `JsonWorkspaceRepository` for workspace snapshots. Saves serialize access to its temporary file and atomically replace `workspaces.json` only after serialization completes. Concurrent team-member lifecycle changes must not move or overwrite another save's temporary file; canceled or failed saves leave the previous snapshot intact and release the save gate.
+
 ## Orchestration MCP
 
 `/mcp/orchestration` exposes Streamable HTTP and legacy SSE at `/mcp/orchestration/sse` plus `/mcp/orchestration/message`. It owns workspace tools, workspace resources, and Agent-Up context resources.

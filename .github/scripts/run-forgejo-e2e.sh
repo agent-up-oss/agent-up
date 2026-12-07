@@ -11,7 +11,6 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
-image="codeberg.org/forgejo/forgejo:11.0.6@sha256:71c020a9fb01593d5c9fbf2700b3b11dccc5d9e01f9a2b7dbb1d1f7ebb9cb58e"
 results="artifacts/test-results/forgejo-e2e"
 mkdir -p "$results"
 
@@ -20,8 +19,7 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "forgejo-e2e image=${image}"
-docker pull "$image"
+node .github/scripts/pull-forgejo-image.mjs
 
 run_suite() {
   local project="$1"

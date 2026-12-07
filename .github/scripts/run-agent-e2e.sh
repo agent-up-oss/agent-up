@@ -33,6 +33,9 @@ for category in "${categories[@]}"; do
     AgentSandboxE2E|AgentMcpE2E|TeamForgejoE2E) ;;
     *) echo "Unknown agent E2E category: $category" >&2; exit 2 ;;
   esac
+  if [ "$category" = TeamForgejoE2E ]; then
+    node .github/scripts/pull-forgejo-image.mjs
+  fi
   filter="${filter:+$filter|}Category=$category"
 done
 trx="agent-e2e.trx"
