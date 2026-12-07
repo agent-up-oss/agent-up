@@ -157,6 +157,42 @@ public class WorkspaceRepositoryTests
             "Temp file should be removed after successful save");
     }
 
+    [Test]
+    public async Task SaveAll_ConcurrentWriters_CompleteWithoutLosingTheTemporaryFile()
+    {
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saves = Enumerable.Range(0, 24).Select(index => Task.Run(async () =>
+        {
+            await start.Task;
+            await _repository.SaveAllAsync([MakeWorkspace($"id-{index}", new string('x', 64 * 1024), "main")]);
+        })).ToArray();
+
+        start.SetResult();
+        await Task.WhenAll(saves);
+        var loaded = await _repository.LoadAllAsync();
+
+        Assert.That(loaded, Has.Count.EqualTo(1));
+        Assert.That(loaded[0].Id, Does.StartWith("id-"));
+        Assert.That(loaded[0].DisplayName, Has.Length.EqualTo(64 * 1024));
+        Assert.That(Directory.GetFiles(_testDir, "*.tmp"), Is.Empty);
+    }
+
+    [Test]
+    public async Task SaveAll_CanceledSave_PreservesTheLastSnapshotAndAllowsAnotherSave()
+    {
+        await _repository.SaveAllAsync([MakeWorkspace("original", "Original", "main")]);
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+
+        Assert.ThrowsAsync<TaskCanceledException>(async () =>
+            await _repository.SaveAllAsync([MakeWorkspace("canceled", "Canceled", "main")], canceled.Token));
+        Assert.That((await _repository.LoadAllAsync()).Single().Id, Is.EqualTo("original"));
+
+        await _repository.SaveAllAsync([MakeWorkspace("next", "Next", "main")]);
+        Assert.That((await _repository.LoadAllAsync()).Single().Id, Is.EqualTo("next"));
+        Assert.That(Directory.GetFiles(_testDir, "*.tmp"), Is.Empty);
+    }
+
     private static Workspace MakeWorkspace(
         string id,
         string displayName,

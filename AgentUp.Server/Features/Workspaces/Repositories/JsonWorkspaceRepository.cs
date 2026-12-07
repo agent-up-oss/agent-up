@@ -14,6 +14,7 @@ public sealed class JsonWorkspaceRepository : IWorkspaceRepository
     };
 
     private readonly string _filePath;
+    private readonly SemaphoreSlim _saveGate = new(1, 1);
 
     public JsonWorkspaceRepository(string filePath)
     {
@@ -39,9 +40,24 @@ public sealed class JsonWorkspaceRepository : IWorkspaceRepository
 
     public async Task SaveAllAsync(IReadOnlyList<Workspace> workspaces, CancellationToken cancellationToken = default)
     {
+        await _saveGate.WaitAsync(cancellationToken);
         var tmpPath = _filePath + ".tmp";
-        await using (var stream = File.Create(tmpPath))
-            await JsonSerializer.SerializeAsync(stream, workspaces, Options, cancellationToken);
-        File.Move(tmpPath, _filePath, overwrite: true);
+        try
+        {
+            await using (var stream = File.Create(tmpPath))
+                await JsonSerializer.SerializeAsync(stream, workspaces, Options, cancellationToken);
+            File.Move(tmpPath, _filePath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(tmpPath);
+            }
+            finally
+            {
+                _saveGate.Release();
+            }
+        }
     }
 }

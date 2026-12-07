@@ -126,6 +126,8 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 | Runtime capabilities | Nix, Docker, Postgres | `run-runtime-capability-e2e.sh` |
 | Loop soak | none | `run-loop-soak.sh` |
 
+Both Forgejo legs prepare the same digest-pinned image before starting tests. `pull-forgejo-image.mjs` reuses that exact local image or retries transient registry failures (HTTP 429/5xx, network interruption, or a pull timeout) at most five times, with a 60-second limit per command and exponential backoff. Authentication and missing-image errors fail immediately. Tests and their assertions are never retried. The live fixture waits until Forgejo reports the first `main` push as a nonempty repository with `main` as its default branch before pushing `topic`, so first-push initialization cannot race the topic push.
+
 ## Desktop
 
 | | Real Server | Demo | Identity front door | Native platform |

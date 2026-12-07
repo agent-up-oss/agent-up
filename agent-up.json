@@ -433,7 +433,7 @@
         ]
       },
       "agent-e2e": {
-        "requires": ["dotnet", "nix"],
+        "requires": ["dotnet", "nix", "node"],
         "command": "./.github/scripts/run-agent-e2e.sh",
         "tier": "slow",
         "platforms": [
@@ -485,7 +485,7 @@
         ]
       },
       "forgejo-e2e": {
-        "requires": ["dotnet", "docker"],
+        "requires": ["dotnet", "docker", "node"],
         "command": "./.github/scripts/run-forgejo-e2e.sh",
         "tier": "slow",
         "platforms": [

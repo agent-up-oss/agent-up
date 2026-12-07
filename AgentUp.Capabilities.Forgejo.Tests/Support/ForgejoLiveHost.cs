@@ -117,6 +117,7 @@ public sealed class ForgejoLiveHost : IAsyncDisposable
         var clone = $"http://oauth2:{Token}@127.0.0.1:{Port}/{Owner}/{name}.git";
         await GitAsync(work, cancellationToken, "remote", "add", "origin", clone);
         await GitAsync(work, cancellationToken, "push", "-u", "origin", "main");
+        await WaitForInitializedRepositoryAsync(name, cancellationToken);
         await GitAsync(work, cancellationToken, "push", "-u", "origin", "topic");
         await WaitForBranchAsync(name, "main", cancellationToken);
         await WaitForBranchAsync(name, "topic", cancellationToken);
@@ -245,6 +246,26 @@ public sealed class ForgejoLiveHost : IAsyncDisposable
     /// <summary>A JSON document the owner reads from the API, for asserting what the host shows.</summary>
     public async Task<JsonElement> ReadAsync(string path, CancellationToken cancellationToken)
         => await _client.GetFromJsonAsync<JsonElement>(path, Json, cancellationToken);
+
+    private async Task WaitForInitializedRepositoryAsync(string repository, CancellationToken cancellationToken)
+    {
+        // Forgejo processes the first push asynchronously. Do not send topic while the
+        // repository is still empty: its push can race the default-branch initialization.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (DateTime.UtcNow < deadline)
+        {
+            using var response = await _client.GetAsync($"repos/{Owner}/{repository}", cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var document = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
+            if (!document.GetProperty("empty").GetBoolean()
+                && document.GetProperty("default_branch").GetString() == "main")
+                return;
+
+            await Task.Delay(200, cancellationToken);
+        }
+
+        throw new TimeoutException($"Forgejo never initialized {Owner}/{repository} with main as its default branch.");
+    }
 
     public async Task WaitForBranchAsync(string repository, string branch, CancellationToken cancellationToken)
         => await ReadBranchShaAsync(repository, branch, cancellationToken);
