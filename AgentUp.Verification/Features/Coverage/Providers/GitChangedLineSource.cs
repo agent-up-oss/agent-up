@@ -9,7 +9,7 @@ namespace AgentUp.Verification.Features.Coverage.Providers;
 /// Derives changed lines from Git: everything this branch has added or modified relative
 /// to its base, plus anything still uncommitted, plus whole untracked files.
 /// </summary>
-public sealed class GitChangedLineSource(UnifiedDiffParser parser) : IChangedLineSource
+public sealed class GitChangedLineSource(UnifiedDiffParser parser, string? baseCommit = null) : IChangedLineSource
 {
     public string Name => "git";
 
@@ -34,7 +34,7 @@ public sealed class GitChangedLineSource(UnifiedDiffParser parser) : IChangedLin
 
         return parser.Parse(await ReadOutputAsync(
             repositoryRoot,
-            ["diff", "--unified=0", "--no-color", "--no-renames", baseRef + "...HEAD"],
+            ["diff", "--unified=0", "--no-color", "--no-renames", baseRef + "..HEAD", "--"],
             cancellationToken));
     }
 
@@ -73,8 +73,18 @@ public sealed class GitChangedLineSource(UnifiedDiffParser parser) : IChangedLin
         return ChangedLines.FromPairs(pairs);
     }
 
-    private static async Task<string?> ResolveBaseRefAsync(string repositoryRoot, CancellationToken cancellationToken)
+    private async Task<string?> ResolveBaseRefAsync(string repositoryRoot, CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrEmpty(baseCommit) && baseCommit != new string('0', 40) && baseCommit != new string('0', 64))
+        {
+            if (baseCommit.Length is not (40 or 64) || !baseCommit.All(Uri.IsHexDigit)
+                || (await ReadOutputAsync(repositoryRoot,
+                    ["rev-parse", "--verify", baseCommit + "^{commit}"], cancellationToken)).Length == 0)
+                throw new InvalidOperationException($"Coverage base commit '{baseCommit}' is unavailable.");
+
+            return baseCommit;
+        }
+
         string[] candidates = ["origin/main", "origin/master", "main", "master"];
 
         foreach (var candidate in candidates)
