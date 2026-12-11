@@ -43,7 +43,9 @@ namespace AgentUp.Server.Features.Agents.Models;
         string? BaseBranch = null,
         string? DevReviewerWorkspaceId = null,
         string? PmReviewerWorkspaceId = null,
-        string? SecurityResearcherWorkspaceId = null)
+        string? SecurityResearcherWorkspaceId = null,
+        string? DeclineReason = null,
+        bool DeclineClosed = false)
     {
     /// <summary>The reviews of the revision now open, which are the only ones that decide anything.</summary>
     [JsonIgnore]

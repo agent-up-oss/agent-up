@@ -6,6 +6,9 @@ namespace AgentUp.Server.Features.Forge.Controllers;
 
 public sealed class ForgeController(ForgeService service)
 {
+    public Task<bool> CloseProposalAsync(string workspaceId, string number, CancellationToken cancellationToken = default)
+        => service.CloseProposalAsync(workspaceId, number, cancellationToken);
+
     /// <summary>The only branches the Server pushes on a team member's behalf.</summary>
     public const string TaskBranchPrefix = ForgeService.TaskBranchPrefix;
 

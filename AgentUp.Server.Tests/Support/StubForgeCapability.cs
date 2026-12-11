@@ -5,6 +5,16 @@ namespace AgentUp.Server.Tests.Support;
 
 internal sealed class StubForgeCapability : IForgeCapability
 {
+    public List<string> ClosedProposals { get; } = [];
+    public Exception? CloseFailure { get; set; }
+    public Task CloseProposalAsync(ForgeRequest request, string number, CancellationToken cancellationToken = default)
+    {
+        if (CloseFailure is not null) throw CloseFailure;
+        LastToken = request.Token;
+        ClosedProposals.Add(number);
+        return Task.CompletedTask;
+    }
+
     public CapabilityIdentity Identity { get; init; } = new("github", "1.0.0", "GitHub", "agent-up");
 
     public string Kind => CapabilityKind.Forge;

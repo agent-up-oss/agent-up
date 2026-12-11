@@ -30,7 +30,8 @@ public sealed class TaskPipelineService(
     IReviewApplicationHost? applications = null,
     ILogger<TaskPipelineService>? logger = null,
     IAssignedEpicQueue? epics = null,
-    ExternalAccessController? externalAccess = null) : ITaskPipeline
+    ExternalAccessController? externalAccess = null,
+    TaskDeclineService? declines = null) : ITaskPipeline
 {
     public string LifecycleKey(string workspaceId, AssignedIssue task)
     {
@@ -198,7 +199,7 @@ public sealed class TaskPipelineService(
         CancellationToken cancellationToken)
     {
         IReadOnlyList<string> addresses = [];
-        if (applications is not null)
+        if (applications is not null && !issue.Id.Contains(":declined-pr:", StringComparison.Ordinal))
         {
             var (running, error) = await applications.RunAsync(workspaceId, cancellationToken);
             if (error is not null)
@@ -271,6 +272,9 @@ public sealed class TaskPipelineService(
     /// </summary>
     public async Task<TaskTurnOutcome> PublishWorkAsync(string workspaceId, QueuedTask task, string? summary, CancellationToken cancellationToken)
     {
+        var current = queue.Get(task.Owner, task.Repository, task.Id);
+        if (current?.Stage == TaskStage.Declined || current?.Proposal is { Revision: >= TaskSubmissionBudget.Limit })
+            return TaskTurnOutcome.Blocked("submission_limit", "This proposal has used its ten submissions; no further changes will be published.");
         var branch = task.Proposal?.Branch ?? TaskBranch(task);
         var baseBranch = task.Proposal?.BaseBranch ?? task.BaseBranch ?? "main";
         var committed = await git.CommitAllToBranchAsync(workspaceId, branch, TaskPrompts.Commit(task, summary), Identity(workspaceId), cancellationToken);
@@ -348,6 +352,8 @@ public sealed class TaskPipelineService(
 
         var kind = settings.Get(workspaceId).Member;
         queue.Review(task.Owner, task.Repository, task.Id, new TaskReview(workspaceId, verdict, task.Proposal.Revision, body, kind), requirements.For(task.Owner, task.Repository));
+        if (declines is not null)
+            await declines.ReconcileAsync(task.HeldByWorkspaceId ?? workspaceId, cancellationToken);
         progress.Record(workspaceId, RoleTerminationKind.ReviewSubmitted);
         if (applications is not null)
             await applications.StopAsync(workspaceId, cancellationToken);

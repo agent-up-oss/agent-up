@@ -20,14 +20,27 @@ public sealed class TaskQueueService
     public TaskQueueService(ITaskQueueStore store)
     {
         _store = store;
-        _tasks = [.. store.Read()];
+        _tasks = [.. store.Read().Select(task => task.Stage == TaskStage.ChangesRequested
+            ? TaskSubmissionBudget.Rejected(task, "The current revision was rejected.") : task)];
     }
 
     /// <summary>The whole queue in the order it will be worked.</summary>
     public IReadOnlyList<QueuedTask> List()
     {
         lock (_gate)
-            return [.. _tasks];
+            return [.. _tasks.Where(task => task.Stage != TaskStage.Declined)];
+    }
+
+    public IReadOnlyList<QueuedTask> Declined()
+    {
+        lock (_gate) return [.. _tasks.Where(task => task.Stage == TaskStage.Declined)];
+    }
+
+    public bool ConfirmDeclined(string owner, string repository, string id)
+    {
+        lock (_gate)
+            return Replace(owner, repository, id, task => task.Stage == TaskStage.Declined
+                ? task with { DeclineClosed = true } : task);
     }
 
     /// <summary>
@@ -129,7 +142,7 @@ public sealed class TaskQueueService
         lock (_gate)
         {
             var task = Find(owner, repository, id);
-            if (task is null || !task.OfferedTo(workspaceId, owner, repository))
+            if (task is null || task.Stage == TaskStage.Declined || !task.OfferedTo(workspaceId, owner, repository))
                 return false;
 
             if (task.HeldByWorkspaceId is not null)
@@ -152,7 +165,7 @@ public sealed class TaskQueueService
         lock (_gate)
             return _tasks.FirstOrDefault(task =>
                 string.Equals(task.HeldByWorkspaceId, workspaceId, StringComparison.Ordinal)
-                && task.Stage != TaskStage.Approved);
+                && task.Stage is not (TaskStage.Approved or TaskStage.Declined));
     }
 
     /// <summary>One task by its host id within a repository.</summary>
@@ -179,7 +192,12 @@ public sealed class TaskQueueService
     public bool Propose(string workspaceId, string owner, string repository, string id, string number, string url, string branch, string baseBranch, string? head = null)
     {
         lock (_gate)
-            return ReplaceHeld(workspaceId, owner, repository, id, task => task with
+        {
+            var existing = Find(owner, repository, id);
+            if (existing?.Stage == TaskStage.Declined
+                || (existing?.Proposal is { Revision: >= TaskSubmissionBudget.Limit }
+                    && (head is null || existing.Proposal.Head != head))) return false;
+            return ReplaceHeld(workspaceId, owner, repository, id, task => task.Stage == TaskStage.Declined ? task : task with
             {
                 Stage = TaskStage.InReview,
                 Proposal = new TaskProposal(
@@ -190,6 +208,7 @@ public sealed class TaskQueueService
                     head is not null && task.Proposal?.Head == head ? task.Proposal.Revision : (task.Proposal?.Revision ?? 0) + 1,
                     head)
             });
+        }
     }
 
     /// <summary>
@@ -212,6 +231,8 @@ public sealed class TaskQueueService
                 Stage = TaskStage.InReview,
                 Proposal = task.Proposal with { Revision = task.Proposal.Revision + 1, Head = head }
             };
+            if (next.Proposal.Revision > TaskSubmissionBudget.Limit)
+                next = TaskSubmissionBudget.Rejected(next, "No further submissions are permitted.");
             _tasks[_tasks.IndexOf(task)] = next;
             Persist();
             return next;
@@ -251,7 +272,7 @@ public sealed class TaskQueueService
         lock (_gate)
         {
             var task = Find(owner, repository, id);
-            if (task is null || !TeamRoles.Reviews(kind))
+            if (task is null || task.Stage != TaskStage.InReview || !TeamRoles.Reviews(kind))
                 return false;
             var holder = task.ReviewerFor(kind);
             if (holder is not null)
@@ -298,7 +319,9 @@ public sealed class TaskQueueService
                     && item.Verdict == TaskReviewVerdict.Approve))
                     ? TaskStage.Approved
                     : TaskStage.InReview;
-            var next = reviewed with { Stage = stage };
+            var next = stage == TaskStage.ChangesRequested
+                ? TaskSubmissionBudget.Rejected(reviewed, "The current revision was not approved.")
+                : reviewed with { Stage = stage };
             _tasks[_tasks.IndexOf(task)] = next;
             Persist();
             return next;
@@ -316,11 +339,11 @@ public sealed class TaskQueueService
         {
             var task = Find(owner, repository, id);
             if (task?.Proposal is null
-                || task.Stage != TaskStage.InReview
+                || task.Stage is not (TaskStage.InReview or TaskStage.Approved)
                 || !string.Equals(task.Proposal.Head, head, StringComparison.Ordinal))
                 return null;
 
-            var next = task with { Stage = TaskStage.ChangesRequested };
+            var next = TaskSubmissionBudget.Rejected(task, "CI failed on the current revision.");
             _tasks[_tasks.IndexOf(task)] = next;
             Persist();
             return next;
@@ -334,7 +357,7 @@ public sealed class TaskQueueService
         {
             var task = _tasks.FirstOrDefault(item =>
                 item.Id == id && string.Equals(item.HeldByWorkspaceId, workspaceId, StringComparison.Ordinal));
-            if (task is null)
+            if (task is null || task.Stage == TaskStage.Declined)
                 return false;
 
             _tasks.Remove(task);
@@ -350,7 +373,8 @@ public sealed class TaskQueueService
     public bool Release(string owner, string repository, string id)
     {
         lock (_gate)
-            return Replace(owner, repository, id, task => task with { HeldByWorkspaceId = null });
+            return Replace(owner, repository, id, task => task.Stage == TaskStage.Declined
+                ? task : task with { HeldByWorkspaceId = null });
     }
 
     private bool ReplaceHeld(string workspaceId, string owner, string repository, string id, Func<QueuedTask, QueuedTask> change)

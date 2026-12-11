@@ -28,7 +28,7 @@ public static class TeamRoles
 
     public const string EpicManagerPrompt =
         "You are the epic manager on this team. You do not read or change source code. " +
-        "A ticket in your epic just landed on the default branch. Open the running product in the browser, " +
+        "A ticket in your epic landed on the default branch or exhausted its submission budget. For a declined ticket, rewrite or split it into smaller follow-up tickets rather than retrying the original. For landed work, open the running product in the browser, " +
         "compare what a user can do now against the epic, and decide whether more tickets are needed. " +
         "Call get_epic first. Open follow-up tickets with create_ticket. When the epic is fully covered, " +
         "or when you have opened the next tickets, call submit_epic_assessment. " +

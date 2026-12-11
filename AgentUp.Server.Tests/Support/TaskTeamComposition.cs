@@ -61,7 +61,8 @@ internal static class TaskTeamComposition
         var applications = new FixedReviewApplicationHost(["http://127.0.0.1:5701/"], startError);
         var requirements = new TaskReviewRequirementService(forgeController, workspaces, settings);
         var epics = new MemoryAssignedEpicQueue();
-        var pipeline = new TaskPipelineService(queue, forgeController, new GitWorkspaceController(changes), new GitQueryController(changes), workspaces, settings, progress, requirements, applications, epics: epics);
+        var pipeline = new TaskPipelineService(queue, forgeController, new GitWorkspaceController(changes), new GitQueryController(changes), workspaces, settings, progress, requirements, applications, epics: epics,
+            declines: new TaskDeclineService(queue, forgeController));
         var evidence = new FixedReviewEvidenceSource();
         var source = new TaskSourceController(new TaskSourceService(
             new MemoryTaskSourceCredentialStore(),

@@ -43,7 +43,8 @@ public sealed class JsonEpicWorkStore : IEpicWorkStore
                 .Where(item => !(item.Owner == receipt.Owner
                     && item.Repository == receipt.Repository
                     && item.EpicNumber == receipt.EpicNumber
-                    && item.MergedPullNumber == receipt.MergedPullNumber))
+                    && item.MergedPullNumber == receipt.MergedPullNumber
+                    && item.Outcome == receipt.Outcome))
                 .ToList();
             receipts.Add(receipt);
             Write(state with { Receipts = receipts });

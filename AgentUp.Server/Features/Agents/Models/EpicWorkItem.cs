@@ -11,7 +11,8 @@ public sealed record EpicWorkItem(
     string Body,
     string Url,
     int MergedPullNumber,
-    string? HeldByWorkspaceId = null);
+    string? HeldByWorkspaceId = null,
+    string Outcome = "merged");
 
 /// <summary>An assessment already recorded, so the same merged pull does not wake the manager again.</summary>
 public sealed record EpicAssessmentReceipt(
@@ -19,4 +20,5 @@ public sealed record EpicAssessmentReceipt(
     string Repository,
     int EpicNumber,
     int MergedPullNumber,
-    DateTimeOffset AssessedAt);
+    DateTimeOffset AssessedAt,
+    string Outcome = "merged");

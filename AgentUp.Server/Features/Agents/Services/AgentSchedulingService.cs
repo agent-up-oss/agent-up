@@ -188,7 +188,8 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         string workspaceId,
         string lifecycleKey,
         string description,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool fresh = false)
     {
         var gate = LifecycleGate(workspaceId);
         await gate.WaitAsync(cancellationToken);
@@ -200,7 +201,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
 
             var sessions = sessionRepository;
             var saved = sessions?.FindByLifecycle(workspaceId, lifecycleKey);
-            if (sessions is not null
+            if (!fresh && sessions is not null
                 && saved is not null
                 && string.Equals(saved.Agent, state.Agent, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(saved.SessionId))
@@ -243,7 +244,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             var live = sessions is not null && !string.IsNullOrWhiteSpace(state.AcpSessionId)
                 ? sessions.Find(workspaceId, state.AcpSessionId)
                 : null;
-            if (!string.IsNullOrWhiteSpace(state.AcpSessionId)
+            if (!fresh && !string.IsNullOrWhiteSpace(state.AcpSessionId)
                 && (live is null
                     || string.IsNullOrWhiteSpace(live.LifecycleKey)
                     || string.Equals(live.LifecycleKey, lifecycleKey, StringComparison.Ordinal)))

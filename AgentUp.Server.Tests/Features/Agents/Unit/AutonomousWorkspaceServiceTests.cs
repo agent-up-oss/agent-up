@@ -391,6 +391,52 @@ public sealed class AutonomousWorkspaceServiceTests
         await host.DisposeAsync();
     }
 
+    [TestCase(false, "upstream unavailable")]
+    [TestCase(true, "upstream unavailable")]
+    [TestCase(true, "Compaction summary reached the output token limit")]
+    public async Task ActivateAsync_stopsAfterThreeRuntimeRecoveryAttempts(bool teamPipeline, string failure)
+    {
+        var waits = 0;
+        await using var host = await HostAsync(pipeline: teamPipeline ? new RecordingTaskPipeline() : null, waitForWork: _ =>
+        {
+            waits++;
+            return Task.CompletedTask;
+        });
+        await ReadyAsync(host);
+        host.Process.PromptFailure = new InvalidOperationException(failure);
+        host.Issues.Replace(host.WorkspaceId, [ServerDomain.Issue().Build()]);
+
+        await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+        await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Terminal is not null);
+
+        Assert.That(host.Process.Prompts, Has.Count.EqualTo(4));
+        Assert.That(waits, Is.EqualTo(3));
+        Assert.That(host.Autonomy.Status(host.WorkspaceId).Terminal, Is.EqualTo(LoopTerminal.Failed));
+    }
+
+    [Test]
+    public async Task ActivateAsync_doesNotRecoverAfterAutonomyIsDisabledDuringBackoff()
+    {
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var host = await HostAsync(waitForWork: async token =>
+        {
+            waiting.TrySetResult();
+            await resume.Task.WaitAsync(token);
+        });
+        await ReadyAsync(host);
+        host.Process.PromptFailure = new InvalidOperationException("upstream unavailable");
+        host.Issues.Replace(host.WorkspaceId, [ServerDomain.Issue().Build()]);
+        await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        host.Autonomy.DisableServer();
+        resume.TrySetResult();
+        await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Terminal is not null);
+
+        Assert.That(host.Process.Prompts, Has.Count.EqualTo(1));
+    }
+
     private static async Task ReadyAsync(Host host)
     {
         await host.Workspaces.UpdateBoundAgentAsync(host.WorkspaceId, "codex");

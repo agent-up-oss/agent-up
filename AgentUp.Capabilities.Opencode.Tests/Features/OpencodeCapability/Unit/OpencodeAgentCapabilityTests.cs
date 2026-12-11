@@ -8,6 +8,31 @@ namespace AgentUp.Capabilities.Opencode.Tests.Features.OpencodeCapability.Unit;
 public sealed class OpencodeAgentCapabilityTests
 {
     [Test]
+    public void Launch_reserves_output_tokens_within_the_configured_context_window()
+    {
+        var settings = Configured();
+        settings["contextWindow"] = "32768";
+        settings["outputTokens"] = "8192";
+        var configuration = Config(new OpencodeAgentCapability().Launch(settings).Environment!);
+        var limits = Provider(configuration).GetProperty("models").GetProperty(settings["model"]).GetProperty("limit");
+
+        Assert.That(limits.GetProperty("context").GetInt32(), Is.EqualTo(32768));
+        Assert.That(limits.GetProperty("input").GetInt32(), Is.EqualTo(24576));
+        Assert.That(limits.GetProperty("output").GetInt32(), Is.EqualTo(8192));
+    }
+
+    [TestCase("contextWindow", "invalid")]
+    [TestCase("outputTokens", "0")]
+    [TestCase("outputTokens", "-1")]
+    public void Launch_refuses_invalid_token_limits(string setting, string value)
+    {
+        var settings = Configured();
+        settings[setting] = value;
+
+        Assert.Throws<InvalidOperationException>(() => new OpencodeAgentCapability().Launch(settings));
+    }
+
+    [Test]
     public void Launch_starts_opencode_serving_acp_over_stdio()
     {
         var launch = new OpencodeAgentCapability().Launch(Configured());

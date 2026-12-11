@@ -303,8 +303,9 @@ public sealed class WorkspaceLifecycleServiceTests
         await lifecycle.StopAsync(created.Id);
     }
 
-    [Test]
-    public async Task Start_stopsDesktopSessionsWhenLaunchFails()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Start_stopsDesktopSessionsWhenLaunchFails(bool missingNativeLibrary)
     {
         var registry = ServerTestComposition.CreateRegistry();
         var created = await registry.RegisterAsync(ServerDomain.Workspace()
@@ -312,7 +313,7 @@ public sealed class WorkspaceLifecycleServiceTests
             .Build());
         var lifecycle = ServerTestComposition.CreateWorkspaceLifecycleService(
             registry,
-            new ThrowingLaunchWorkspaceProcessManager(),
+            new ThrowingLaunchWorkspaceProcessManager(missingNativeLibrary),
             isLinux: () => true);
 
         var result = await lifecycle.StartAsync(created.Id);
@@ -326,9 +327,9 @@ public sealed class WorkspaceLifecycleServiceTests
         });
     }
 
-    private sealed class ThrowingLaunchWorkspaceProcessManager : IWorkspaceProcessManager
+    private sealed class ThrowingLaunchWorkspaceProcessManager(bool missingNativeLibrary = false) : IWorkspaceProcessManager
     {
-        public Task LaunchAsync(Workspace workspace) => throw new InvalidOperationException("launch exploded");
+        public Task LaunchAsync(Workspace workspace) => throw (missingNativeLibrary ? new DllNotFoundException("launch exploded") : new InvalidOperationException("launch exploded"));
         public Task LaunchApplicationAsync(Workspace workspace, string appName) => Task.CompletedTask;
         public Task KillAsync(string workspaceId) => Task.CompletedTask;
         public Task KillApplicationAsync(string workspaceId, string appName) => Task.CompletedTask;

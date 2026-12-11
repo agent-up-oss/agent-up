@@ -87,6 +87,41 @@ echo built
   assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 2);
 });
 
+for (const status of [500, 502, 503, 504]) {
+  test(`recovers from Sentry HTTP ${status} without deleting Gradle metadata`, () => {
+    const home = mkdtempSync(join(tmpdir(), 'agent-up-gradle-'));
+    const metadata = join(home, 'caches', 'modules-2', 'metadata-2.107');
+    mkdirSync(metadata, { recursive: true });
+    writeFileSync(join(metadata, 'resource-at-url.bin'), 'keep');
+    const gradlew = writeCommand(home, `
+echo attempt >> "$GRADLE_USER_HOME/attempts.log"
+if [ "$(wc -l < "$GRADLE_USER_HOME/attempts.log")" -lt 2 ]; then
+  echo 'sentry reported an error: unknown error (http status: ${status})' >&2
+  exit 1
+fi
+echo built
+`);
+    const result = runRetry(home, [gradlew]);
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    assert.equal(readFileSync(join(home, 'attempts.log'), 'utf8').trim().split('\n').length, 2);
+    assert.equal(readFileSync(join(metadata, 'resource-at-url.bin'), 'utf8'), 'keep');
+  });
+}
+
+for (const [status, attempts] of [[401, 1], [403, 1], [503, 3]]) {
+  test(`Sentry HTTP ${status} stops after ${attempts} attempts and preserves failure`, () => {
+    const home = mkdtempSync(join(tmpdir(), 'agent-up-gradle-'));
+    const gradlew = writeCommand(home, `
+echo attempt >> "$GRADLE_USER_HOME/attempts.log"
+echo 'sentry reported an error: upload failed (http status: ${status})' >&2
+exit 7
+`);
+    const result = runRetry(home, [gradlew]);
+    assert.equal(result.status, 7, result.stderr + result.stdout);
+    assert.equal(readFileSync(join(home, 'attempts.log'), 'utf8').trim().split('\n').length, attempts);
+  });
+}
+
 test('does not retry an unrelated Gradle failure', () => {
   const home = mkdtempSync(join(tmpdir(), 'agent-up-gradle-'));
   const log = join(home, 'attempts.log');

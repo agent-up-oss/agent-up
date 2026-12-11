@@ -395,6 +395,13 @@ public sealed class ForgeService(
             },
             cancellationToken);
 
+    public async Task<bool> CloseProposalAsync(string workspaceId, string number, CancellationToken cancellationToken)
+        => await MutateAsync(workspaceId, async (forge, request) =>
+        {
+            await forge.CloseProposalAsync(request, number, cancellationToken);
+            return true;
+        }, cancellationToken);
+
     /// <summary>Stores a file on the host for a comment to link; null when the host has nowhere to put it.</summary>
     public async Task<string?> AttachAsync(
         string workspaceId,

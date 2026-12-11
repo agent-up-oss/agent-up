@@ -88,6 +88,9 @@ public sealed class ForgejoForgeCapability : IForgeCapability
     public Task RequestReviewAsync(ForgeRequest request, string proposalNumber, string login, CancellationToken cancellationToken = default)
         => _api.RequestReviewAsync(request, proposalNumber, login, cancellationToken);
 
+    public Task CloseProposalAsync(ForgeRequest request, string number, CancellationToken cancellationToken = default)
+        => _api.CloseProposalAsync(request, number, cancellationToken);
+
     public Task<IReadOnlyList<ForgeRepository>> ListRepositoriesAsync(
         string token,
         string endpointUrl,

@@ -25,7 +25,7 @@ public sealed class WorkspaceReviewApplicationProvider(
         if (!started.Found)
             return ([], "The workspace is not registered.");
         if (!started.Succeeded)
-            return ([], started.Error ?? "The workspace did not start.");
+            return ([], workspaces.GetById(workspaceId)?.LastError ?? started.Error ?? "The workspace did not start.");
 
         var addresses = (workspaces.GetById(workspaceId)?.Applications ?? [])
             .SelectMany(application => application.AllocatedPorts)
@@ -42,7 +42,7 @@ public sealed class WorkspaceReviewApplicationProvider(
         while (workspaces.GetById(workspaceId)?.State == WorkspaceState.Starting && DateTimeOffset.UtcNow < deadline)
             await Task.Delay(Poll, cancellationToken);
         if (workspaces.GetById(workspaceId)?.State is WorkspaceState.Failed)
-            return ([], "The workspace failed to become ready.");
+            return ([], workspaces.GetById(workspaceId)?.LastError ?? "The workspace failed to become ready.");
 
         var refusal = await browser.OpenAsync(workspaceId, addresses[0], cancellationToken);
         return refusal is null ? (addresses, null) : ([], $"The browser could not open {addresses[0]}: {refusal}");

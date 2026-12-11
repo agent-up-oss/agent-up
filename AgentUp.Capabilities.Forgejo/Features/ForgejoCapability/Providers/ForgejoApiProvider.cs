@@ -12,6 +12,15 @@ namespace AgentUp.Capabilities.Forgejo.Features.ForgejoCapability.Providers;
 /// </summary>
 public sealed class ForgejoApiProvider(HttpMessageHandler? handler = null, string? apiBaseUrl = null)
 {
+    public async Task CloseProposalAsync(ForgeRequest request, string number, CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        using var response = await client.PatchAsJsonAsync(
+            $"repos/{request.Owner}/{request.Repository}/pulls/{Uri.EscapeDataString(number)}",
+            new { state = "closed" }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const int PullPageSize = 50;
     private const int PullPageLimit = 10;

@@ -21,8 +21,19 @@ public sealed class OpencodeConfigProvider
 
     public const string ProviderId = "agent-up";
 
-    public string Write(string endpoint, string model, bool hasToken)
+    public string Write(string endpoint, string model, bool hasToken, int? contextWindow = null, int? outputTokens = null)
     {
+        if (contextWindow is <= 0 || outputTokens is <= 0 || (contextWindow is not null && outputTokens >= contextWindow))
+            throw new InvalidOperationException("Model token limits must be positive and output must be smaller than the context window.");
+        var configuredModel = new JsonObject { ["name"] = model };
+        if (contextWindow is not null || outputTokens is not null)
+        {
+            var limits = new JsonObject();
+            if (contextWindow is { } context) limits["context"] = context;
+            if (outputTokens is { } output) limits["output"] = output;
+            if (contextWindow is { } window && outputTokens is { } reserve) limits["input"] = window - reserve;
+            configuredModel["limit"] = limits;
+        }
         var options = new JsonObject { ["baseURL"] = BaseUrl(endpoint) };
         if (hasToken)
             options["apiKey"] = "{env:" + TokenVariable + "}";
@@ -37,7 +48,7 @@ public sealed class OpencodeConfigProvider
                     ["npm"] = "@ai-sdk/openai-compatible",
                     ["name"] = "Agent-Up",
                     ["options"] = options,
-                    ["models"] = new JsonObject { [model] = new JsonObject { ["name"] = model } }
+                    ["models"] = new JsonObject { [model] = configuredModel }
                 }
             },
             ["model"] = ProviderId + "/" + model,

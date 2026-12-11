@@ -12,7 +12,8 @@ namespace AgentUp.Server.Features.Agents.Services;
 public sealed class EpicQueueService(
     IEpicWorkStore store,
     TaskSourceController source,
-    IAgentWorkspaceSettingsRepository settings) : IAssignedEpicQueue
+    IAgentWorkspaceSettingsRepository settings,
+    TaskQueueService? tasks = null) : IAssignedEpicQueue
 {
     public async Task<IReadOnlyList<AssignedIssue>> ListAwaitingAsync(string workspaceId, CancellationToken cancellationToken)
     {
@@ -69,7 +70,7 @@ public sealed class EpicQueueService(
             item.Repository,
             item.EpicNumber,
             item.MergedPullNumber,
-            DateTimeOffset.UtcNow));
+            DateTimeOffset.UtcNow, item.Outcome));
         store.Save(items.Where(entry => entry.Id != id).ToArray());
     }
 
@@ -108,6 +109,31 @@ public sealed class EpicQueueService(
             }
 
             var byNumber = epics.ToDictionary(epic => epic.Number);
+            if (tasks is not null)
+            {
+                var declined = tasks.Declined().Where(task => task.DeclineClosed
+                    && task.Owner.Equals(repository.Owner, StringComparison.OrdinalIgnoreCase)
+                    && task.Repository.Equals(repository.Name, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (declined.Length > 0)
+                {
+                    IReadOnlyList<ForgeIssue> tickets;
+                    try
+                    {
+                        tickets = await source.ListIssuesAsync(identity.ModuleId, repository.Owner, repository.Name, cancellationToken);
+                    }
+                    catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+                    {
+                        continue;
+                    }
+                    var assessments = declined.Select(task => DeclinedAssessment(task, identity.ModuleId, tickets, byNumber))
+                        .OfType<EpicWorkItem>()
+                        .Where(assessment => !existing.Any(item => item.Id == assessment.Id)
+                            && !receipts.Any(receipt => receipt.Owner == assessment.Owner
+                                && receipt.Repository == assessment.Repository && receipt.EpicNumber == assessment.EpicNumber
+                                && receipt.MergedPullNumber == assessment.MergedPullNumber && receipt.Outcome == "declined"));
+                    existing.AddRange(assessments);
+                }
+            }
             foreach (var pull in pulls)
             {
                 var epicNumber = pull.MilestoneNumber;
@@ -138,7 +164,7 @@ public sealed class EpicQueueService(
                     receipt.Owner.Equals(repository.Owner, StringComparison.OrdinalIgnoreCase)
                     && receipt.Repository.Equals(repository.Name, StringComparison.OrdinalIgnoreCase)
                     && receipt.EpicNumber == matched
-                    && receipt.MergedPullNumber == pull.Number))
+                    && receipt.MergedPullNumber == pull.Number && receipt.Outcome == "merged"))
                     continue;
                 var id = $"epic:{repository.Owner}/{repository.Name}#{matched}:pr:{pull.Number}";
                 if (existing.Any(item => item.Id == id))
@@ -157,6 +183,18 @@ public sealed class EpicQueueService(
         }
 
         store.Save(existing);
+    }
+
+    private static EpicWorkItem? DeclinedAssessment(QueuedTask task, string moduleId,
+        IReadOnlyList<ForgeIssue> tickets, IReadOnlyDictionary<int, ForgeEpic> epics)
+    {
+        if (task.Proposal is null || !int.TryParse(task.Proposal.Number, out var pullNumber)
+            || tickets.FirstOrDefault(ticket => ticket.Number == task.Number)?.MilestoneNumber is not { } epicNumber
+            || !epics.TryGetValue(epicNumber, out var epic)) return null;
+        var id = $"epic:{task.Owner}/{task.Repository}#{epicNumber}:declined-pr:{pullNumber}";
+        var body = $"{epic.Body}\n\nTicket #{task.Number} ({task.Title}) was removed from the queue and PR #{pullNumber} ({task.Proposal.Url}) was declined after {task.Proposal.Revision} submissions. {task.DeclineReason}\nRewrite the task with clearer acceptance criteria or split it into smaller follow-up tickets. Do not retry or requeue the original task.";
+        return new EpicWorkItem(id, moduleId, task.Owner, task.Repository, epicNumber,
+            epic.Title, body, epic.Url, pullNumber, Outcome: "declined");
     }
 
     private static string Body(ForgeEpic epic, ForgeMergedPullRequest pull)

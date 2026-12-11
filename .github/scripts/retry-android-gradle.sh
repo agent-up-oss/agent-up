@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Retry an Android Gradle invocation when the Gradle Plugin Portal fails to serve
 # foojay-resolver-convention.
+# Sentry upload server errors are retried too; authentication and build errors fail.
 #
 # Expo's React Native Gradle plugin resolves that convention plugin on every cold
 # settings evaluation. The portal intermittently answers "could not resolve plugin
@@ -22,6 +23,10 @@ fi
 
 is_plugin_miss() {
   grep -Eq 'could not resolve plugin artifact|foojay-resolver-convention' "$1"
+}
+
+is_sentry_server_error() {
+  grep -Eq 'sentry reported an error:.*http status: 5[0-9][0-9]' "$1"
 }
 
 drop_plugin_miss_cache() {
@@ -52,7 +57,7 @@ while [ "$attempt" -le "$max_attempts" ]; do
     rm -f "$log"
     exit 0
   fi
-  if ! is_plugin_miss "$log"; then
+  if ! is_plugin_miss "$log" && ! is_sentry_server_error "$log"; then
     rm -f "$log"
     exit "$status"
   fi
@@ -60,8 +65,12 @@ while [ "$attempt" -le "$max_attempts" ]; do
     rm -f "$log"
     exit "$status"
   fi
-  echo "Plugin portal miss; dropping Gradle's negative cache and retrying."
-  drop_plugin_miss_cache
+  if is_plugin_miss "$log"; then
+    echo "Plugin portal miss; dropping Gradle's negative cache and retrying."
+    drop_plugin_miss_cache
+  else
+    echo "Sentry upload server error; retrying the Android build."
+  fi
   rm -f "$log"
   sleep "$sleep_s"
   attempt=$((attempt + 1))

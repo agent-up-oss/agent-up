@@ -22,7 +22,7 @@ public sealed class FirstPartyCapabilityCatalogTests
 
         Assert.That(opencode.Kind, Is.EqualTo(CapabilityKind.Agent));
         Assert.That(opencode.SupportsPermissionRequests, Is.True);
-        Assert.That(opencode.Settings.Select(setting => setting.Key), Is.EquivalentTo(new[] { "endpoint", "token", "model" }));
+        Assert.That(opencode.Settings.Select(setting => setting.Key), Is.EquivalentTo(new[] { "endpoint", "token", "model", "contextWindow", "outputTokens" }));
     }
 
     [Test]
