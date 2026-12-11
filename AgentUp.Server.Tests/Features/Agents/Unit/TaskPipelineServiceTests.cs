@@ -24,6 +24,43 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class TaskPipelineServiceTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Tenth_rejection_removes_author_work_and_retries_failed_host_closure(bool hostFails)
+    {
+        var team = await InReviewAsync();
+        var proposal = team.Queue.Get("acme", "widgets", "1")!.Proposal!;
+        for (var attempt = 2; attempt <= 10; attempt++)
+            team.Queue.Propose(team.Bob, "acme", "widgets", "1", proposal.Number, proposal.Url, proposal.Branch, "main", $"head-{attempt}");
+        if (hostFails) team.Forge.CloseFailure = new HttpRequestException("Host unavailable");
+        await team.Pipeline.FinishAsync(team.Lucy, Reviewer, Issue, Turn("Needs a smaller task.\nVERDICT: REQUEST_CHANGES"), CancellationToken.None);
+        Assert.That(team.Queue.List(), Is.Empty);
+        Assert.That(team.Queue.Held(team.Bob), Is.Null);
+        Assert.That(team.Queue.Declined().Single().DeclineClosed, Is.EqualTo(!hostFails));
+        team.Forge.CloseFailure = null;
+        await new TaskDeclineService(team.Queue, team.Host).ReconcileAsync(team.Bob, CancellationToken.None);
+        Assert.That(team.Forge.ClosedProposals, Is.EqualTo(new[] { proposal.Number }));
+        Assert.That(team.Forge.LastToken, Is.EqualTo("bob-token"));
+    }
+
+    [Test]
+    public async Task PublishWork_refusesAnEleventhSubmissionBeforeCommittingOrPushing()
+    {
+        var team = await InReviewAsync();
+        var task = team.Queue.Get("acme", "widgets", "1")!;
+        var proposal = task.Proposal!;
+        for (var attempt = 2; attempt <= 10; attempt++)
+            team.Queue.Propose(team.Bob, "acme", "widgets", "1", proposal.Number, proposal.Url, proposal.Branch, "main", $"head-{attempt}");
+        var pushes = team.Transport.Pushed.Count;
+        var message = team.Git.CommittedMessage;
+
+        var outcome = await team.Pipeline.PublishWorkAsync(team.Bob, task, "Try again", CancellationToken.None);
+
+        Assert.That(outcome.StopReason, Is.EqualTo("submission_limit"));
+        Assert.That(team.Transport.Pushed, Has.Count.EqualTo(pushes));
+        Assert.That(team.Git.CommittedMessage, Is.EqualTo(message));
+    }
+
     [Test]
     public async Task PrepareAsync_startsAnAuthorFromItsBaseBranchAndLeadsWithTheIssue()
     {
@@ -323,6 +360,18 @@ public sealed class TaskPipelineServiceTests
             Assert.That(plan.Prompt, Does.Contain("http://127.0.0.1:5701/"));
             Assert.That(plan.Prompt, Does.Not.Contain("+Ahoy"));
         });
+    }
+
+    [Test]
+    public async Task PrepareAsync_reformulatesDeclinedWorkEvenWhenTheApplicationCannotStart()
+    {
+        var team = await TaskTeamComposition.ComposeAsync("did not start");
+        var declined = Epic with { Id = "epic:acme/widgets#3:declined-pr:7", Body = "Split the rejected task into smaller tickets." };
+        var plan = await team.Pipeline.PrepareAsync(team.Mia, TeamRoles.For(TeamMemberKind.EpicManager, null), declined, CancellationToken.None);
+
+        Assert.That(plan.Refusal, Is.Null);
+        Assert.That(plan.Prompt, Does.Contain("Split the rejected task"));
+        Assert.That(team.Applications.Started, Is.Empty);
     }
 
     [Test]

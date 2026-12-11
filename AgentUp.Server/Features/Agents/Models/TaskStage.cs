@@ -22,5 +22,8 @@ public enum TaskStage
     ChangesRequested,
 
     /// <summary>Every reviewer on the repository accepted the current revision. Merging stays with the host.</summary>
-    Approved
+    Approved,
+
+    /// <summary>The submission budget was exhausted. Retained as a durable tombstone, outside the active queue.</summary>
+    Declined
 }

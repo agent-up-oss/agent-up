@@ -302,11 +302,29 @@ public sealed class AutonomousWorkspaceService(
                     };
                     prompt = current.Role is null ? work : $"{current.Role.Prompt}\n\n{work}";
                 }
-                var result = await loop.RunAsync(
+                LoopRunResult result;
+                for (var recovery = 0; ; recovery++)
+                {
+                    result = await loop.RunAsync(
                     new LoopRunRequest(workspaceId, prompt, 32, policy, 200_000, StandingPolicyReplies: current.StandingPolicyReplies,
                         ReplyCompletes: role.Trigger == RoleTriggerKind.ProposalAwaitingReview,
                         Submitted: pipeline is null ? null : () => progress.Satisfied(workspaceId, role.Termination)),
-                    cancellationToken);
+                        cancellationToken);
+                    if (recovery >= AgentRuntimeRecovery.Limit || !AgentRuntimeRecovery.CanRetry(result)
+                        || progress.Satisfied(workspaceId, role.Termination) || !autonomy.ServerEnabled) break;
+                    Record(workspaceId, "running", task, null, "runtime_retry", result.BlockReason, []);
+                    await _waitForWork(cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!autonomy.ServerEnabled) break;
+                    var rescheduled = await scheduling.ScheduleAsync(workspaceId, bound, cancellationToken);
+                    if (rescheduled.Error is not null) break;
+                    if (pipeline is not null)
+                    {
+                        var reset = await scheduling.EnsureLifecycleSessionAsync(workspaceId, pipeline.LifecycleKey(workspaceId, task),
+                            $"#{task.Number} {task.Title}", cancellationToken, fresh: AgentRuntimeRecovery.NeedsFreshSession(result.BlockReason));
+                        if (reset.Error is not null) break;
+                    }
+                }
                 if (result.Terminal is not LoopTerminal.Completed)
                 {
                     if (cancellationToken.IsCancellationRequested && settings.Get(workspaceId).Loop?.StopReason is "restarted")

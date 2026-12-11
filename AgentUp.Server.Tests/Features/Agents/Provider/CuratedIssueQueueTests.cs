@@ -17,6 +17,21 @@ namespace AgentUp.Server.Tests.Features.Agents.Provider;
 public sealed class CuratedIssueQueueTests
 {
     [Test]
+    public async Task Failed_ci_on_the_tenth_submission_drops_the_task_and_frees_the_author()
+    {
+        var (queue, tasks, workspaceId) = await ArrangeAsync(new ForgeHostSnapshot(
+            new ForgeProposal("1", "7", "Task 1", "https://example.test/pulls/7", "topic", "main", "open", "head-10"),
+            [new ForgeCheck("test", "completed", "failure", "")], [], null));
+        tasks.Enqueue(Task("1", 1));
+        tasks.TryClaim(workspaceId, "acme", "widgets", "1");
+        for (var attempt = 1; attempt <= 10; attempt++)
+            tasks.Propose(workspaceId, "acme", "widgets", "1", "7", "url", "topic", "main", $"head-{attempt}");
+        Assert.That(await queue.ListAssignedAsync(workspaceId, AssignedIssueOrder.NumberAsc, CancellationToken.None), Is.Empty);
+        Assert.That(tasks.Declined().Single().DeclineReason, Does.Contain("CI failed"));
+        Assert.That(tasks.Held(workspaceId), Is.Null);
+    }
+
+    [Test]
     public async Task ListAssignedAsync_offersNothingUntilSomebodyPicksAnIssue()
     {
         var (queue, _, workspaceId) = await ArrangeAsync();

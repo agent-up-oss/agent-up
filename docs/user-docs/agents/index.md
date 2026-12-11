@@ -36,11 +36,12 @@ Workspace agent chat uses the ACP agents built into the Server: Codex, Cursor, C
 
 ## OpenCode
 
-OpenCode runs against a model served by an Ollama-compatible API instead of a subscription, so it has no sign-in. Once it is enabled, its Settings card expands with three fields:
+OpenCode runs against a model served by an Ollama-compatible API instead of a subscription, so it has no sign-in. Once it is enabled, its Settings card expands with these fields:
 
 - **Endpoint** — the API's base URL, such as `http://localhost:11434`. A bare host gets `/v1` added; an endpoint that already names a path is used as written.
 - **Token** — optional, for a hosted endpoint. It is stored on the Server and never shown again; leave the field empty to keep it.
 - **Model** — the model name the endpoint serves, such as `qwen2.5-coder:7b`.
+- **Context window (tokens)** and **Maximum output (tokens)** — optional positive token counts. When both are set, output must be smaller than context. Use the limits your model can serve.
 
 Agent-Up gives OpenCode its own tools - workspaces, commits, verification, the browser, diagnostics, and decisions - so it can start and inspect the workspace it works in.
 
@@ -59,6 +60,8 @@ Choosing an agent on Desktop binds that module to the workspace, then starts the
 Autonomy is experimental and off by default. Enablement persists on the Server; the environment variable still wins when it is set. The workspace **Settings** tab on Desktop and Mobile shows the ordered Server and workspace precondition checklist, Enable autonomy, Activate, Cancel, and the typed terminal for how the loop stopped. The Desktop Agent tab and Mobile Agents show a one-line summary that opens it. When a workspace has no permission policy, Mobile offers **Configure permissions** for worktree reads, worktree writes, commands, and network access; anything not allowed stays blocked. In the command center, the autonomous toggle lives on that team member's **Settings** tab, and the chat shows only the conversation. A message typed while a turn is running is steering for the next turn; it does not cancel the loop.
 
 ## Team members
+
+A PR gets at most ten submissions, counting the initial submission and nine changed revisions. The tenth can still succeed. If it receives a request for changes or fails CI, Agent-Up removes the task from the queue, stops offering it to the author, and closes the PR. Restarts do not bring it back. For a task linked to an epic, the epic manager receives an assessment asking it to rewrite the task or split it into smaller tickets. Repeated notifications and temporary runtime retries do not count as submissions.
 
 Every workspace on a Server is one team member, and each has its own checkout and its own running applications.
 

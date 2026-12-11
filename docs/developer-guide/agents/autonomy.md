@@ -73,6 +73,14 @@ On Mobile, `TaskRepositoryProvider` derives each repository card's counts (issue
 
 The Server pushes only `agent-up/` branches (`ForgeController.TaskBranchPrefix`). Credentials travel to Git as an HTTP header through `GIT_CONFIG_*` environment variables, never on a command line, in the clone's config, or in the remote URL.
 
+## Submission budget and runtime recovery
+
+Each PR allows ten distinct submitted revisions: the initial submission and nine updates. Repeated notifications and submissions of the same head do not consume another attempt. The tenth revision can still pass; while its review or checks are pending, the Server waits. A request for changes or failing CI on that revision declines the task, removes it from the active queue, and releases its author. A further submission is refused. Declined tasks remain persisted so host sync and restarts cannot requeue them.
+
+The Server closes the declined PR through its forge capability. If the host is temporarily unavailable, closure remains pending and is retried during the author's queue polling without restarting the task. Once closed, a ticket linked to an epic creates an assessment for the epic manager: rewrite its acceptance criteria or split it into smaller follow-up tickets, rather than retrying the original. This assessment does not require starting the rejected application.
+
+Runtime recovery has a separate budget of three delayed retries for a lost session, an unavailable upstream, a prefill memory guard rejection, or a compaction output limit. A compaction failure opens a fresh session for the same task while preserving the previous session's history. Policy denials, task failures, cancellation, and operator stops do not trigger recovery. Exhausting runtime recovery stops the run and preserves its task hold; it does not consume PR submissions. OpenCode's optional context and output token settings let operators match the model's capacity.
+
 ## Roles
 
 A role is a prompt prefix plus an MCP tool allowlist, a trigger (`IssueAssigned`, `ProposalAwaitingReview`, or `EpicTicketMerged`), and a termination (`ProposalOpened`, `ReviewSubmitted`, or `EpicAssessed`). The allowlist filters advertised MCP tools through the same session configuration path that permission claims already use. An empty allowlist keeps the default per-endpoint toolset. `IssueAssigned` draws from the picked task queue; `ProposalAwaitingReview` draws the picked tasks whose open revision still needs this reviewer's kind of review and whose review of that kind is free or already this reviewer's; `EpicTicketMerged` draws from the Server-owned epic assessment queue after a ticket in that epic merges. After `Completed`, an unmet termination stops the loop as `blocked:awaiting-input` with stop reason `termination`.

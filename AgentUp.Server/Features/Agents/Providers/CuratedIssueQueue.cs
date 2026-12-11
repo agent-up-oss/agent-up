@@ -17,7 +17,7 @@ namespace AgentUp.Server.Features.Agents.Providers;
 /// The queue's order is the order the user arranged, so the per-workspace sort is not applied
 /// here: an explicitly arranged queue would be meaningless if the loop re-sorted it.
 /// </summary>
-public sealed class CuratedIssueQueue(TaskQueueService queue, ForgeController forge) : IAssignedIssueQueue
+public sealed class CuratedIssueQueue(TaskQueueService queue, ForgeController forge, TaskDeclineService? declines = null) : IAssignedIssueQueue
 {
     public async Task<IReadOnlyList<AssignedIssue>> ListAssignedAsync(
         string workspaceId,
@@ -27,9 +27,10 @@ public sealed class CuratedIssueQueue(TaskQueueService queue, ForgeController fo
         // A task under review is still this author's, but there is nothing to do until a reviewer
         // asks for changes or the host's checks fail on it, so it waits rather than starting
         // something else.
+        foreach (var proposal in queue.List().Where(task => task.HeldByWorkspaceId == workspaceId && task.Stage is TaskStage.InReview or TaskStage.Approved))
+            await ReadChecksAsync(workspaceId, proposal, cancellationToken);
+        if (declines is not null) await declines.ReconcileAsync(workspaceId, cancellationToken);
         var held = queue.Held(workspaceId);
-        if (held is { Stage: TaskStage.InReview })
-            held = await ReadChecksAsync(workspaceId, held, cancellationToken);
         if (held is not null)
             return held.Stage is TaskStage.InReview ? [] : [Issue(held)];
 

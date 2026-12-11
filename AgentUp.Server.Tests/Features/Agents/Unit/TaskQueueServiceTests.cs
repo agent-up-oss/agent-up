@@ -7,6 +7,47 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class TaskQueueServiceTests
 {
+    [TestCase(9, TaskStage.ChangesRequested)]
+    [TestCase(10, TaskStage.Declined)]
+    public void Rejected_revision_stops_only_at_the_submission_limit(int revision, TaskStage expected)
+    {
+        var queue = InReview();
+        for (var attempt = 2; attempt <= revision; attempt++)
+            queue.Propose("bob", "acme", "widgets", "1", "7", "https://example.test/pulls/7", "agent-up/issue-1", "main", $"head-{attempt}");
+        var result = queue.Review("acme", "widgets", "1", new TaskReview("reviewer", TaskReviewVerdict.RequestChanges, revision, "Needs work", Dev), [Dev]);
+        Assert.That(result!.Stage, Is.EqualTo(expected));
+        Assert.That(queue.List().Count, Is.EqualTo(revision == 10 ? 0 : 1));
+        Assert.That(queue.Held("bob") is null, Is.EqualTo(revision == 10));
+    }
+
+    [Test]
+    public void Tenth_submission_can_be_approved_and_stale_ci_cannot_decline_it()
+    {
+        var queue = InReview();
+        for (var attempt = 2; attempt <= 10; attempt++)
+            queue.Propose("bob", "acme", "widgets", "1", "7", "https://example.test/pulls/7", "agent-up/issue-1", "main", $"head-{attempt}");
+        queue.Review("acme", "widgets", "1", new TaskReview("reviewer", TaskReviewVerdict.Approve, 10, "Good", Dev), [Dev]);
+        Assert.That(queue.ChecksFailed("acme", "widgets", "1", "head-9"), Is.Null);
+        Assert.That(queue.Get("acme", "widgets", "1")!.Stage, Is.EqualTo(TaskStage.Approved));
+        Assert.That(queue.ChecksFailed("acme", "widgets", "1", "head-10")!.Stage, Is.EqualTo(TaskStage.Declined));
+    }
+
+    [Test]
+    public void Declined_tasks_survive_restart_and_cannot_be_requeued_or_submitted_again()
+    {
+        var store = new MemoryTaskQueueStore();
+        var task = Task("1", 1) with { HeldByWorkspaceId = "bob", Stage = TaskStage.ChangesRequested,
+            Proposal = new TaskProposal("7", "https://example.test/pulls/7", "topic", "main", 10, "head") };
+        store.Write([task]);
+        var queue = new TaskQueueService(store);
+        queue.Enqueue(task);
+        Assert.That(queue.List(), Is.Empty);
+        Assert.That(queue.TryClaim("bob", "acme", "widgets", "1"), Is.False);
+        Assert.That(queue.Complete("bob", "1"), Is.False);
+        Assert.That(queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", "another"), Is.False);
+        Assert.That(queue.Declined(), Has.Count.EqualTo(1));
+    }
+
     [Test]
     public void Enqueue_keepsTheOrderThingsWerePickedIn()
     {

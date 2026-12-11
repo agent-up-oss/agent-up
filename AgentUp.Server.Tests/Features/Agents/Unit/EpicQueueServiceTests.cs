@@ -17,6 +17,21 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 public sealed class EpicQueueServiceTests
 {
     [Test]
+    public async Task Declined_task_queues_one_epic_rewrite_assessment_and_stays_assessed()
+    {
+        var tasks = new TaskQueueService(new MemoryTaskQueueStore());
+        tasks.Enqueue(new QueuedTask("I-7", "acme", "widgets", 7, "Say Ahoy", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
+            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "https://example.test/9", "topic", "main", 10),
+            DeclineReason: "Submission limit reached", DeclineClosed: true));
+        var host = await HostAsync(TeamMemberKind.EpicManager, [], [Ticket(7, 3)], tasks: tasks);
+        var work = await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None);
+        Assert.That(work.Single().Body, Does.Contain("split").And.Contain("10 submissions").And.Contain("Do not retry"));
+        host.Queue.Complete(work.Single().Id);
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+        Assert.That(host.Store.Receipts().Single().Outcome, Is.EqualTo("declined"));
+    }
+
+    [Test]
     public async Task ListAwaiting_isEmptyForAMemberWhoIsNotAnEpicManager()
     {
         var host = await HostAsync(TeamMemberKind.Author, [Landed(3)]);
@@ -174,7 +189,8 @@ public sealed class EpicQueueServiceTests
         bool connect = true,
         Exception? repositoriesFailure = null,
         Exception? epicsFailure = null,
-        Exception? issuesFailure = null)
+        Exception? issuesFailure = null,
+        TaskQueueService? tasks = null)
     {
         var workspaces = new WorkspaceQueryController(ServerTestComposition.CreateRegistry());
         var workspace = await workspaces.RegisterAsync(ServerDomain.Workspace().Build());
@@ -205,7 +221,7 @@ public sealed class EpicQueueServiceTests
         }
 
         var store = new MemoryEpicWorkStore();
-        return new Host(new EpicQueueService(store, new TaskSourceController(source), settings), store, workspace.Id);
+        return new Host(new EpicQueueService(store, new TaskSourceController(source), settings, tasks), store, workspace.Id);
     }
 
     private static ForgeMergedPullRequest Landed(int? milestone, string body = "Closes #7", string head = "feature") =>

@@ -35,7 +35,9 @@ public sealed class OpencodeAgentCapability(OpencodeConfigProvider config) : IAg
     [
         new(EndpointKey, "Endpoint", CapabilitySettingKind.Url, Required: true, Placeholder: "http://localhost:11434"),
         new(TokenKey, "Token", CapabilitySettingKind.Secret),
-        new(ModelKey, "Model", CapabilitySettingKind.Text, Required: true, Placeholder: "qwen2.5-coder:7b")
+        new(ModelKey, "Model", CapabilitySettingKind.Text, Required: true, Placeholder: "qwen2.5-coder:7b"),
+        new("contextWindow", "Context window (tokens)", CapabilitySettingKind.Text),
+        new("outputTokens", "Maximum output (tokens)", CapabilitySettingKind.Text)
     ];
 
     public IReadOnlyList<NixPackageDeclaration> NixPackages { get; } = [new(NixPackage)];
@@ -51,7 +53,8 @@ public sealed class OpencodeAgentCapability(OpencodeConfigProvider config) : IAg
         var token = Value(settings, TokenKey);
         var environment = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [OpencodeConfigProvider.ConfigVariable] = config.Write(endpoint, model, token is not null)
+            [OpencodeConfigProvider.ConfigVariable] = config.Write(endpoint, model, token is not null,
+                TokenLimit(settings, "contextWindow"), TokenLimit(settings, "outputTokens"))
         };
         if (token is not null)
             environment[OpencodeConfigProvider.TokenVariable] = token;
@@ -60,4 +63,12 @@ public sealed class OpencodeAgentCapability(OpencodeConfigProvider config) : IAg
 
     private static string? Value(IReadOnlyDictionary<string, string> settings, string key)
         => settings.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+
+    private static int? TokenLimit(IReadOnlyDictionary<string, string> settings, string key)
+    {
+        var value = Value(settings, key);
+        if (value is null) return null;
+        return int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var limit) && limit > 0
+            ? limit : throw new InvalidOperationException($"OpenCode setting '{key}' must be a positive token count.");
+    }
 }

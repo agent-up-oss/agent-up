@@ -303,6 +303,7 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<TrainingService>();
         builder.Services.AddSingleton<TrainingController>();
         // The loop draws from the picked queue, never from whatever the host happens to have open.
+        builder.Services.AddSingleton<TaskDeclineService>();
         builder.Services.AddSingleton<IAssignedIssueQueue, CuratedIssueQueue>();
         // Reviewers are offered the tasks whose open revision they have not reviewed, including
         // host pull requests adopted on the idle wait.

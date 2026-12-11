@@ -64,7 +64,7 @@ public sealed class WorkspaceReviewApplicationProviderTests
         Assert.Multiple(() =>
         {
             Assert.That(addresses, Is.Empty);
-            Assert.That(error, Is.Not.Null.And.Not.Empty);
+            Assert.That(error, Does.Contain(ServerDomain.WebName));
         });
     }
 

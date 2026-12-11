@@ -167,7 +167,7 @@ public sealed class WorkspaceLifecycleService
                     : workspace.LastError);
                 return WorkspaceLifecycleResult.Success(state, failures);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
             {
                 _logger.LogError(ex, "Workspace failed to start");
                 await _processes.KillWorkspaceAsync(id);

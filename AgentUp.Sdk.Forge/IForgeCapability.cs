@@ -8,6 +8,10 @@ namespace AgentUp.Sdk.Forge;
 /// </summary>
 public interface IForgeCapability : ICapability
 {
+    /// <summary>Closes an unmerged proposal. Unsupported hosts must not report a successful decline.</summary>
+    Task CloseProposalAsync(ForgeRequest request, string number, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This host cannot close proposals.");
+
     ForgeHostConfiguration Host { get; }
 
     Task<ForgeHostSnapshot> ReadAsync(ForgeRequest request, CancellationToken cancellationToken = default);

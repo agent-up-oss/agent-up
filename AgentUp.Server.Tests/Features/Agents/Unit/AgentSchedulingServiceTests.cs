@@ -547,6 +547,20 @@ public sealed class AgentSchedulingServiceTests
     }
 
     [Test]
+    public async Task EnsureLifecycleSession_replacesExhaustedContextWithoutDeletingItsHistory()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None);
+        _process.SessionNewResult = JsonSerializer.SerializeToElement(new { sessionId = "recovered-session" });
+
+        var recovered = await _service.EnsureLifecycleSessionAsync(_workspace.Id, "ticket:acme/widgets#1", "#1 Say Ahoy", CancellationToken.None, fresh: true);
+
+        Assert.That(recovered.Error, Is.Null);
+        Assert.That(_sessions.FindByLifecycle(_workspace.Id, "ticket:acme/widgets#1")!.SessionId, Is.EqualTo("recovered-session"));
+        Assert.That(_sessions.Find(_workspace.Id, "session-1"), Is.Not.Null);
+    }
+
+    [Test]
     public async Task EnsureLifecycleSession_keepsTheSameSessionForTheSameWork()
     {
         await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);

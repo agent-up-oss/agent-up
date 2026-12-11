@@ -10,6 +10,21 @@ namespace AgentUp.Capabilities.Github.Tests.Features.GithubCapability.Provider;
 public sealed class GithubApiProviderTests
 {
     [Test]
+    public async Task CloseProposalAsync_closes_the_proposal_without_merging_it()
+    {
+        var handler = Recorded(("PATCH /repos/acme/widgets/pulls/42", "{}"));
+        await new GithubForgeCapability(handler).CloseProposalAsync(Request(), "42");
+        Assert.That(handler.Requests, Is.EqualTo(new[] { "PATCH /repos/acme/widgets/pulls/42" }));
+        Assert.That(handler.Bodies.Single(), Is.EqualTo("""{"state":"closed"}"""));
+    }
+
+    [Test]
+    public async Task CloseProposalAsync_surfaces_a_host_refusal()
+    {
+        await Assert.ThrowsAsync<HttpRequestException>(() => new GithubForgeCapability(Recorded()).CloseProposalAsync(Request(), "42"));
+    }
+
+    [Test]
     public async Task ReadAsync_returns_proposal_checks_threads_and_mergeability()
     {
         var handler = Recorded(

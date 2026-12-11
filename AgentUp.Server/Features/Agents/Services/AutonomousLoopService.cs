@@ -61,6 +61,8 @@ public sealed class AutonomousLoopService(
                 var snapshot = scheduling.InspectLoop(request.WorkspaceId);
                 if (context > request.ContextCharLimit)
                     return Result(request, iteration, LoopTerminal.Failed, "context_limit", snapshot, "context truncated", context);
+                if (snapshot.BlockReason == "not-found")
+                    return Result(request, iteration, LoopTerminal.Failed, "host_unavailable", snapshot, "The agent runtime session was lost.", context);
                 if (!string.IsNullOrWhiteSpace(snapshot.BlockReason))
                     return Result(request, iteration, LoopTerminal.BlockedPolicy, snapshot.StopReason ?? "end_turn", snapshot, snapshot.BlockReason, context);
                 if (action.Error is not null)

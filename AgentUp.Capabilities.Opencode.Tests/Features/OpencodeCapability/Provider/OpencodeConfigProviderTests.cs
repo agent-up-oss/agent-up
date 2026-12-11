@@ -6,6 +6,23 @@ namespace AgentUp.Capabilities.Opencode.Tests.Features.OpencodeCapability.Provid
 [TestFixture]
 public sealed class OpencodeConfigProviderTests
 {
+    [Test]
+    public void Write_reserves_output_separately_from_the_model_input_budget()
+    {
+        var config = JsonDocument.Parse(new OpencodeConfigProvider().Write("http://localhost", "model", false, 131072, 32768)).RootElement;
+        var limits = config.GetProperty("provider").GetProperty("agent-up").GetProperty("models").GetProperty("model").GetProperty("limit");
+        Assert.That(limits.GetProperty("input").GetInt32(), Is.EqualTo(98304));
+        Assert.That(limits.GetProperty("output").GetInt32(), Is.EqualTo(32768));
+    }
+
+    [TestCase(0, 1)]
+    [TestCase(1024, 1024)]
+    [TestCase(1024, 2048)]
+    public void Write_refuses_impossible_token_budgets(int context, int output)
+    {
+        Assert.Throws<InvalidOperationException>(() => new OpencodeConfigProvider().Write("http://localhost", "model", false, context, output));
+    }
+
     [TestCase("http://localhost:11434", "http://localhost:11434/v1")]
     [TestCase("http://localhost:11434/", "http://localhost:11434/v1")]
     [TestCase("https://ollama.example.test/v1", "https://ollama.example.test/v1")]
