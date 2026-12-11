@@ -17,7 +17,7 @@ public sealed class GitChangedLineSourceTests
         return root;
     }
 
-    private static void Git(string root, params string[] arguments)
+    private static string Git(string root, params string[] arguments)
     {
         var startInfo = new ProcessStartInfo("git")
         {
@@ -31,7 +31,10 @@ public sealed class GitChangedLineSourceTests
             startInfo.ArgumentList.Add(argument);
 
         using var process = Process.Start(startInfo);
-        process!.WaitForExit();
+        var output = process!.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        Assert.That(process.ExitCode, Is.Zero, process.StandardError.ReadToEnd());
+        return output.Trim();
     }
 
     private static void Write(string root, string relativePath, params string[] lines)
@@ -118,6 +121,36 @@ public sealed class GitChangedLineSourceTests
 
         Assert.That(changed.Lines["a.cs"], Is.EquivalentTo(new[] { 2 }),
             "Work already committed on the branch still needs covering.");
+    }
+
+    [Test]
+    public async Task GetChangedLinesAsync_usesThePushBaseEvenWhenMainAlreadyPointsAtHead()
+    {
+        var root = CreateRepository();
+        Write(root, "a.cs", "one", "two");
+        Git(root, "add", "a.cs");
+        Git(root, "commit", "-m", "base");
+        var before = Git(root, "rev-parse", "HEAD");
+
+        Write(root, "a.cs", "one", "changed");
+        Git(root, "add", "a.cs");
+        Git(root, "commit", "-m", "push");
+        Git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+
+        var source = new GitChangedLineSource(new UnifiedDiffParser(), before);
+        var changed = await source.GetChangedLinesAsync(root, CancellationToken.None);
+
+        Assert.That(changed.Lines["a.cs"], Is.EquivalentTo(new[] { 2 }));
+    }
+
+    [Test]
+    public void GetChangedLinesAsync_failsWhenTheEventBaseIsMissing()
+    {
+        var root = CreateRepository();
+        var source = new GitChangedLineSource(new UnifiedDiffParser(), new string('a', 40));
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await source.GetChangedLinesAsync(root, CancellationToken.None));
     }
 
     [Test]

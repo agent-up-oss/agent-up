@@ -21,7 +21,8 @@ internal sealed class MemoryEpicWorkStore : IEpicWorkStore
             .Where(item => !(item.Owner == receipt.Owner
                 && item.Repository == receipt.Repository
                 && item.EpicNumber == receipt.EpicNumber
-                && item.MergedPullNumber == receipt.MergedPullNumber))
+                && item.MergedPullNumber == receipt.MergedPullNumber
+                && item.Outcome == receipt.Outcome && item.ModuleId == receipt.ModuleId && item.SourceOrigin == receipt.SourceOrigin))
             .Append(receipt)
             .ToList();
     }

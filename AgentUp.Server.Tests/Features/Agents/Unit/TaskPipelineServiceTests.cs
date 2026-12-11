@@ -24,6 +24,41 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class TaskPipelineServiceTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Resumed_author_restores_its_branch_and_refuses_another_tasks_dirty_worktree(bool dirty)
+    {
+        var team = await InReviewAsync();
+        var task = team.Queue.Get("acme", "widgets", "1")!;
+        team.Queue.Review("acme", "widgets", "1", new TaskReview(team.Lucy, TaskReviewVerdict.RequestChanges, task.Proposal!.Revision, "Fix", TeamMemberKind.DevReviewer), [TeamMemberKind.DevReviewer]);
+        team.Git.Branch = "agent-up/issue-2";
+        team.Git.Changes.Clear();
+        if (dirty) team.Git.Changes.Add(new GitChangeEntry("other.txt", GitChangeStatus.Modified));
+
+        var plan = await team.Pipeline.PrepareAsync(team.Bob, TeamRoles.For(TeamMemberKind.Author, null), Issue, CancellationToken.None);
+
+        Assert.That(plan.Refusal is not null, Is.EqualTo(dirty));
+        Assert.That(team.Git.Branch, Is.EqualTo(dirty ? "agent-up/issue-2" : task.Proposal.Branch));
+    }
+
+    [Test]
+    public async Task Closure_timeout_does_not_prevent_review_completion_and_deliberate_release_allows_another_member_to_retry()
+    {
+        var team = await InReviewAsync();
+        var proposal = team.Queue.Get("acme", "widgets", "1")!.Proposal!;
+        for (var attempt = 2; attempt <= 10; attempt++)
+            team.Queue.Propose(team.Bob, "acme", "widgets", "1", proposal.Number, proposal.Url, proposal.Branch, "main", $"head-{attempt}");
+        team.Forge.CloseFailure = new TaskCanceledException("Host timeout");
+        await team.Pipeline.FinishAsync(team.Lucy, Reviewer, Issue, Turn("Needs work.\nVERDICT: REQUEST_CHANGES"), CancellationToken.None);
+        Assert.That(team.Applications.Stopped, Does.Contain(team.Lucy));
+        Assert.That(team.Queue.Declined().Single().DeclineClosed, Is.False);
+        team.Queue.Release("acme", "widgets", "1");
+        team.Forge.CloseFailure = null;
+        await new TaskDeclineService(team.Queue, team.Host).ReconcileAsync(team.Lucy, CancellationToken.None);
+        Assert.That(team.Queue.Declined().Single().DeclineClosed, Is.True);
+        Assert.That(team.Queue.List(), Is.Empty);
+    }
+
     [Test]
     public async Task Reviewer_closes_an_exhausted_proposal_that_has_no_author_workspace()
     {
@@ -126,7 +161,7 @@ public sealed class TaskPipelineServiceTests
             Assert.That(team.Git.CommittedMessage, Is.EqualTo("Say Ahoy (#1)\n\nReplaced Hello."));
             Assert.That(team.Transport.Pushed[^1], Is.EqualTo(("agent-up/issue-1", "bob-token")), "pushed with the author's own credential");
             Assert.That(task.Stage, Is.EqualTo(TaskStage.InReview));
-            Assert.That(task.Proposal, Is.EqualTo(new TaskProposal("42", "https://example.test/42", "agent-up/issue-1", "main", 1, team.Git.Commit)));
+            Assert.That(task.Proposal, Is.EqualTo(ServerDomain.TaskProposal().From("agent-up/issue-1").Head(team.Git.Commit).Build()));
             Assert.That(team.Progress.Satisfied(team.Bob, RoleTerminationKind.ProposalOpened), Is.True);
             Assert.That(team.Forge.TeamWrites, Does.Contain("bob-token: assign #42 -> bob"), "the proposal is assigned to its author too");
         });
@@ -220,7 +255,7 @@ public sealed class TaskPipelineServiceTests
             "https://example.test/42",
             DateTimeOffset.UnixEpoch,
             Stage: TaskStage.InReview,
-            Proposal: new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "aaa"),
+            Proposal: ServerDomain.TaskProposal().Head("aaa").Build(),
             BaseBranch: "main"));
         team.Forge.TeamWrites.Clear();
         var adopted = ServerDomain.Issue().Numbered(42).Titled("Product cards").Build();

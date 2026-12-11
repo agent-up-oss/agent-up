@@ -1,3 +1,4 @@
+using AgentUp.Server.Tests.Support;
 using AgentUp.Server.Features.Agents.Interfaces;
 using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Agents.Services;
@@ -7,6 +8,55 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class TaskQueueServiceTests
 {
+    [Test]
+    public void At_the_limit_a_known_head_does_not_spend_another_attempt_but_a_new_head_is_refused()
+    {
+        var queue = InReview();
+        for (var attempt = 2; attempt <= 10; attempt++)
+            queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", $"head-{attempt}");
+        Assert.That(queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", "head-9"), Is.True);
+        Assert.That(queue.Get("acme", "widgets", "1")!.SubmissionCount, Is.EqualTo(10));
+        Assert.That(queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", "unseen"), Is.False);
+    }
+
+    [Test]
+    public void Repeated_heads_open_new_reviews_without_exhausting_the_submission_budget()
+    {
+        var queue = InReview();
+        for (var revision = 0; revision < 20; revision++)
+            queue.Pushed("acme", "widgets", "1", revision % 2 == 0 ? "A" : "B");
+        var task = queue.Get("acme", "widgets", "1")!;
+        Assert.That(task.Proposal!.Revision, Is.GreaterThan(10));
+        Assert.That(task.SubmissionCount, Is.LessThanOrEqualTo(3));
+        Assert.That(task.Stage, Is.EqualTo(TaskStage.InReview));
+        var rejected = queue.Review("acme", "widgets", "1", new TaskReview("reviewer", TaskReviewVerdict.RequestChanges, task.Proposal.Revision, "Changes", Dev), [Dev]);
+        Assert.That(rejected!.Stage, Is.EqualTo(TaskStage.ChangesRequested));
+    }
+
+    [Test]
+    public void Stale_host_reads_do_not_rewind_the_head_or_spend_the_budget()
+    {
+        var queue = InReview();
+        var old = queue.Get("acme", "widgets", "1")!;
+        queue.Pushed("acme", "widgets", "1", "newer");
+        var current = queue.Get("acme", "widgets", "1")!;
+        Assert.That(queue.Pushed("acme", "widgets", "1", "stale", old.Proposal!.Revision), Is.Null);
+        Assert.That(queue.Get("acme", "widgets", "1"), Is.EqualTo(current));
+    }
+
+    [Test]
+    public void Late_ci_does_not_replace_the_authors_current_task()
+    {
+        var queue = InReview();
+        var first = queue.Get("acme", "widgets", "1")!;
+        queue.Review("acme", "widgets", "1", new TaskReview("reviewer", TaskReviewVerdict.Approve, first.Proposal!.Revision, "Good", Dev), [Dev]);
+        queue.Enqueue(Task("2", 2));
+        queue.TryClaim("bob", "acme", "widgets", "2");
+        queue.Begin("bob", "acme", "widgets", "2", "main");
+        Assert.That(queue.ChecksFailed("acme", "widgets", "1", first.Proposal.Head!), Is.Null);
+        Assert.That(queue.Held("bob")!.Id, Is.EqualTo("2"));
+    }
+
     [Test]
     public void Restart_preserves_legacy_feedback_without_a_submitted_proposal()
     {
@@ -62,7 +112,7 @@ public sealed class TaskQueueServiceTests
     {
         var store = new MemoryTaskQueueStore();
         var task = Task("1", 1) with { HeldByWorkspaceId = "bob", Stage = TaskStage.ChangesRequested,
-            Proposal = new TaskProposal("7", "https://example.test/pulls/7", "topic", "main", 10, "head") };
+            Proposal = ServerDomain.TaskProposal().Numbered("7").At("https://example.test/pulls/7").From("topic").Revision(10).Head("head").Build() };
         store.Write([task]);
         var queue = new TaskQueueService(store);
         queue.Enqueue(task);
@@ -291,7 +341,7 @@ public sealed class TaskQueueServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(pushed!.Stage, Is.EqualTo(TaskStage.InReview));
-            Assert.That(pushed.Proposal, Is.EqualTo(new TaskProposal("7", "https://example.test/pulls/7", "agent-up/issue-1", "main", 2, "bbb")));
+            Assert.That(pushed.Proposal, Is.EqualTo(ServerDomain.TaskProposal().Numbered("7").At("https://example.test/pulls/7").From("agent-up/issue-1").Revision(2).Head("bbb").Build()));
             Assert.That(pushed.AwaitsReviewFrom("hector", Dev), Is.True);
             Assert.That(again, Is.Null, "the same head is the same revision");
         });
@@ -469,7 +519,7 @@ public sealed class TaskQueueServiceTests
         var task = Task("42", 42) with
         {
             Stage = TaskStage.InReview,
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "aaa"),
+            Proposal = ServerDomain.TaskProposal().Head("aaa").Build(),
             Reviews = [new TaskReview("hector", TaskReviewVerdict.Approve, 1, "", Dev)],
         };
 
@@ -487,7 +537,7 @@ public sealed class TaskQueueServiceTests
 
         var adopted = queue.AdoptProposal(Task("42", 42) with
         {
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "aaa"),
+            Proposal = ServerDomain.TaskProposal().Head("aaa").Build(),
             BaseBranch = "main"
         });
 
@@ -504,11 +554,11 @@ public sealed class TaskQueueServiceTests
         var queue = Queue();
         var first = queue.AdoptProposal(Task("42", 42) with
         {
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1)
+            Proposal = ServerDomain.TaskProposal().Build()
         });
         var second = queue.AdoptProposal(Task("42", 42) with
         {
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1)
+            Proposal = ServerDomain.TaskProposal().Build()
         });
 
         Assert.Multiple(() =>
@@ -526,7 +576,7 @@ public sealed class TaskQueueServiceTests
 
         var adopted = queue.AdoptProposal(Task("pr-1", 1) with
         {
-            Proposal = new TaskProposal("7", "https://example.test/7", "feature", "main", 1)
+            Proposal = ServerDomain.TaskProposal().Numbered("7").At("https://example.test/7").Build()
         });
 
         Assert.That(adopted.Id, Is.EqualTo("1"));

@@ -94,7 +94,7 @@ public static class CliRunnerFactory
         var verificationCoverage = new PatchCoverageService(
             new CoverageConfigurationLoader(),
             new CoverageReportReader(new CoberturaReportParser()),
-            [new GitChangedLineSource(new UnifiedDiffParser())],
+            [new GitChangedLineSource(new UnifiedDiffParser(), Environment.GetEnvironmentVariable("AGENTUP_COVERAGE_BASE_SHA"))],
             verificationGlobs);
         var verificationSlices = new SliceCoverageService(
             new CoverageConfigurationLoader(),

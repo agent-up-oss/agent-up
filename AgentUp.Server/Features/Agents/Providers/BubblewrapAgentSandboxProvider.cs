@@ -219,7 +219,7 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
             .Select(name => agent.TryGetValue(name, out var extra) || server.TryGetValue(name, out extra) ? extra : null)
             .OfType<string>());
 
-        return paths
+        var distinct = paths
             .Where(candidate => !string.IsNullOrWhiteSpace(candidate))
             .Where(Path.IsPathRooted)
             .Select(Path.GetFullPath)
@@ -227,6 +227,11 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
             .Where(candidate => !UnderAny(candidate, LibraryRootCandidates.Append(NixRoot)))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+        // A file inside an already bound read-only directory is visible without another bind.
+        // Binding it again can try to follow a profile's symlink inside a read-only Nix store.
+        return distinct.Where(candidate => !distinct.Any(parent => parent != candidate
+            && Directory.Exists(parent)
+            && candidate.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.Ordinal))).ToArray();
     }
 
     /// <summary>

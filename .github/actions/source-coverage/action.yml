@@ -10,8 +10,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # Judged even when a suite failed: the reports the other suites wrote still say what this
-    # change covered, and the failing suite is already red on its own step.
+    # The caller runs this action after all suites complete successfully.
     - name: Enforce patch coverage
       if: ${{ !cancelled() }}
       shell: bash

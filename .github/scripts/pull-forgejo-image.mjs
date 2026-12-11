@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Keep this digest aligned with ForgejoLiveHost.Image; the regression test checks it.
-export const forgejoImage = 'codeberg.org/forgejo/forgejo:11.0.6@sha256:71c020a9fb01593d5c9fbf2700b3b11dccc5d9e01f9a2b7dbb1d1f7ebb9cb58e';
+export const forgejoImage = 'data.forgejo.org/forgejo/forgejo:11.0.6@sha256:71c020a9fb01593d5c9fbf2700b3b11dccc5d9e01f9a2b7dbb1d1f7ebb9cb58e';
 
 export function transientPullFailure(result) {
   const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;

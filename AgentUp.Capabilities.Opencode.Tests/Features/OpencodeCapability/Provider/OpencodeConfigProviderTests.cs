@@ -6,15 +6,11 @@ namespace AgentUp.Capabilities.Opencode.Tests.Features.OpencodeCapability.Provid
 [TestFixture]
 public sealed class OpencodeConfigProviderTests
 {
-    [TestCase(32768, null, "context", 32768, "output")]
-    [TestCase(null, 4096, "output", 4096, "context")]
-    public void Write_preserves_unspecified_model_limits(int? context, int? output, string supplied, int expected, string omitted)
+    [TestCase(32768, null)]
+    [TestCase(null, 4096)]
+    public void Write_requires_both_model_limits(int? context, int? output)
     {
-        var config = JsonDocument.Parse(new OpencodeConfigProvider().Write("http://localhost", "model", false, context, output)).RootElement;
-        var limits = config.GetProperty("provider").GetProperty("agent-up").GetProperty("models").GetProperty("model").GetProperty("limit");
-        Assert.That(limits.GetProperty(supplied).GetInt32(), Is.EqualTo(expected));
-        Assert.That(limits.TryGetProperty(omitted, out _), Is.False);
-        Assert.That(limits.TryGetProperty("input", out _), Is.False);
+        Assert.Throws<InvalidOperationException>(() => new OpencodeConfigProvider().Write("http://localhost", "model", false, context, output));
     }
 
     [TestCase(null, 0)]

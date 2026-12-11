@@ -11,6 +11,17 @@ namespace AgentUp.Server.Tests.Features.Agents.Provider;
 public sealed class AgentCommandProviderTests
 {
     [Test]
+    public async Task Invalid_settings_do_not_become_a_launch_when_the_executable_is_overridden()
+    {
+        var packages = new FakeEnabledCapabilityPackages(new AgentUp.Capabilities.Opencode.Features.OpencodeCapability.Services.OpencodeAgentCapability())
+            .WithReadiness(new AgentUp.Server.Features.Capabilities.DTOs.CapabilityReadinessDto("opencode", "OpenCode", true, [], ["Invalid token limits"]));
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Agents:opencode:Command"] = RootedShellCommand() }).Build();
+        var provider = new AgentCommandProvider(configuration, packages);
+        Assert.That(await provider.IsAvailableAsync("opencode", CancellationToken.None), Is.False);
+        Assert.That(await provider.ResolveAsync("opencode", CancellationToken.None), Is.Null);
+    }
+
+    [Test]
     public async Task ResolveAsync_usesConfiguredAbsoluteExecutable()
     {
         var command = RootedShellCommand();

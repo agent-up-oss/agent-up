@@ -107,6 +107,7 @@ public sealed class CapabilityModuleService(
             stored[spec.Key] = trimmed;
         }
 
+        errors.AddRange(module.ValidateSettings(stored));
         if (errors.Count > 0)
             return new CapabilityChangeResult(CapabilityChangeStatus.Invalid, ToDto(module, EnabledIds()), errors);
 
@@ -177,7 +178,9 @@ public sealed class CapabilityModuleService(
         if (agent is null)
             return null;
 
-        var launched = agent.Launch(settings.Read(agent.Identity.Id));
+        var values = settings.Read(agent.Identity.Id);
+        if (agent.ValidateSettings(values).Count > 0) return null;
+        var launched = agent.Launch(values);
         var environment = launched.Environment;
         if (!nix.IsAvailable)
             return new CapabilityLaunchPlan(launched.FileName, Environment: environment, Arguments: launched.Arguments);
@@ -240,7 +243,7 @@ public sealed class CapabilityModuleService(
     private static IReadOnlyList<string> MissingSettingLabels(ICapability module, IReadOnlyDictionary<string, string> values)
     {
         var keys = CapabilitySettingSpec.MissingRequired(module.Settings, values);
-        return module.Settings.Where(spec => keys.Contains(spec.Key)).Select(spec => spec.Label).ToArray();
+        return [.. module.Settings.Where(spec => keys.Contains(spec.Key)).Select(spec => spec.Label), .. module.ValidateSettings(values)];
     }
 
     private static bool IsHttpUrl(string value)

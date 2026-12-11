@@ -43,6 +43,8 @@ Package, frontend, payload, au-check, JetBrains plugin, and verdict uploads go t
 
 Source gates release only. No other domain waits for a source suite or for coverage, so a failing test never hides what a behavior leg would have shown. `AgentUp.Architecture.Tests` `CiBehaviorMatrix` enforces that.
 
+The .NET coverage gates run after all source suites complete successfully. Failed suites still publish their available TRX and hang diagnostics. Patch coverage uses the event’s base commit on pull requests and merge groups, and the previous tip on pushes to `main`.
+
 Long legs keep their steps in a composite action under `.github/actions/`, so a matrix entry stays one readable block: `build-payloads`, `source-coverage`, `sign-in-web`, `sign-in-android`, `sign-in-ios`, `mobile-ios-boot`, `mobile-store-android` and `mobile-store-ios`.
 
 ## Releases
@@ -53,7 +55,7 @@ Release and Mobile release sit on one tier and wait for the same two jobs, Behav
 - Other branches do not push. They run as `pull_request` against the merge with their base, so they cannot publish.
 - **Mobile release** runs on a `workflow_dispatch` whose `mobile-channel` is `beta` or `prod`. It has one leg per platform `mobile-platforms` names, and uploads the binaries the Mobile store legs built to Google Play and App Store Connect.
 
-A dispatch never reaches Release, and a push never reaches Mobile release. A dispatch with `mobile-channel: none` runs the matrix and ships nothing. Push and dispatch runs never cancel, so a Release or Mobile release is not cut off; a second one on the same ref waits. Pull requests still cancel. A branch with an open pull request runs once, as that pull request's merge commit.
+A dispatch never reaches Release, and a push never reaches Mobile release. A dispatch with `mobile-channel: none` runs the matrix and ships nothing. Push and dispatch runs never cancel, so a Release or Mobile release is not cut off; a second one on the same ref waits. Pull requests still cancel. An open pull request runs on its synthetic merge commit. When GitHub merge queue is enabled for `main`, require **Behavior matrix** on the queue as well. The `merge_group` event runs the same matrix on the queued merge against the current base, including any earlier entries in the group. Release publishes only after the push to `main`.
 
 Every product release requires `agent-up-web.tar.gz`, exported from `AgentUp.Mobile` in Build · deployable web frontend. The archive contains the static site at its root, including the hydration bundle; extract it into a static host’s document root. Release preparation includes it in `manifest.json` and `checksums.sha256` and fails if it is absent.
 
@@ -75,7 +77,7 @@ A leg that cannot run on some events declares `skippable` with the reason. Only 
 - Every job other than Plan, Behavior matrix, Release and Mobile release is a stage.
 - Every matrix `include` entry is a declared leg, and every leg is an `include` entry.
 - Every leg records its verdict last, even when it failed, and records the job's status or a declared skip.
-- Behavior matrix waits for every stage. Release runs only on pushes to `main` and Mobile release only on dispatches, and both wait for exactly the same jobs. Push is `main` only; other branches are `pull_request`.
+- Behavior matrix waits for every stage. Release runs only on pushes to `main` and Mobile release only on dispatches, and both wait for exactly the same jobs. Push is `main` only. Pull-request and merge-queue checks use GitHub’s proposed merge commit.
 
 ### Adding a leg
 
@@ -126,7 +128,7 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 | Runtime capabilities | Nix, Docker, Postgres | `run-runtime-capability-e2e.sh` |
 | Loop soak | none | `run-loop-soak.sh` |
 
-Both Forgejo legs prepare the same digest-pinned image before starting tests. `pull-forgejo-image.mjs` reuses that exact local image or retries transient registry failures (HTTP 429/5xx, network interruption, or a pull timeout) at most five times, with a 60-second limit per command and exponential backoff. Authentication and missing-image errors fail immediately. Tests and their assertions are never retried. The live fixture waits until Forgejo reports the first `main` push as a nonempty repository with `main` as its default branch before pushing `topic`, so first-push initialization cannot race the topic push.
+Both Forgejo legs prepare the same image from `data.forgejo.org` by digest before starting tests. `pull-forgejo-image.mjs` reuses that exact local image or retries transient registry failures (HTTP 429/5xx, network interruption, or a pull timeout) at most five times, with a 60-second limit per command and exponential backoff. Authentication and missing-image errors fail immediately. Tests and their assertions are never retried. The live fixture waits until Forgejo reports the first `main` push as a nonempty repository with `main` as its default branch before pushing `topic`, so first-push initialization cannot race the topic push.
 
 ## Desktop
 

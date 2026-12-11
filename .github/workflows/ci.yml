@@ -32,6 +32,8 @@ on:
     branches:
       - main
   pull_request:
+  merge_group:
+    types: [checks_requested]
   # A dispatch runs the whole matrix. With a mobile channel it then ships the Mobile store
   # binaries that run built; it never runs Release, which belongs to pushes to main.
   workflow_dispatch:
@@ -343,6 +345,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 xvfb x11-apps libxtst6 nmap bubblewrap
 
       - name: Run every .NET suite with coverage
+        id: dotnet-tests
         if: ${{ matrix.leg == 'dotnet' }}
         run: ./.github/scripts/run-dotnet-tests.sh
 
@@ -355,8 +358,10 @@ jobs:
           reporter: dotnet-trx
 
       - name: Judge patch and slice coverage
-        if: ${{ !cancelled() && matrix.leg == 'dotnet' }}
+        if: ${{ !cancelled() && steps.dotnet-tests.outcome == 'success' }}
         uses: ./.github/actions/source-coverage
+        env:
+          AGENTUP_COVERAGE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         with:
           codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
