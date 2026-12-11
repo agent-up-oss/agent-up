@@ -9,6 +9,21 @@ namespace AgentUp.Server.Tests.Features.Capabilities.Unit;
 public sealed class CapabilityModuleServiceTests
 {
     [Test]
+    public void Invalid_agent_settings_are_rejected_before_persistence_and_legacy_values_do_not_break_launch_reads()
+    {
+        var store = new CapabilityModuleHarness.MemorySettings();
+        var service = CapabilityModuleHarness.CreateService(enabled: true,
+            modules: [new AgentUp.Capabilities.Opencode.Features.OpencodeCapability.Services.OpencodeAgentCapability()], settings: store);
+        var result = service.UpdateSettings("opencode", new Dictionary<string, string?> { ["contextWindow"] = "abc" });
+        Assert.That(result.Status, Is.EqualTo(CapabilityChangeStatus.Invalid));
+        Assert.That(store.Read("opencode"), Is.Empty);
+        store.Write("opencode", new Dictionary<string, string> { ["endpoint"] = "http://model.test", ["model"] = "model", ["contextWindow"] = "abc" });
+        Assert.That(service.Readiness("opencode")!.CanRun, Is.False);
+        Assert.That(service.AgentLaunch("opencode"), Is.Null);
+        Assert.That(service.List().Single().State, Is.EqualTo(CapabilityModuleStates.NeedsSetup));
+    }
+
+    [Test]
     public void List_shows_every_built_in_capability_whether_or_not_it_is_enabled()
     {
         var service = CapabilityModuleHarness.CreateService(modules: [CapabilityModuleHarness.Dotnet(), Forge()]);

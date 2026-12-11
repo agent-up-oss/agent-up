@@ -5,6 +5,7 @@ namespace AgentUp.Server.Tests.Support;
 
 internal sealed class StubForgeCapability : IForgeCapability
 {
+    public Action? BeforePullRead { get; set; }
     public List<string> ClosedProposals { get; } = [];
     public Exception? CloseFailure { get; set; }
     public Task CloseProposalAsync(ForgeRequest request, string number, CancellationToken cancellationToken = default)
@@ -149,6 +150,7 @@ internal sealed class StubForgeCapability : IForgeCapability
 
     public Task<IReadOnlyList<ForgePullRequest>> ListPullRequestsAsync(ForgeRequest request, CancellationToken cancellationToken = default)
     {
+        BeforePullRead?.Invoke();
         LastToken = request.Token;
         LastEndpointUrl = request.EndpointUrl;
         return ListPullRequestsFailure is not null

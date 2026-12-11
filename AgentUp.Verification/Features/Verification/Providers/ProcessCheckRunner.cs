@@ -66,7 +66,7 @@ public sealed class ProcessCheckRunner : ICheckRunner
             return startInfo;
         }
 
-        startInfo.FileName = "/bin/bash";
+        startInfo.FileName = "bash";
         startInfo.ArgumentList.Add("-lc");
         startInfo.ArgumentList.Add(command);
         return startInfo;

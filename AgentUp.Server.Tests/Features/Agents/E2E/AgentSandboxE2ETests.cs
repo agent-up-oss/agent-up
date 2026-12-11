@@ -325,14 +325,14 @@ public sealed class AgentSandboxE2ETests
                     written.write(f"http://127.0.0.1:{server.server_address[1]}")
                 server.serve_forever()
                 """);
-            var start = new ProcessStartInfo("/usr/bin/python3", [script])
+            var start = new ProcessStartInfo("python3", [script])
             {
                 UseShellExecute = false,
                 RedirectStandardError = true,
                 RedirectStandardOutput = true
             };
             start.Environment.Clear();
-            start.Environment["PATH"] = "/usr/bin:/bin";
+            start.Environment["PATH"] = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
             start.Environment["PYTHONUNBUFFERED"] = "1";
             start.Environment["HIT_LOG"] = hits;
             start.Environment["URL_FILE"] = urlFile;

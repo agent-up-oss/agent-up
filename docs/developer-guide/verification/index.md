@@ -6,6 +6,8 @@ title: Verification
 
 # Verification
 
+Checks run through `cmd.exe` on Windows and Bash resolved through `PATH` on Unix, including Nix hosts without `/bin/bash`. Quote shell metacharacters inside command arguments; a .NET filter containing `&` must be one quoted argument.
+
 <DocWhat>
 Verification maps changed paths to named checks, runs those checks, and records receipts. It owns the `verification` and `coverage` objects in `agent-up.json` and the receipt ledger.
 

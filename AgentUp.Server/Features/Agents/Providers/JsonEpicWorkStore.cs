@@ -44,7 +44,8 @@ public sealed class JsonEpicWorkStore : IEpicWorkStore
                     && item.Repository == receipt.Repository
                     && item.EpicNumber == receipt.EpicNumber
                     && item.MergedPullNumber == receipt.MergedPullNumber
-                    && item.Outcome == receipt.Outcome))
+                    && item.Outcome == receipt.Outcome
+                    && item.ModuleId == receipt.ModuleId && item.SourceOrigin == receipt.SourceOrigin))
                 .ToList();
             receipts.Add(receipt);
             Write(state with { Receipts = receipts });

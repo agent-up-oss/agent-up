@@ -11,6 +11,21 @@ namespace AgentUp.Server.Tests.Features.TaskSource.Unit;
 public sealed class TaskSourceServiceTests
 {
     [Test]
+    public async Task ReadIssue_uses_only_the_named_workspace_connection_and_reads_closed_tickets()
+    {
+        var credentials = new MemoryTaskSourceCredentialStore();
+        credentials.Write("bob", new TaskSourceCredential("bob-token", "https://bob.example.test", "github"));
+        credentials.Write("frank", new TaskSourceCredential("frank-token", "https://other.example.test", "github"));
+        var forge = new StubForgeCapability { Issues = [new ForgeIssue("301", 301, "Task", "", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "https://bob.example.test/301", MilestoneNumber: 3, State: "closed")] };
+        var service = Service(forge, credentials);
+        var issue = await service.ReadIssueAsync("bob", "acme", "widgets", 301, CancellationToken.None);
+        Assert.That(issue!.MilestoneNumber, Is.EqualTo(3));
+        Assert.That(forge.LastToken, Is.EqualTo("bob-token"));
+        Assert.That(forge.LastEndpointUrl, Is.EqualTo("https://bob.example.test"));
+        Assert.That(await service.ReadIssueAsync("unknown", "acme", "widgets", 301, CancellationToken.None), Is.Null);
+    }
+
+    [Test]
     public void DescribeListsEachTeamMemberAndNeverAToken()
     {
         var described = Service().Describe();

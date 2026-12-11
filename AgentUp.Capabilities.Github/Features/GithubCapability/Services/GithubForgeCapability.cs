@@ -6,6 +6,8 @@ namespace AgentUp.Capabilities.Github.Features.GithubCapability.Services;
 
 public sealed class GithubForgeCapability : IForgeCapability
 {
+    public Task<ForgeIssue?> ReadIssueAsync(ForgeRequest request, int number, CancellationToken cancellationToken = default)
+        => _api.ReadIssueAsync(request, number, cancellationToken);
     public const string PackageId = "github";
     public const string PackageVersion = "1.0.0";
 

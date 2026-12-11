@@ -7,6 +7,18 @@ namespace AgentUp.Capabilities.Opencode.Tests.Features.OpencodeCapability.Unit;
 [TestFixture]
 public sealed class OpencodeAgentCapabilityTests
 {
+    [TestCase("bad", "8192")]
+    [TestCase("32768", "")]
+    [TestCase("", "8192")]
+    [TestCase("1024", "1024")]
+    public void Settings_validation_reports_invalid_limits_without_launching(string context, string output)
+    {
+        var settings = Configured();
+        settings["contextWindow"] = context;
+        settings["outputTokens"] = output;
+        Assert.That(new OpencodeAgentCapability().ValidateSettings(settings), Has.Count.EqualTo(1));
+    }
+
     [Test]
     public void Launch_reserves_output_tokens_within_the_configured_context_window()
     {

@@ -8,6 +8,55 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 public sealed class TaskQueueServiceTests
 {
     [Test]
+    public void At_the_limit_a_known_head_does_not_spend_another_attempt_but_a_new_head_is_refused()
+    {
+        var queue = InReview();
+        for (var attempt = 2; attempt <= 10; attempt++)
+            queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", $"head-{attempt}");
+        Assert.That(queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", "head-9"), Is.True);
+        Assert.That(queue.Get("acme", "widgets", "1")!.SubmissionCount, Is.EqualTo(10));
+        Assert.That(queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", "unseen"), Is.False);
+    }
+
+    [Test]
+    public void Repeated_heads_open_new_reviews_without_exhausting_the_submission_budget()
+    {
+        var queue = InReview();
+        for (var revision = 0; revision < 20; revision++)
+            queue.Pushed("acme", "widgets", "1", revision % 2 == 0 ? "A" : "B");
+        var task = queue.Get("acme", "widgets", "1")!;
+        Assert.That(task.Proposal!.Revision, Is.GreaterThan(10));
+        Assert.That(task.SubmissionCount, Is.LessThanOrEqualTo(3));
+        Assert.That(task.Stage, Is.EqualTo(TaskStage.InReview));
+        var rejected = queue.Review("acme", "widgets", "1", new TaskReview("reviewer", TaskReviewVerdict.RequestChanges, task.Proposal.Revision, "Changes", Dev), [Dev]);
+        Assert.That(rejected!.Stage, Is.EqualTo(TaskStage.ChangesRequested));
+    }
+
+    [Test]
+    public void Stale_host_reads_do_not_rewind_the_head_or_spend_the_budget()
+    {
+        var queue = InReview();
+        var old = queue.Get("acme", "widgets", "1")!;
+        queue.Pushed("acme", "widgets", "1", "newer");
+        var current = queue.Get("acme", "widgets", "1")!;
+        Assert.That(queue.Pushed("acme", "widgets", "1", "stale", old.Proposal!.Revision), Is.Null);
+        Assert.That(queue.Get("acme", "widgets", "1"), Is.EqualTo(current));
+    }
+
+    [Test]
+    public void Late_ci_does_not_replace_the_authors_current_task()
+    {
+        var queue = InReview();
+        var first = queue.Get("acme", "widgets", "1")!;
+        queue.Review("acme", "widgets", "1", new TaskReview("reviewer", TaskReviewVerdict.Approve, first.Proposal!.Revision, "Good", Dev), [Dev]);
+        queue.Enqueue(Task("2", 2));
+        queue.TryClaim("bob", "acme", "widgets", "2");
+        queue.Begin("bob", "acme", "widgets", "2", "main");
+        Assert.That(queue.ChecksFailed("acme", "widgets", "1", first.Proposal.Head!), Is.Null);
+        Assert.That(queue.Held("bob")!.Id, Is.EqualTo("2"));
+    }
+
+    [Test]
     public void Restart_preserves_legacy_feedback_without_a_submitted_proposal()
     {
         var store = new MemoryTaskQueueStore();

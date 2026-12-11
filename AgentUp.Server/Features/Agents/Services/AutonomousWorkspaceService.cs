@@ -28,10 +28,22 @@ public sealed class AutonomousWorkspaceService(
     IAssignedEpicQueue? epics = null)
 {
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _runs = new(StringComparer.Ordinal);
+    private bool _observingStops;
+
+    private void ObserveStops()
+    {
+        lock (_runs)
+        {
+            if (_observingStops) return;
+            scheduling.StopRequested += workspaceId => Deactivate(workspaceId);
+            _observingStops = true;
+        }
+    }
     private readonly Func<CancellationToken, Task> _waitForWork = waitForWork ?? (token => Task.Delay(TimeSpan.FromSeconds(30), token));
 
     public AutonomousWorkspaceService ReconcileAfterRestart()
     {
+        ObserveStops();
         var running = _runs.Keys.ToArray();
         foreach (var run in _runs.Values)
             run.Cancel();
@@ -149,6 +161,7 @@ public sealed class AutonomousWorkspaceService(
             AutonomyActive = true,
             Loop = new LoopStatusSnapshot(true, "running", null, null, null, null, [])
         });
+        ObserveStops();
         var lifetime = new CancellationTokenSource();
         if (_runs.TryRemove(workspaceId, out var previous))
             previous.Cancel();
@@ -278,7 +291,7 @@ public sealed class AutonomousWorkspaceService(
 
                 Record(workspaceId, "running", task, null, null, null, []);
                 progress.Reset(workspaceId);
-                var policy = new DeclaredPermissionPolicy(current.PolicyRules);
+                var policy = new WorkspacePermissionPolicy(settings, workspaceId);
                 string prompt;
                 if (pipeline is not null)
                 {
@@ -316,6 +329,13 @@ public sealed class AutonomousWorkspaceService(
                     await _waitForWork(cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!autonomy.ServerEnabled) break;
+                    current = settings.Get(workspaceId);
+                    var grants = TeamMemberGrants.For(current.Member);
+                    if (current.PolicyRules.Count == 0 || current.PolicyRules.Any(rule => grants.Exceeds(rule) is not null))
+                    {
+                        result = result with { Terminal = LoopTerminal.BlockedPolicy, StopReason = "policy", BlockReason = "The recovery permission policy was revoked or is no longer valid." };
+                        break;
+                    }
                     var rescheduled = await scheduling.ScheduleAsync(workspaceId, bound, cancellationToken);
                     if (rescheduled.Error is not null) break;
                     if (pipeline is not null)

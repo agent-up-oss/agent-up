@@ -493,7 +493,12 @@ public sealed class ForgeService(
             return null;
 
         var remote = remotes.Resolve(workspace.WorktreePath);
-        return remote is null ? null : new ForgeRepositoryDto(remote.Owner, remote.Repository);
+        if (remote is null) return null;
+        var forge = ResolveForge(packages.ListForges(), remote);
+        var hostUrl = Uri.TryCreate(remote.RemoteUrl, UriKind.Absolute, out var remoteUri) && remoteUri.Scheme is "http" or "https"
+            ? remoteUri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped)
+            : Uri.TryCreate(forge?.Host.OAuthAuthorizeUrl, UriKind.Absolute, out var forgeUri) ? forgeUri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped) : null;
+        return new ForgeRepositoryDto(remote.Owner, remote.Repository, forge?.Identity.Id, hostUrl);
     }
 
     private async Task<(IForgeCapability Forge, ForgeRequest Request)?> RequestForAsync(

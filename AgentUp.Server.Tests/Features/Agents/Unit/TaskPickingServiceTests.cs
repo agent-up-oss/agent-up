@@ -20,6 +20,18 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 public sealed class TaskPickingServiceTests
 {
     [Test]
+    public async Task Workspace_pick_retains_host_identity_and_the_tickets_epic_link()
+    {
+        var team = await TaskTeamComposition.ComposeAsync(null);
+        team.Forge.Issues = [Issue("I-57", 57) with { MilestoneNumber = 3 }];
+        var picking = new TaskPickingService(team.Queue, team.Host, team.Source);
+        var task = await picking.PickAsync(team.Bob, "I-57", null);
+        Assert.That(task!.SourceModuleId, Is.EqualTo("github"));
+        Assert.That(task.SourceOrigin, Is.EqualTo("https://example.test"));
+        Assert.That(task.EpicNumber, Is.EqualTo(3));
+    }
+
+    [Test]
     public async Task PickAsync_takesAnIssueFromTheStoredTokenWhenNoWorkspaceIsNamed()
     {
         var (picking, queue) = Arrange(Issue("I-57", 57));

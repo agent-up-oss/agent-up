@@ -45,8 +45,15 @@ namespace AgentUp.Server.Features.Agents.Models;
         string? PmReviewerWorkspaceId = null,
         string? SecurityResearcherWorkspaceId = null,
         string? DeclineReason = null,
-        bool DeclineClosed = false)
+        bool DeclineClosed = false,
+        IReadOnlyList<string>? SubmittedHeads = null,
+        int LegacySubmissionCount = 0,
+        string? SourceModuleId = null,
+        string? SourceOrigin = null,
+        int? EpicNumber = null)
     {
+    [JsonIgnore]
+    public int SubmissionCount => SubmittedHeads is null ? Proposal?.Revision ?? 0 : LegacySubmissionCount + SubmittedHeads.Count;
     /// <summary>The reviews of the revision now open, which are the only ones that decide anything.</summary>
     [JsonIgnore]
     public IReadOnlyList<TaskReview> CurrentReviews =>

@@ -46,6 +46,19 @@ public sealed class OpencodeAgentCapability(OpencodeConfigProvider config) : IAg
 
     public AgentLoginSpec? Login => null;
 
+    public IReadOnlyList<string> ValidateSettings(IReadOnlyDictionary<string, string> settings)
+    {
+        try
+        {
+            config.Write("", "", false, TokenLimit(settings, "contextWindow"), TokenLimit(settings, "outputTokens"));
+            return [];
+        }
+        catch (InvalidOperationException failure)
+        {
+            return [failure.Message];
+        }
+    }
+
     public AgentLaunchResult Launch(IReadOnlyDictionary<string, string> settings)
     {
         var endpoint = Value(settings, EndpointKey) ?? "";

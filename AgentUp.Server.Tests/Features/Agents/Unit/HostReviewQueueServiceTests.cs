@@ -22,6 +22,19 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 public sealed class HostReviewQueueServiceTests
 {
     [Test]
+    public async Task SyncAsync_does_not_rewind_a_proposal_adopted_while_the_host_read_was_in_flight()
+    {
+        var host = await HostAsync(TeamMemberKind.DevReviewer, Pull("feature", "main", "aaa"));
+        host.Forge.BeforePullRead = () => host.Queue.AdoptProposal(new QueuedTask("42", "acme", "widgets", 42,
+            "Product cards", "", "https://example.test/42", DateTimeOffset.UnixEpoch, Stage: TaskStage.InReview,
+            Proposal: new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "bbb")));
+        await host.Sync.SyncAsync(host.WorkspaceId, CancellationToken.None);
+        var task = host.Queue.List().Single();
+        Assert.That(task.Proposal!.Head, Is.EqualTo("bbb"));
+        Assert.That(task.SubmissionCount, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task SyncAsync_adoptsAWaitingPullOnTheWorkspaceRepository()
     {
         var host = await HostAsync(TeamMemberKind.DevReviewer, Pull("feature", "main", "aaa"));
@@ -279,13 +292,14 @@ public sealed class HostReviewQueueServiceTests
         return new Host(
             workspace.Id,
             queue,
-            new HostReviewQueueService(queue, new TaskSourceController(source), forgeController, settings));
+            new HostReviewQueueService(queue, new TaskSourceController(source), forgeController, settings), forge);
     }
 
     private sealed record Host(
         string WorkspaceId,
         TaskQueueService Queue,
-        HostReviewQueueService Sync);
+        HostReviewQueueService Sync,
+        StubForgeCapability Forge);
 
     private sealed class MemoryTaskQueueStore : ITaskQueueStore
     {

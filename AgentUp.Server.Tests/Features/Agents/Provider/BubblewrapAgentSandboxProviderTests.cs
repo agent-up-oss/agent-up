@@ -12,6 +12,16 @@ namespace AgentUp.Server.Tests.Features.Agents.Provider;
 public sealed class BubblewrapAgentSandboxProviderTests
 {
     [Test]
+    public void Prepare_does_not_bind_an_interpreter_symlink_again_inside_its_bound_readonly_directory()
+    {
+        using var host = new SandboxHost(withBubblewrap: true);
+        var interpreter = host.Link("python3", Path.Join(host.Tools, "python3.14"));
+        var launch = host.Prepare(TeamMemberGrants.Author);
+        Assert.That(BindOf(launch, host.Tools), Is.EqualTo("--ro-bind"));
+        Assert.That(BindOf(launch, interpreter), Is.Null);
+    }
+
+    [Test]
     public void Prepare_refusesToStartWithoutBubblewrap()
     {
         using var host = new SandboxHost(withBubblewrap: false);
@@ -288,7 +298,7 @@ public sealed class BubblewrapAgentSandboxProviderTests
         Assert.Multiple(() =>
         {
             Assert.That(BindOf(launch, "/usr/bin/env"), Is.EqualTo("--ro-bind"));
-            Assert.That(BindOf(launch, Path.Join(host.Tools, "node")), Is.EqualTo("--ro-bind"));
+            Assert.That(BindOf(launch, host.Tools), Is.EqualTo("--ro-bind"));
             Assert.That(launch.Arguments, Does.Not.Contain("/usr/bin"));
         });
     }

@@ -34,6 +34,7 @@ public sealed class HostReviewQueueService(
         if (identity is not { Connected: true, ModuleId.Length: > 0 })
             return;
 
+        var beforeRead = queue.List();
         var pulls = await source.ListPullsAsync(identity.ModuleId, repository.Owner, repository.Repository, cancellationToken);
 
         var reviewKind = TeamRoles.ReviewKindName(kind);
@@ -46,9 +47,12 @@ public sealed class HostReviewQueueService(
                 continue;
             if (!string.Equals(pull.HeadOwner ?? repository.Owner, repository.Owner, StringComparison.OrdinalIgnoreCase))
                 continue;
-            var adopted = queue.AdoptProposal(ToTask(repository, pull));
-            if (pull.HeadSha is { Length: > 0 })
-                queue.Pushed(adopted.Owner, adopted.Repository, adopted.Id, pull.HeadSha);
+            var adopted = queue.AdoptProposal(ToTask(repository, pull) with
+                { SourceModuleId = identity.ModuleId, SourceOrigin = TaskSourceHost.Origin(identity.EndpointUrl) });
+            var previous = beforeRead.FirstOrDefault(task => task.Owner == adopted.Owner && task.Repository == adopted.Repository && task.Id == adopted.Id);
+            if (previous is not null && pull.HeadSha is { Length: > 0 })
+                queue.Pushed(adopted.Owner, adopted.Repository, adopted.Id, pull.HeadSha,
+                    previous.Proposal?.Revision ?? 0);
         }
     }
 

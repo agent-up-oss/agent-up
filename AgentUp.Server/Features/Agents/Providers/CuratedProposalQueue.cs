@@ -69,7 +69,7 @@ public sealed class CuratedProposalQueue(
                 continue;
             var head = await git.ResolveCommitAsync(workspaceId, $"refs/remotes/origin/{task.Proposal.Branch}", cancellationToken);
             if (head is not null)
-                queue.Pushed(task.Owner, task.Repository, task.Id, head);
+                queue.Pushed(task.Owner, task.Repository, task.Id, head, task.Proposal.Revision);
         }
     }
 }

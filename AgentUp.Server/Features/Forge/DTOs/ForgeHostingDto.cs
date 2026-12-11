@@ -56,7 +56,7 @@ public sealed record ForgeLabelDto(string Name, string? Color);
 public sealed record ForgeCommentDto(string Id, string Author, string Body, DateTimeOffset CreatedAt, string Url);
 
 /// <summary>The owner and repository a workspace's checkout points at.</summary>
-public sealed record ForgeRepositoryDto(string Owner, string Repository);
+public sealed record ForgeRepositoryDto(string Owner, string Repository, string? ModuleId = null, string? Origin = null);
 
 public sealed record ForgeLoginStartDto(string AuthorizationUrl);
 

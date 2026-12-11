@@ -75,11 +75,17 @@ The Server pushes only `agent-up/` branches (`ForgeController.TaskBranchPrefix`)
 
 ## Submission budget and runtime recovery
 
-Each PR allows ten distinct submitted revisions: the initial submission and nine updates. Repeated notifications and submissions of the same head do not consume another attempt. The tenth revision can still pass; while its review or checks are pending, the Server waits. A request for changes or failing CI on that revision declines the task, removes it from the active queue, and releases its author. A further submission is refused. Declined tasks remain persisted so host sync and restarts cannot requeue them.
+Each PR allows ten distinct submitted heads: the initial submission and nine new heads. Review revision numbers advance whenever a branch moves, but returning to a previously submitted head does not spend the submission budget. The known heads persist across restarts. Legacy tasks retain their previous submission count conservatively because their old head history is unavailable. Host reads carry the revision observed before the read; stale results cannot rewind a newer head or spend attempts. The tenth distinct submission can still pass; while its review or checks are pending, the Server waits. A request for changes or failing CI on it declines the task, removes it from the active queue, and releases its author. Declined tasks remain persisted so host sync and restarts cannot requeue them.
 
 The Server closes the declined PR through its forge capability. If the host is temporarily unavailable, closure remains pending and is retried during the author's queue polling without restarting the task. Once closed, a ticket linked to an epic creates an assessment for the epic manager: rewrite its acceptance criteria or split it into smaller follow-up tickets, rather than retrying the original. This assessment does not require starting the rejected application.
 
+Closure timeouts leave a pending decline and do not prevent accepted-review cleanup; caller cancellation still propagates. Deliberate release clears a declined task's holder without removing its tombstone, so another member can retry closure. Tasks retain their source module, host origin and epic link. Epic assessment ids and receipts include host identity. Missing epic links are read from the specific issue number through that manager's own host connection, including closed issues outside the open-issue page.
+
+A late CI failure on an approved task waits while its author holds another unfinished task. When resuming requested changes, the Server restores that task's branch first and refuses to switch away from another task's dirty worktree. Submission also checks the active run's task identity.
+
 Runtime recovery has a separate budget of three delayed retries for a lost session, an unavailable upstream, a prefill memory guard rejection, or a compaction output limit. A compaction failure opens a fresh session for the same task while preserving the previous session's history. Policy denials, task failures, cancellation, and operator stops do not trigger recovery. Exhausting runtime recovery stops the run and preserves its task hold; it does not consume PR submissions. OpenCode's optional context and output token settings let operators match the model's capacity.
+
+Each permission is evaluated against the current saved workspace grants. Recovery rechecks those grants before restarting; clearing them blocks recovery. Explicitly stopping the agent cancels its autonomous run, including pending backoff, so recovery cannot restart an operator-stopped agent.
 
 ## Roles
 

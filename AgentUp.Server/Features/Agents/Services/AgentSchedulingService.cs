@@ -14,6 +14,7 @@ namespace AgentUp.Server.Features.Agents.Services;
 
 public sealed class AgentSchedulingService : IAsyncDisposable
 {
+    public event Action<string>? StopRequested;
     private readonly WorkspaceQueryController workspaces;
     private readonly IAgentProcessFactory processes;
     private readonly AgentCommandProvider commands;
@@ -845,6 +846,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
 
     public async Task<AgentActionResult> StopAsync(string workspaceId, CancellationToken cancellationToken)
     {
+        StopRequested?.Invoke(workspaceId);
         var gate = LifecycleGate(workspaceId);
         await gate.WaitAsync(cancellationToken);
         try { return await StopCoreAsync(workspaceId, cancellationToken); }

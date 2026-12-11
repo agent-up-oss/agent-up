@@ -12,6 +12,15 @@ namespace AgentUp.Capabilities.Github.Features.GithubCapability.Providers;
 /// </summary>
 public sealed class GithubApiProvider(HttpMessageHandler? handler = null, string? apiBaseUrl = null)
 {
+    public async Task<ForgeIssue?> ReadIssueAsync(ForgeRequest request, int number, CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(request.Token, request.EndpointUrl);
+        using var response = await client.GetAsync($"repos/{request.Owner}/{request.Repository}/issues/{number}", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        var issue = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
+        return Issues(JsonSerializer.SerializeToElement(new[] { issue })).SingleOrDefault();
+    }
     public async Task CloseProposalAsync(ForgeRequest request, string number, CancellationToken cancellationToken)
     {
         using var client = CreateClient(request.Token, request.EndpointUrl);

@@ -55,6 +55,8 @@ public sealed class AgentCommandProvider(
 
     private Task<AgentCommand?> ResolveCommandAsync(string agent, CancellationToken cancellationToken)
     {
+        if (packages?.Readiness(agent) is { Enabled: true, MissingSettings.Count: > 0 })
+            return Task.FromResult<AgentCommand?>(null);
         var configured = WithCapabilityLaunch(agent, ReadConfigured(agent));
         if (configured is not null && Path.IsPathRooted(configured.FileName))
             return Task.FromResult(IsExecutable(configured.FileName) ? configured : null);
@@ -74,6 +76,7 @@ public sealed class AgentCommandProvider(
 
     private bool IsLaunchExecutableAvailable(string agent)
     {
+        if (packages?.Readiness(agent) is { Enabled: true, MissingSettings.Count: > 0 }) return false;
         var configured = ReadConfigured(agent);
         if (configured is not null && Path.IsPathRooted(configured.FileName))
             return IsAvailableCommand(configured.FileName);
