@@ -7,6 +7,31 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class TaskQueueServiceTests
 {
+    [Test]
+    public void Restart_preserves_legacy_feedback_without_a_submitted_proposal()
+    {
+        var store = new MemoryTaskQueueStore();
+        store.Write([Task("1", 1) with { Stage = TaskStage.ChangesRequested }]);
+        var queue = new TaskQueueService(store);
+
+        Assert.That(queue.List().Single().Stage, Is.EqualTo(TaskStage.ChangesRequested));
+        Assert.That(queue.Declined(), Is.Empty);
+    }
+
+    [Test]
+    public void External_push_beyond_the_budget_is_declined_without_offering_another_review()
+    {
+        var queue = InReview();
+        for (var attempt = 2; attempt <= 10; attempt++)
+            queue.Propose("bob", "acme", "widgets", "1", "7", "url", "topic", "main", $"head-{attempt}");
+
+        var pushed = queue.Pushed("acme", "widgets", "1", "head-11");
+
+        Assert.That(pushed!.Stage, Is.EqualTo(TaskStage.Declined));
+        Assert.That(queue.List(), Is.Empty);
+        Assert.That(queue.TryClaimReview("reviewer", Dev, "acme", "widgets", "1"), Is.False);
+    }
+
     [TestCase(9, TaskStage.ChangesRequested)]
     [TestCase(10, TaskStage.Declined)]
     public void Rejected_revision_stops_only_at_the_submission_limit(int revision, TaskStage expected)

@@ -17,6 +17,19 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 public sealed class EpicQueueServiceTests
 {
     [Test]
+    public async Task Declined_task_survives_a_temporary_failure_reading_its_epic_tickets()
+    {
+        var tasks = new TaskQueueService(new MemoryTaskQueueStore());
+        tasks.Enqueue(new QueuedTask("I-7", "acme", "widgets", 7, "Say Ahoy", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
+            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "https://example.test/9", "topic", "main", 10), DeclineClosed: true));
+        var host = await HostAsync(TeamMemberKind.EpicManager, [], issuesFailure: new HttpRequestException("offline"), tasks: tasks);
+
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+        Assert.That(tasks.Declined(), Has.Count.EqualTo(1));
+        Assert.That(host.Store.Receipts(), Is.Empty);
+    }
+
+    [Test]
     public async Task Declined_task_queues_one_epic_rewrite_assessment_and_stays_assessed()
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());

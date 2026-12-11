@@ -24,6 +24,22 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class TaskPipelineServiceTests
 {
+    [Test]
+    public async Task Reviewer_closes_an_exhausted_proposal_that_has_no_author_workspace()
+    {
+        var team = await InReviewAsync();
+        var proposal = team.Queue.Get("acme", "widgets", "1")!.Proposal!;
+        for (var attempt = 2; attempt <= 10; attempt++)
+            team.Queue.Propose(team.Bob, "acme", "widgets", "1", proposal.Number, proposal.Url, proposal.Branch, "main", $"head-{attempt}");
+        team.Queue.Release("acme", "widgets", "1");
+
+        await team.Pipeline.FinishAsync(team.Lucy, Reviewer, Issue, Turn("Split this task.\nVERDICT: REQUEST_CHANGES"), CancellationToken.None);
+
+        Assert.That(team.Queue.Declined().Single().DeclineClosed, Is.True);
+        Assert.That(team.Forge.ClosedProposals, Is.EqualTo(new[] { proposal.Number }));
+        Assert.That(team.Forge.LastToken, Is.EqualTo("lucy-token"));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task Tenth_rejection_removes_author_work_and_retries_failed_host_closure(bool hostFails)
