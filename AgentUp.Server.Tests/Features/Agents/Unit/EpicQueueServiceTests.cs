@@ -22,7 +22,7 @@ public sealed class EpicQueueServiceTests
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());
         tasks.Enqueue(new QueuedTask("7", "acme", "widgets", 7, "Task", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
-            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "url", "topic", "main", 10), DeclineClosed: true,
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("url").From("topic").Revision(10).Build(), DeclineClosed: true,
             SourceModuleId: module, SourceOrigin: origin, EpicNumber: 3));
         var host = await HostAsync(TeamMemberKind.EpicManager, [], tasks: tasks);
         Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
@@ -45,7 +45,7 @@ public sealed class EpicQueueServiceTests
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());
         tasks.Enqueue(new QueuedTask("301", "acme", "widgets", 301, "Old task", "", "https://github.com/acme/widgets/issues/301", DateTimeOffset.UnixEpoch,
-            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "url", "topic", "main", 10), DeclineClosed: true,
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("url").From("topic").Revision(10).Build(), DeclineClosed: true,
             SourceModuleId: "github", SourceOrigin: "https://github.com", EpicNumber: 3));
         var host = await HostAsync(TeamMemberKind.EpicManager, [], tasks: tasks);
         Assert.That((await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None)).Single().Body, Does.Contain("301"));
@@ -56,7 +56,7 @@ public sealed class EpicQueueServiceTests
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());
         tasks.Enqueue(new QueuedTask("I-7", "acme", "widgets", 7, "Say Ahoy", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
-            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "https://example.test/9", "topic", "main", 10), DeclineClosed: true,
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("https://example.test/9").From("topic").Revision(10).Build(), DeclineClosed: true,
             SourceModuleId: "github", SourceOrigin: "https://github.com"));
         var host = await HostAsync(TeamMemberKind.EpicManager, [], issuesFailure: new HttpRequestException("offline"), tasks: tasks);
 
@@ -70,7 +70,7 @@ public sealed class EpicQueueServiceTests
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());
         tasks.Enqueue(new QueuedTask("I-7", "acme", "widgets", 7, "Say Ahoy", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
-            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "https://example.test/9", "topic", "main", 10),
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("https://example.test/9").From("topic").Revision(10).Build(),
             DeclineReason: "Submission limit reached", DeclineClosed: true, SourceModuleId: "github", SourceOrigin: "https://github.com"));
         var host = await HostAsync(TeamMemberKind.EpicManager, [], [Ticket(7, 3)], tasks: tasks);
         var work = await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None);

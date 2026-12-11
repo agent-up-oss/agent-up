@@ -1,3 +1,4 @@
+using AgentUp.Server.Tests.Support;
 using AgentUp.Server.Features.Agents.Interfaces;
 using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Agents.Services;
@@ -111,7 +112,7 @@ public sealed class TaskQueueServiceTests
     {
         var store = new MemoryTaskQueueStore();
         var task = Task("1", 1) with { HeldByWorkspaceId = "bob", Stage = TaskStage.ChangesRequested,
-            Proposal = new TaskProposal("7", "https://example.test/pulls/7", "topic", "main", 10, "head") };
+            Proposal = ServerDomain.TaskProposal().Numbered("7").At("https://example.test/pulls/7").From("topic").Revision(10).Head("head").Build() };
         store.Write([task]);
         var queue = new TaskQueueService(store);
         queue.Enqueue(task);
@@ -340,7 +341,7 @@ public sealed class TaskQueueServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(pushed!.Stage, Is.EqualTo(TaskStage.InReview));
-            Assert.That(pushed.Proposal, Is.EqualTo(new TaskProposal("7", "https://example.test/pulls/7", "agent-up/issue-1", "main", 2, "bbb")));
+            Assert.That(pushed.Proposal, Is.EqualTo(ServerDomain.TaskProposal().Numbered("7").At("https://example.test/pulls/7").From("agent-up/issue-1").Revision(2).Head("bbb").Build()));
             Assert.That(pushed.AwaitsReviewFrom("hector", Dev), Is.True);
             Assert.That(again, Is.Null, "the same head is the same revision");
         });
@@ -518,7 +519,7 @@ public sealed class TaskQueueServiceTests
         var task = Task("42", 42) with
         {
             Stage = TaskStage.InReview,
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "aaa"),
+            Proposal = ServerDomain.TaskProposal().Head("aaa").Build(),
             Reviews = [new TaskReview("hector", TaskReviewVerdict.Approve, 1, "", Dev)],
         };
 
@@ -536,7 +537,7 @@ public sealed class TaskQueueServiceTests
 
         var adopted = queue.AdoptProposal(Task("42", 42) with
         {
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "aaa"),
+            Proposal = ServerDomain.TaskProposal().Head("aaa").Build(),
             BaseBranch = "main"
         });
 
@@ -553,11 +554,11 @@ public sealed class TaskQueueServiceTests
         var queue = Queue();
         var first = queue.AdoptProposal(Task("42", 42) with
         {
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1)
+            Proposal = ServerDomain.TaskProposal().Build()
         });
         var second = queue.AdoptProposal(Task("42", 42) with
         {
-            Proposal = new TaskProposal("42", "https://example.test/42", "feature", "main", 1)
+            Proposal = ServerDomain.TaskProposal().Build()
         });
 
         Assert.Multiple(() =>
@@ -575,7 +576,7 @@ public sealed class TaskQueueServiceTests
 
         var adopted = queue.AdoptProposal(Task("pr-1", 1) with
         {
-            Proposal = new TaskProposal("7", "https://example.test/7", "feature", "main", 1)
+            Proposal = ServerDomain.TaskProposal().Numbered("7").At("https://example.test/7").Build()
         });
 
         Assert.That(adopted.Id, Is.EqualTo("1"));

@@ -161,7 +161,7 @@ public sealed class TaskPipelineServiceTests
             Assert.That(team.Git.CommittedMessage, Is.EqualTo("Say Ahoy (#1)\n\nReplaced Hello."));
             Assert.That(team.Transport.Pushed[^1], Is.EqualTo(("agent-up/issue-1", "bob-token")), "pushed with the author's own credential");
             Assert.That(task.Stage, Is.EqualTo(TaskStage.InReview));
-            Assert.That(task.Proposal, Is.EqualTo(new TaskProposal("42", "https://example.test/42", "agent-up/issue-1", "main", 1, team.Git.Commit)));
+            Assert.That(task.Proposal, Is.EqualTo(ServerDomain.TaskProposal().From("agent-up/issue-1").Head(team.Git.Commit).Build()));
             Assert.That(team.Progress.Satisfied(team.Bob, RoleTerminationKind.ProposalOpened), Is.True);
             Assert.That(team.Forge.TeamWrites, Does.Contain("bob-token: assign #42 -> bob"), "the proposal is assigned to its author too");
         });
@@ -255,7 +255,7 @@ public sealed class TaskPipelineServiceTests
             "https://example.test/42",
             DateTimeOffset.UnixEpoch,
             Stage: TaskStage.InReview,
-            Proposal: new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "aaa"),
+            Proposal: ServerDomain.TaskProposal().Head("aaa").Build(),
             BaseBranch: "main"));
         team.Forge.TeamWrites.Clear();
         var adopted = ServerDomain.Issue().Numbered(42).Titled("Product cards").Build();

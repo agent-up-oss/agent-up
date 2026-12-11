@@ -27,7 +27,7 @@ public sealed class HostReviewQueueServiceTests
         var host = await HostAsync(TeamMemberKind.DevReviewer, Pull("feature", "main", "aaa"));
         host.Forge.BeforePullRead = () => host.Queue.AdoptProposal(new QueuedTask("42", "acme", "widgets", 42,
             "Product cards", "", "https://example.test/42", DateTimeOffset.UnixEpoch, Stage: TaskStage.InReview,
-            Proposal: new TaskProposal("42", "https://example.test/42", "feature", "main", 1, "bbb")));
+            Proposal: ServerDomain.TaskProposal().Head("bbb").Build()));
         await host.Sync.SyncAsync(host.WorkspaceId, CancellationToken.None);
         var task = host.Queue.List().Single();
         Assert.That(task.Proposal!.Head, Is.EqualTo("bbb"));
