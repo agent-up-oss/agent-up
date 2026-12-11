@@ -1185,6 +1185,9 @@ is the worked example; [Testing](docs/developer-guide/repo/testing.md) has the d
 - Composition helpers such as `ServerTestComposition` compose services only, never test data,
   and take every parameter that changes behaviour under test explicitly rather than defaulting
   it internally.
+- Desktop headless tests share one Avalonia session. The assembly test action closes all
+  `AppDriver` windows after each test, releasing timers and subscriptions without rebuilding
+  the dispatcher or compositor.
 - Cover platform and CI branches through an injected capability provider, not `Assume.That`,
   `Assert.Ignore`, or another runtime skip: a test that decides it does not apply reports success
   without running. The runtime-skip baseline is empty; do not add entries.
