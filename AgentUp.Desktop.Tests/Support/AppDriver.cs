@@ -13,7 +13,15 @@ namespace AgentUp.Desktop.Tests.Support;
 
 internal sealed class AppDriver
 {
+    private static readonly List<MainWindow> OpenWindows = [];
     private readonly MainWindow _window;
+
+    internal static void CloseWindows()
+    {
+        foreach (var window in OpenWindows)
+            window.Close();
+        OpenWindows.Clear();
+    }
 
     public SidebarDriver Sidebar { get; }
     public ContentDriver Content { get; }
@@ -154,6 +162,7 @@ internal sealed class AppDriver
             : new MainWindow(serverHttp) { DataContext = vm };
         window.WebViewFactory = webViewFactory
             ?? (() => throw new InvalidOperationException("WebView not available in headless tests"));
+        OpenWindows.Add(window);
         window.Show();
 
         await vm.InitializeAsync();
