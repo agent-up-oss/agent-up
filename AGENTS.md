@@ -1495,6 +1495,8 @@ Read: `docs/user-docs/verification/index.md`, `docs/developer-guide/verification
 
 ## CI
 
+Android Gradle jobs use `.github/scripts/retry-android-gradle.sh` for bounded retries of plugin-portal misses and Sentry upload HTTP 5xx responses. Only plugin misses clear Gradle's negative cache. Sentry authentication failures and unrelated build failures fail immediately; exhausted retries preserve the failing exit code. See `docs/developer-guide/repo/mobile-store-release.md`.
+
 `.github/workflows/ci.yml` is the one pipeline for pull requests and `main`. It also builds the Mobile store binaries and, on a dispatch that names a mobile channel, ships them through Mobile release. Only `mobile-ios-certs.yaml`, the one-time Match bootstrap, stays separate. There is one job per domain - Plan, Build, Source, Backend, Desktop, Mobile, Docs and Installer - and every domain but Plan is a matrix whose entries are named `<Domain> · <what it proves>`. Only Build (on Plan) and Installer (on Build and Plan) wait for anything.
 
 Every matrix entry is a leg of `.github/behavior-matrix.json` and ends with `./.github/actions/record-verdict` under `if: always()`. The Behavior matrix job renders every leg and declared gap on the run summary, and fails when a leg failed or never ran. It is the required check. Push is `main` only. Other branches run as `pull_request` against the merge with their base, so a green PR is the tree `main` would have after merge. Release runs on a push to `main` (stable cut) and Mobile release on a dispatch that names a mobile channel, never both, and each needs only Behavior matrix and Plan. A leg may declare `skippable` with the reason; only such a leg may record a skipped verdict, and the summary names it as skipped, never as passed.

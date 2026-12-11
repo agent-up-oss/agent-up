@@ -21,6 +21,8 @@ Mobile release uploads exactly the binaries those legs built. It sits beside Rel
 
 Mobile typechecking, provider and script tests run in Source · TypeScript suites. The web export and `Examples/browser-sso` Playwright run in Mobile · Browser SSO front door; pin `@playwright/test` to 1.61.1 so Chromium installs on `ubuntu-latest` (26.04). SDK 58 custom `src/app/+html.tsx` must render `bodyNodes` from `useServerDocumentContext()` so the static HTML hydrates. Dependency installation runs the design-system generator with `--check` so stale committed outputs fail instead of being rewritten. It does not call semantic-release or use `.releaserc.json`. Android compiles on Ubuntu, with Gradle's repository retry window widened by `.github/scripts/configure-gradle-network.sh` and the whole Gradle command retried by `.github/scripts/retry-android-gradle.sh` because the Gradle Plugin Portal intermittently fails to serve the React Native plugin's `foojay-resolver-convention` on hosted runners. iOS compiles on the `xcode-27` image with Xcode 27.1 because CocoaPods and `xcodebuild` cannot run on Linux, App Store Connect requires the iOS 27 SDK from April 2027 (ITMS-90725; Xcode 26.4 ships the iOS 26.4 SDK), and `macos-latest` still carries Xcode 26. The older `macos-26` label sits in a thinner hosted pool that GitHub cancelled after about fifteen minutes with no runner.
 
+The Android Gradle retry wrapper also handles transient Sentry source-map upload HTTP 5xx responses, with at most three attempts by default. Sentry retries preserve Gradle's cache. Authentication errors and unrelated build failures are not retried, and an exhausted retry still fails the job with the command's exit code.
+
 ## Inputs
 
 Dispatch `ci.yml` with:
