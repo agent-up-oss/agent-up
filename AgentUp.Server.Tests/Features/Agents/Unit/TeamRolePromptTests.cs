@@ -173,7 +173,7 @@ public sealed class TeamRolePromptTests
         "https://example.test/issues/3", DateTimeOffset.UnixEpoch,
         HeldByWorkspaceId: "bob",
         Stage: TaskStage.InReview,
-        Proposal: new TaskProposal("4", "https://example.test/pulls/4", "agent-up/issue-3", "main", 1),
+        Proposal: ServerDomain.TaskProposal().Numbered("4").At("https://example.test/pulls/4").From("agent-up/issue-3").Build(),
         Reviews:
         [
             new TaskReview("lucy", TaskReviewVerdict.RequestChanges, 1, "Rename the test too."),

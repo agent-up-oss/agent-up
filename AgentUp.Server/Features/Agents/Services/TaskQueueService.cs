@@ -195,9 +195,9 @@ public sealed class TaskQueueService
         {
             var existing = Find(owner, repository, id);
             if (existing?.Stage == TaskStage.Declined
-                || (existing?.Proposal is { Revision: >= TaskSubmissionBudget.Limit }
-                    && (head is null || existing.Proposal.Head != head))) return false;
-            return ReplaceHeld(workspaceId, owner, repository, id, task => task.Stage == TaskStage.Declined ? task : task with
+                || (existing is { SubmissionCount: >= TaskSubmissionBudget.Limit }
+                    && !TaskSubmissionBudget.IsKnown(existing, head))) return false;
+            return ReplaceHeld(workspaceId, owner, repository, id, task => TaskSubmissionBudget.Submitted(task, head) with
             {
                 Stage = TaskStage.InReview,
                 Proposal = new TaskProposal(
@@ -216,22 +216,23 @@ public sealed class TaskQueueService
     /// that is a new revision: it goes back in front of every reviewer, and no verdict on the code
     /// before it decides anything. Returns the task when the push opened a revision.
     /// </summary>
-    public QueuedTask? Pushed(string owner, string repository, string id, string head)
+    public QueuedTask? Pushed(string owner, string repository, string id, string head, int? expectedRevision = null)
     {
         lock (_gate)
         {
             var task = Find(owner, repository, id);
             if (task?.Proposal is null
+                || expectedRevision is { } expected && task.Proposal.Revision != expected
                 || task.Stage is not (TaskStage.InReview or TaskStage.ChangesRequested or TaskStage.Approved)
                 || string.Equals(task.Proposal.Head, head, StringComparison.Ordinal))
                 return null;
 
-            var next = task with
+            var next = TaskSubmissionBudget.Submitted(task, head) with
             {
                 Stage = TaskStage.InReview,
                 Proposal = task.Proposal with { Revision = task.Proposal.Revision + 1, Head = head }
             };
-            if (next.Proposal.Revision > TaskSubmissionBudget.Limit)
+            if (next.SubmissionCount > TaskSubmissionBudget.Limit)
                 next = TaskSubmissionBudget.Rejected(next, "No further submissions are permitted.");
             _tasks[_tasks.IndexOf(task)] = next;
             Persist();
@@ -343,6 +344,10 @@ public sealed class TaskQueueService
                 || !string.Equals(task.Proposal.Head, head, StringComparison.Ordinal))
                 return null;
 
+            if (task.Stage == TaskStage.Approved && task.SubmissionCount < TaskSubmissionBudget.Limit
+                && _tasks.Any(other => !ReferenceEquals(other, task) && other.HeldByWorkspaceId == task.HeldByWorkspaceId
+                    && other.HeldByWorkspaceId is not null && other.Stage is not (TaskStage.Approved or TaskStage.Declined)))
+                return null;
             var next = TaskSubmissionBudget.Rejected(task, "CI failed on the current revision.");
             _tasks[_tasks.IndexOf(task)] = next;
             Persist();
@@ -373,8 +378,7 @@ public sealed class TaskQueueService
     public bool Release(string owner, string repository, string id)
     {
         lock (_gate)
-            return Replace(owner, repository, id, task => task.Stage == TaskStage.Declined
-                ? task : task with { HeldByWorkspaceId = null });
+            return Replace(owner, repository, id, task => task with { HeldByWorkspaceId = null });
     }
 
     private bool ReplaceHeld(string workspaceId, string owner, string repository, string id, Func<QueuedTask, QueuedTask> change)

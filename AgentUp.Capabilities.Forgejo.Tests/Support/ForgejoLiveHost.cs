@@ -18,7 +18,7 @@ namespace AgentUp.Capabilities.Forgejo.Tests.Support;
 public sealed class ForgejoLiveHost : IAsyncDisposable
 {
     public const string Image =
-        "codeberg.org/forgejo/forgejo:11.0.6@sha256:71c020a9fb01593d5c9fbf2700b3b11dccc5d9e01f9a2b7dbb1d1f7ebb9cb58e";
+        "data.forgejo.org/forgejo/forgejo:11.0.6@sha256:71c020a9fb01593d5c9fbf2700b3b11dccc5d9e01f9a2b7dbb1d1f7ebb9cb58e";
 
     public const string Owner = "agentup";
 

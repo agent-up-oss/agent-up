@@ -6,6 +6,13 @@ namespace AgentUp.Sdk.Common.Tests.Features.SdkCommon.Unit;
 public sealed class CapabilityKindTests
 {
     [Test]
+    public void Capabilities_without_custom_validation_accept_their_settings_by_default()
+    {
+        ICapability capability = new AgentUp.Sdk.Common.Tests.Support.MinimalCapability();
+        Assert.That(capability.ValidateSettings(new Dictionary<string, string>()), Is.Empty);
+    }
+
+    [Test]
     public void Allowed_contains_runtime_agent_and_forge()
     {
         Assert.That(CapabilityKind.Allowed, Does.Contain(CapabilityKind.Runtime));

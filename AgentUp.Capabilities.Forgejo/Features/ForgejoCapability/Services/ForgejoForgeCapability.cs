@@ -6,6 +6,8 @@ namespace AgentUp.Capabilities.Forgejo.Features.ForgejoCapability.Services;
 
 public sealed class ForgejoForgeCapability : IForgeCapability
 {
+    public Task<ForgeIssue?> ReadIssueAsync(ForgeRequest request, int number, CancellationToken cancellationToken = default)
+        => _api.ReadIssueAsync(request, number, cancellationToken);
     public const string PackageId = "forgejo";
     public const string PackageVersion = "1.0.0";
 

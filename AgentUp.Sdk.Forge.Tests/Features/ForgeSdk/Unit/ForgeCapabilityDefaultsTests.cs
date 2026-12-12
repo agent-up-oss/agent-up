@@ -10,6 +10,13 @@ namespace AgentUp.Sdk.Forge.Tests.Features.ForgeSdk.Unit;
 public sealed class ForgeCapabilityDefaultsTests
 {
     [Test]
+    public async Task A_host_without_direct_issue_reads_falls_back_to_its_issue_list()
+    {
+        IForgeCapability forge = new MinimalForge();
+        Assert.That(await forge.ReadIssueAsync(new ForgeRequest("token", "acme", "widgets", "main"), 301), Is.Null);
+    }
+
+    [Test]
     public async Task Unsupported_proposal_closure_is_not_reported_as_success()
     {
         IForgeCapability forge = new MinimalForge();

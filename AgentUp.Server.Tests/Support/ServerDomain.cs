@@ -96,6 +96,8 @@ internal static class ServerDomain
     /// <summary>The canonical pick of an issue onto the task queue.</summary>
     public static EnqueueTaskRequestBuilder EnqueueTask() => new();
 
+    public static TaskProposalBuilder TaskProposal() => new();
+
     /// <summary>The canonical audit record.</summary>
     public static AuditRecordRequestBuilder AuditRecord() => new();
 

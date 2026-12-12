@@ -7,6 +7,8 @@ namespace AgentUp.Server.Features.TaskSource.Controllers;
 /// <summary>The way in to the task source for the surfaces that read and change it.</summary>
 public sealed class TaskSourceController(TaskSourceService source)
 {
+    public Task<ForgeIssue?> ReadIssueAsync(string workspaceId, string owner, string repository, int number, CancellationToken cancellationToken)
+        => source.ReadIssueAsync(workspaceId, owner, repository, number, cancellationToken);
     public TaskSourceDto Describe() => source.Describe();
 
     public Task<TaskSourceOutcome> SaveAsync(SaveTaskSourceTokenRequest request, CancellationToken cancellationToken)

@@ -23,8 +23,8 @@ public sealed class OpencodeConfigProvider
 
     public string Write(string endpoint, string model, bool hasToken, int? contextWindow = null, int? outputTokens = null)
     {
-        if (contextWindow is <= 0 || outputTokens is <= 0 || (contextWindow is not null && outputTokens >= contextWindow))
-            throw new InvalidOperationException("Model token limits must be positive and output must be smaller than the context window.");
+        if (contextWindow.HasValue != outputTokens.HasValue || contextWindow is <= 0 || outputTokens is <= 0 || (contextWindow is not null && outputTokens >= contextWindow))
+            throw new InvalidOperationException("Set both model token limits together; they must be positive and output must be smaller than context.");
         var configuredModel = new JsonObject { ["name"] = model };
         if (contextWindow is not null || outputTokens is not null)
         {

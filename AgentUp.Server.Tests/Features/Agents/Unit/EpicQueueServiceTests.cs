@@ -16,12 +16,48 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class EpicQueueServiceTests
 {
+    [TestCase("forgejo", "https://github.com")]
+    [TestCase("github", "https://other.example.test")]
+    public async Task Declines_from_another_host_do_not_trigger_this_managers_epic(string module, string origin)
+    {
+        var tasks = new TaskQueueService(new MemoryTaskQueueStore());
+        tasks.Enqueue(new QueuedTask("7", "acme", "widgets", 7, "Task", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("url").From("topic").Revision(10).Build(), DeclineClosed: true,
+            SourceModuleId: module, SourceOrigin: origin, EpicNumber: 3));
+        var host = await HostAsync(TeamMemberKind.EpicManager, [], tasks: tasks);
+        Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
+    }
+
+    [Test]
+    public async Task Completed_epic_assessments_do_not_suppress_the_same_repository_on_another_host()
+    {
+        var first = await HostAsync(TeamMemberKind.EpicManager, [Landed(3)]);
+        var work = (await first.Queue.ListAwaitingAsync(first.WorkspaceId, CancellationToken.None)).Single();
+        first.Queue.Complete(work.Id);
+        var other = await HostAsync(TeamMemberKind.EpicManager, [Landed(3)], endpoint: "https://other.example.test", sharedStore: first.Store);
+        var next = (await other.Queue.ListAwaitingAsync(other.WorkspaceId, CancellationToken.None)).Single();
+        Assert.That(next.Id, Is.Not.EqualTo(work.Id));
+        Assert.That(first.Store.Receipts().Single().SourceOrigin, Is.EqualTo("https://github.com"));
+    }
+
+    [Test]
+    public async Task Retained_epic_link_works_when_the_closed_ticket_is_no_longer_listed()
+    {
+        var tasks = new TaskQueueService(new MemoryTaskQueueStore());
+        tasks.Enqueue(new QueuedTask("301", "acme", "widgets", 301, "Old task", "", "https://github.com/acme/widgets/issues/301", DateTimeOffset.UnixEpoch,
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("url").From("topic").Revision(10).Build(), DeclineClosed: true,
+            SourceModuleId: "github", SourceOrigin: "https://github.com", EpicNumber: 3));
+        var host = await HostAsync(TeamMemberKind.EpicManager, [], tasks: tasks);
+        Assert.That((await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None)).Single().Body, Does.Contain("301"));
+    }
+
     [Test]
     public async Task Declined_task_survives_a_temporary_failure_reading_its_epic_tickets()
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());
         tasks.Enqueue(new QueuedTask("I-7", "acme", "widgets", 7, "Say Ahoy", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
-            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "https://example.test/9", "topic", "main", 10), DeclineClosed: true));
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("https://example.test/9").From("topic").Revision(10).Build(), DeclineClosed: true,
+            SourceModuleId: "github", SourceOrigin: "https://github.com"));
         var host = await HostAsync(TeamMemberKind.EpicManager, [], issuesFailure: new HttpRequestException("offline"), tasks: tasks);
 
         Assert.That(await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None), Is.Empty);
@@ -34,8 +70,8 @@ public sealed class EpicQueueServiceTests
     {
         var tasks = new TaskQueueService(new MemoryTaskQueueStore());
         tasks.Enqueue(new QueuedTask("I-7", "acme", "widgets", 7, "Say Ahoy", "", "https://example.test/7", DateTimeOffset.UnixEpoch,
-            Stage: TaskStage.Declined, Proposal: new TaskProposal("9", "https://example.test/9", "topic", "main", 10),
-            DeclineReason: "Submission limit reached", DeclineClosed: true));
+            Stage: TaskStage.Declined, Proposal: ServerDomain.TaskProposal().Numbered("9").At("https://example.test/9").From("topic").Revision(10).Build(),
+            DeclineReason: "Submission limit reached", DeclineClosed: true, SourceModuleId: "github", SourceOrigin: "https://github.com"));
         var host = await HostAsync(TeamMemberKind.EpicManager, [], [Ticket(7, 3)], tasks: tasks);
         var work = await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None);
         Assert.That(work.Single().Body, Does.Contain("split").And.Contain("10 submissions").And.Contain("Do not retry"));
@@ -69,7 +105,7 @@ public sealed class EpicQueueServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(awaiting.Single().Id, Is.EqualTo("epic:acme/widgets#3:pr:9"));
+            Assert.That(awaiting.Single().Id, Is.EqualTo("epic:acme/widgets#3:pr:9:host:github:https%3A%2F%2Fgithub.com"));
             Assert.That(awaiting.Single().Number, Is.EqualTo(3));
             Assert.That(awaiting.Single().Title, Is.EqualTo("Checkout"));
             Assert.That(awaiting.Single().Body, Does.Contain("Never forget."));
@@ -87,7 +123,7 @@ public sealed class EpicQueueServiceTests
 
         var awaiting = await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None);
 
-        Assert.That(awaiting.Single().Id, Is.EqualTo("epic:acme/widgets#3:pr:9"));
+        Assert.That(awaiting.Single().Id, Is.EqualTo("epic:acme/widgets#3:pr:9:host:github:https%3A%2F%2Fgithub.com"));
     }
 
     [Test]
@@ -98,7 +134,7 @@ public sealed class EpicQueueServiceTests
 
         var awaiting = await host.Queue.ListAwaitingAsync(host.WorkspaceId, CancellationToken.None);
 
-        Assert.That(awaiting.Select(item => item.Id), Is.EqualTo(new[] { "epic:acme/widgets#3:pr:9" }));
+        Assert.That(awaiting.Select(item => item.Id), Is.EqualTo(new[] { "epic:acme/widgets#3:pr:9:host:github:https%3A%2F%2Fgithub.com" }));
     }
 
     [Test]
@@ -203,7 +239,9 @@ public sealed class EpicQueueServiceTests
         Exception? repositoriesFailure = null,
         Exception? epicsFailure = null,
         Exception? issuesFailure = null,
-        TaskQueueService? tasks = null)
+        TaskQueueService? tasks = null,
+        string endpoint = "https://github.com",
+        MemoryEpicWorkStore? sharedStore = null)
     {
         var workspaces = new WorkspaceQueryController(ServerTestComposition.CreateRegistry());
         var workspace = await workspaces.RegisterAsync(ServerDomain.Workspace().Build());
@@ -228,12 +266,12 @@ public sealed class EpicQueueServiceTests
         if (connect)
         {
             var saved = await source.SaveAsync(
-                new SaveTaskSourceTokenRequest(workspace.Id, "github", "https://github.com", "token"),
+                new SaveTaskSourceTokenRequest(workspace.Id, "github", endpoint, "token"),
                 CancellationToken.None);
             Assert.That(saved.StatusCode, Is.EqualTo(200), saved.Body?.ToString());
         }
 
-        var store = new MemoryEpicWorkStore();
+        var store = sharedStore ?? new MemoryEpicWorkStore();
         return new Host(new EpicQueueService(store, new TaskSourceController(source), settings, tasks), store, workspace.Id);
     }
 

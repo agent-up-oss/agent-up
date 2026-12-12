@@ -147,6 +147,13 @@ public sealed class TaskPipelineService(
 
         if (task.Stage == TaskStage.ChangesRequested && task.Proposal is not null)
         {
+            if ((await gitRead.GetHeadAsync(workspaceId, cancellationToken))?.Branch != task.Proposal.Branch)
+            {
+                if ((await gitRead.GetWorktreeChangesAsync(workspaceId, cancellationToken))?.Count > 0)
+                    return TaskTurnPlan.Refused("The workspace has changes from another task; preserve them before resuming this task.");
+                var checkout = await CheckoutAsync(workspaceId, task.Proposal.Branch, [task.Proposal.Branch], cancellationToken);
+                if (checkout is not null) return TaskTurnPlan.Refused(checkout);
+            }
             var feedback = await forge.ReadFeedbackAsync(workspaceId, task.Proposal.Branch, cancellationToken);
             var account = await forge.ReadAccountAsync(workspaceId, cancellationToken);
             return TaskTurnPlan.Ready(TaskPrompts.Author(role, task, feedback, account?.Login));
@@ -273,7 +280,7 @@ public sealed class TaskPipelineService(
     public async Task<TaskTurnOutcome> PublishWorkAsync(string workspaceId, QueuedTask task, string? summary, CancellationToken cancellationToken)
     {
         var current = queue.Get(task.Owner, task.Repository, task.Id);
-        if (current?.Stage == TaskStage.Declined || current?.Proposal is { Revision: >= TaskSubmissionBudget.Limit })
+        if (current?.Stage == TaskStage.Declined || current is { SubmissionCount: >= TaskSubmissionBudget.Limit })
             return TaskTurnOutcome.Blocked("submission_limit", "This proposal has used its ten submissions; no further changes will be published.");
         var branch = task.Proposal?.Branch ?? TaskBranch(task);
         var baseBranch = task.Proposal?.BaseBranch ?? task.BaseBranch ?? "main";

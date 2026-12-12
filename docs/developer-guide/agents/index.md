@@ -60,7 +60,7 @@ A Development or Testing Server also lists `test-agent-scripted` so the Chat tab
 
 ### OpenCode
 
-Optional `contextWindow` and `outputTokens` settings accept positive token counts and populate the custom model's `limit` configuration. When both are set, `outputTokens` must be smaller than `contextWindow`; the remaining tokens become the input limit. Leaving either unset preserves the provider's default for that limit.
+Optional `contextWindow` and `outputTokens` settings must be supplied together as positive token counts. `outputTokens` must be smaller than `contextWindow`; the remaining tokens become the input limit. Leaving both unset preserves provider defaults. Capability settings are validated before persistence through `ICapability.ValidateSettings`; previously stored invalid values mark the capability as needing setup and do not break agent enumeration, including with an executable override.
 
 OpenCode launches as `opencode acp`, delivered from the pinned nixpkgs by its own Nix package, so Nix is its only required software. It has no sign-in: its settings are `endpoint` (url, required), `token` (secret, optional), and `model` (text, required). `OpencodeConfigProvider` writes `OPENCODE_CONFIG_CONTENT` with an `@ai-sdk/openai-compatible` provider at the endpoint's `/v1` base URL, and names the token as `{env:AGENT_UP_OPENCODE_API_KEY}` so the token stays out of the configuration document. A sandboxed OpenCode process reaches that endpoint through the Server's model proxy, so the stored token never enters the jail. The configuration sets edit, bash, and webfetch to `ask`, so OpenCode emits `session/request_permission`, `SupportsPermissionRequests` is true, and a permission policy can govern it in both author and reviewer roles.
 

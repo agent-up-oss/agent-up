@@ -26,6 +26,15 @@ public sealed class TaskSourceService(
 {
     private static readonly (string Id, string Name)[] Hosts = [("github", "GitHub"), ("forgejo", "Forgejo")];
 
+    public async Task<ForgeIssue?> ReadIssueAsync(string workspaceId, string owner, string repository, int number, CancellationToken cancellationToken)
+    {
+        var credential = credentials.Read(workspaceId);
+        if (credential is null || string.IsNullOrWhiteSpace(credential.Token)) return null;
+        var forge = FindForge(credential.ModuleId.Length > 0 ? credential.ModuleId : HostKey(workspaceId));
+        if (forge is null) return null;
+        return await forge.ReadIssueAsync(new ForgeRequest(credential.Token, owner, repository, "", credential.EndpointUrl), number, cancellationToken);
+    }
+
     public TaskSourceDto Describe()
     {
         var enabled = packages.ListForges()

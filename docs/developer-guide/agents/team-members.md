@@ -4,6 +4,8 @@ title: Team members
 
 # Team members
 
+The sandbox omits redundant file binds beneath an allowed read-only directory. This keeps interpreter symlinks in Nix profiles usable without expanding filesystem or network access.
+
 <DocWhat>
 One Server hosts many workspaces, and each workspace is one team member with its own checkout and its own orchestration. The member kind fixes what that workspace's agent may read, write, drive, and raise. This page is the contract for that matrix and for the in-process agent PM reviewers, epic managers, and security researchers run on.
 </DocWhat>

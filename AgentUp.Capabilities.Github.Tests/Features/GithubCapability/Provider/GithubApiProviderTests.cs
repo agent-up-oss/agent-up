@@ -10,6 +10,22 @@ namespace AgentUp.Capabilities.Github.Tests.Features.GithubCapability.Provider;
 public sealed class GithubApiProviderTests
 {
     [Test]
+    public async Task ReadIssueAsync_reads_a_closed_issue_by_number_without_an_open_issue_page()
+    {
+        var handler = Recorded(("GET /repos/acme/widgets/issues/301", """{"id":301,"number":301,"title":"Closed task","state":"closed","body":"done","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","html_url":"https://github.com/acme/widgets/issues/301","milestone":{"number":3}}"""));
+        var issue = await new GithubForgeCapability(handler).ReadIssueAsync(Request(), 301);
+        Assert.That(issue!.State, Is.EqualTo("closed"));
+        Assert.That(issue.MilestoneNumber, Is.EqualTo(3));
+        Assert.That(handler.Requests, Is.EqualTo(new[] { "GET /repos/acme/widgets/issues/301" }));
+    }
+
+    [Test]
+    public async Task ReadIssueAsync_returns_null_for_a_missing_issue()
+    {
+        Assert.That(await new GithubForgeCapability(Recorded()).ReadIssueAsync(Request(), 301), Is.Null);
+    }
+
+    [Test]
     public async Task CloseProposalAsync_closes_the_proposal_without_merging_it()
     {
         var handler = Recorded(("PATCH /repos/acme/widgets/pulls/42", "{}"));

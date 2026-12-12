@@ -41,7 +41,7 @@ OpenCode runs against a model served by an Ollama-compatible API instead of a su
 - **Endpoint** — the API's base URL, such as `http://localhost:11434`. A bare host gets `/v1` added; an endpoint that already names a path is used as written.
 - **Token** — optional, for a hosted endpoint. It is stored on the Server and never shown again; leave the field empty to keep it.
 - **Model** — the model name the endpoint serves, such as `qwen2.5-coder:7b`.
-- **Context window (tokens)** and **Maximum output (tokens)** — optional positive token counts. When both are set, output must be smaller than context. Use the limits your model can serve.
+- **Context window (tokens)** and **Maximum output (tokens)** — optional positive token counts. Set both together or leave both empty; output must be smaller than context. Use the limits your model can serve.
 
 Agent-Up gives OpenCode its own tools - workspaces, commits, verification, the browser, diagnostics, and decisions - so it can start and inspect the workspace it works in.
 

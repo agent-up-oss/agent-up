@@ -16,6 +16,22 @@ namespace AgentUp.Server.Tests.Features.Agents.Controller;
 public sealed class TaskMcpToolsTests
 {
     [Test]
+    public async Task SubmitWork_cannot_publish_changes_for_a_different_active_task()
+    {
+        var team = await HeldAsync();
+        await team.Pipeline.PrepareAsync(team.Bob, Author, Issue, CancellationToken.None);
+        team.Settings.Save(team.Settings.Get(team.Bob) with
+        {
+            Loop = new LoopStatusSnapshot(true, "running", Issue with { Id = "another-task" }, null, null, null, [])
+        });
+        var previous = team.Git.CommittedMessage;
+        var result = await Tools(team).SubmitWork(team.Bob, "Do not move another task's changes.");
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Message, Does.Contain("another task"));
+        Assert.That(team.Git.CommittedMessage, Is.EqualTo(previous));
+    }
+
+    [Test]
     public async Task SubmitWork_turnsTheAuthorsChangesIntoAProposalForReview()
     {
         var team = await HeldAsync();

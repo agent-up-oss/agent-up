@@ -20,9 +20,11 @@ public sealed class EpicQueueService(
         if (settings.Get(workspaceId).Member != TeamMemberKind.EpicManager)
             return [];
         await SyncAsync(workspaceId, cancellationToken);
+        var identity = source.Describe().Identities.FirstOrDefault(item => item.WorkspaceId == workspaceId);
         return store.List()
-            .Where(item => item.HeldByWorkspaceId is null
-                || item.HeldByWorkspaceId.Equals(workspaceId, StringComparison.OrdinalIgnoreCase))
+            .Where(item => item.ModuleId == identity?.ModuleId
+                && (item.SourceOrigin ?? TaskSourceHost.Origin(item.Url)) == TaskSourceHost.Origin(identity?.EndpointUrl)
+                && (item.HeldByWorkspaceId is null || item.HeldByWorkspaceId.Equals(workspaceId, StringComparison.OrdinalIgnoreCase)))
             .Select(ToIssue)
             .ToArray();
     }
@@ -70,7 +72,7 @@ public sealed class EpicQueueService(
             item.Repository,
             item.EpicNumber,
             item.MergedPullNumber,
-            DateTimeOffset.UtcNow, item.Outcome));
+            DateTimeOffset.UtcNow, item.Outcome, item.ModuleId, item.SourceOrigin));
         store.Save(items.Where(entry => entry.Id != id).ToArray());
     }
 
@@ -112,26 +114,33 @@ public sealed class EpicQueueService(
             if (tasks is not null)
             {
                 var declined = tasks.Declined().Where(task => task.DeclineClosed
+                    && TaskSourceHost.Matches(task, identity.ModuleId, identity.EndpointUrl)
                     && task.Owner.Equals(repository.Owner, StringComparison.OrdinalIgnoreCase)
                     && task.Repository.Equals(repository.Name, StringComparison.OrdinalIgnoreCase)).ToArray();
                 if (declined.Length > 0)
                 {
-                    IReadOnlyList<ForgeIssue> tickets;
-                    try
+                    foreach (var task in declined)
                     {
-                        tickets = await source.ListIssuesAsync(identity.ModuleId, repository.Owner, repository.Name, cancellationToken);
-                    }
-                    catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
-                    {
-                        continue;
-                    }
-                    var assessments = declined.Select(task => DeclinedAssessment(task, identity.ModuleId, tickets, byNumber))
-                        .OfType<EpicWorkItem>()
-                        .Where(assessment => !existing.Any(item => item.Id == assessment.Id)
+                        int? epicNumber = task.EpicNumber;
+                        if (epicNumber is null)
+                        {
+                            try
+                            {
+                                epicNumber = (await source.ReadIssueAsync(workspaceId, repository.Owner, repository.Name, task.Number, cancellationToken))?.MilestoneNumber;
+                            }
+                            catch (Exception failure) when (failure is HttpRequestException || failure is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+                            {
+                                continue;
+                            }
+                        }
+                        var assessment = DeclinedAssessment(task, identity.ModuleId, identity.EndpointUrl, epicNumber, byNumber);
+                        if (assessment is not null && !existing.Any(item => item.Id == assessment.Id)
                             && !receipts.Any(receipt => receipt.Owner == assessment.Owner
                                 && receipt.Repository == assessment.Repository && receipt.EpicNumber == assessment.EpicNumber
-                                && receipt.MergedPullNumber == assessment.MergedPullNumber && receipt.Outcome == "declined"));
-                    existing.AddRange(assessments);
+                                && receipt.MergedPullNumber == assessment.MergedPullNumber && receipt.Outcome == "declined"
+                                && receipt.ModuleId == assessment.ModuleId && receipt.SourceOrigin == assessment.SourceOrigin))
+                            existing.Add(assessment);
+                    }
                 }
             }
             foreach (var pull in pulls)
@@ -164,9 +173,10 @@ public sealed class EpicQueueService(
                     receipt.Owner.Equals(repository.Owner, StringComparison.OrdinalIgnoreCase)
                     && receipt.Repository.Equals(repository.Name, StringComparison.OrdinalIgnoreCase)
                     && receipt.EpicNumber == matched
-                    && receipt.MergedPullNumber == pull.Number && receipt.Outcome == "merged"))
+                    && receipt.MergedPullNumber == pull.Number && receipt.Outcome == "merged"
+                    && receipt.ModuleId == identity.ModuleId && receipt.SourceOrigin == TaskSourceHost.Origin(identity.EndpointUrl)))
                     continue;
-                var id = $"epic:{repository.Owner}/{repository.Name}#{matched}:pr:{pull.Number}";
+                var id = $"epic:{repository.Owner}/{repository.Name}#{matched}:pr:{pull.Number}:host:{identity.ModuleId}:{Uri.EscapeDataString(TaskSourceHost.Origin(identity.EndpointUrl) ?? "")}";
                 if (existing.Any(item => item.Id == id))
                     continue;
                 existing.Add(new EpicWorkItem(
@@ -178,23 +188,23 @@ public sealed class EpicQueueService(
                     epic.Title,
                     Body(epic, pull),
                     epic.Url,
-                    pull.Number));
+                    pull.Number, SourceOrigin: TaskSourceHost.Origin(identity.EndpointUrl)));
             }
         }
 
         store.Save(existing);
     }
 
-    private static EpicWorkItem? DeclinedAssessment(QueuedTask task, string moduleId,
-        IReadOnlyList<ForgeIssue> tickets, IReadOnlyDictionary<int, ForgeEpic> epics)
+    private static EpicWorkItem? DeclinedAssessment(QueuedTask task, string moduleId, string? endpoint,
+        int? epicNumber, IReadOnlyDictionary<int, ForgeEpic> epics)
     {
         if (task.Proposal is null || !int.TryParse(task.Proposal.Number, out var pullNumber)
-            || tickets.FirstOrDefault(ticket => ticket.Number == task.Number)?.MilestoneNumber is not { } epicNumber
-            || !epics.TryGetValue(epicNumber, out var epic)) return null;
-        var id = $"epic:{task.Owner}/{task.Repository}#{epicNumber}:declined-pr:{pullNumber}";
-        var body = $"{epic.Body}\n\nTicket #{task.Number} ({task.Title}) was removed from the queue and PR #{pullNumber} ({task.Proposal.Url}) was declined after {task.Proposal.Revision} submissions. {task.DeclineReason}\nRewrite the task with clearer acceptance criteria or split it into smaller follow-up tickets. Do not retry or requeue the original task.";
-        return new EpicWorkItem(id, moduleId, task.Owner, task.Repository, epicNumber,
-            epic.Title, body, epic.Url, pullNumber, Outcome: "declined");
+            || epicNumber is not { } number || !epics.TryGetValue(number, out var epic)) return null;
+        var origin = TaskSourceHost.Origin(endpoint);
+        var id = $"epic:{task.Owner}/{task.Repository}#{epicNumber}:declined-pr:{pullNumber}:host:{moduleId}:{Uri.EscapeDataString(origin ?? "")}";
+        var body = $"{epic.Body}\n\nTicket #{task.Number} ({task.Title}) was removed from the queue and PR #{pullNumber} ({task.Proposal.Url}) was declined after {task.SubmissionCount} submissions. {task.DeclineReason}\nRewrite the task with clearer acceptance criteria or split it into smaller follow-up tickets. Do not retry or requeue the original task.";
+        return new EpicWorkItem(id, moduleId, task.Owner, task.Repository, number,
+            epic.Title, body, epic.Url, pullNumber, Outcome: "declined", SourceOrigin: origin);
     }
 
     private static string Body(ForgeEpic epic, ForgeMergedPullRequest pull)

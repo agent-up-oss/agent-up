@@ -21,6 +21,34 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 [TestFixture]
 public sealed class AutonomousWorkspaceServiceTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Recovery_respects_revoked_policy_and_explicit_agent_stop(bool stop)
+    {
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var host = await HostAsync(waitForWork: async token =>
+        {
+            waiting.TrySetResult();
+            await resume.Task.WaitAsync(token);
+        });
+        await ReadyAsync(host);
+        host.Process.PromptFailure = new InvalidOperationException("upstream unavailable");
+        host.Issues.Replace(host.WorkspaceId, [ServerDomain.Issue().Build()]);
+        await host.Autonomy.ActivateAsync(host.WorkspaceId, CancellationToken.None);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        if (stop)
+            await new AgentUp.Server.Features.Agents.Controllers.AgentsController(host.Scheduling,
+                new AgentEventService(new AgentEventFrameProvider())).StopAsync(host.WorkspaceId, CancellationToken.None);
+        else
+            await host.Autonomy.SetPolicyAsync(host.WorkspaceId, []);
+        resume.TrySetResult();
+        await WaitUntilAsync(() => host.Autonomy.Status(host.WorkspaceId).Terminal is not null);
+        Assert.That(host.Process.Prompts, Has.Count.EqualTo(1));
+        Assert.That(host.Autonomy.Status(host.WorkspaceId).Terminal,
+            Is.EqualTo(stop ? LoopTerminal.Cancelled : LoopTerminal.BlockedPolicy));
+    }
+
     [Test]
     public async Task GetStatusAsync_returnsTheOrderedPreconditionChain()
     {

@@ -20,4 +20,7 @@ public interface ICapability
 
     /// <summary>Values a user configures once the capability is enabled. Empty for most capabilities.</summary>
     IReadOnlyList<CapabilitySettingSpec> Settings { get; }
+
+    /// <summary>Validates the complete proposed settings before they are persisted.</summary>
+    IReadOnlyList<string> ValidateSettings(IReadOnlyDictionary<string, string> settings) => [];
 }

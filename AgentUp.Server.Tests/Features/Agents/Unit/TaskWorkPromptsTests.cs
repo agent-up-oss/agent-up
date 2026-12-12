@@ -1,3 +1,4 @@
+using AgentUp.Server.Tests.Support;
 using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Agents.Services;
 
@@ -76,5 +77,5 @@ public sealed class TaskWorkPromptsTests
     private static QueuedTask Task() => new(
         "3", "harbor", "storefront", 3, "Call the bell bronze", "In src/catalog.js replace Brass with Bronze.",
         "https://example.test/issues/3", DateTimeOffset.UnixEpoch,
-        Proposal: new TaskProposal("4", "https://example.test/pulls/4", "agent-up/issue-3", "main", 1));
+        Proposal: ServerDomain.TaskProposal().Numbered("4").At("https://example.test/pulls/4").From("agent-up/issue-3").Build());
 }

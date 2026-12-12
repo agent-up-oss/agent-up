@@ -141,6 +141,10 @@ public sealed class CiBehaviorMatrix
                 "A tags-ignore filter beside branches still runs CI on other tag pushes.");
             Assert.That(triggers.Children.ContainsKey(new YamlScalarNode("pull_request")), Is.True,
                 "Non-main work must run as pull_request so GitHub CI uses the merge commit.");
+            var mergeGroup = (YamlMappingNode)triggers.Children[new YamlScalarNode("merge_group")];
+            var mergeGroupTypes = (YamlSequenceNode)mergeGroup.Children[new YamlScalarNode("types")];
+            Assert.That(mergeGroupTypes.Children.OfType<YamlScalarNode>().Select(node => node.Value),
+                Is.EqualTo(new[] { "checks_requested" }));
             Assert.That(triggers.Children.ContainsKey(new YamlScalarNode("workflow_dispatch")), Is.True);
         });
     }

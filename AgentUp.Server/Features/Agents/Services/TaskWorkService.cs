@@ -82,6 +82,8 @@ public sealed class TaskWorkService(
         var task = queue.Held(workspaceId);
         if (task is null || task.Stage is not (TaskStage.Implementing or TaskStage.ChangesRequested))
             return Refused("You hold no task that is being worked on, so there is nothing to submit.");
+        if (settings.Get(workspaceId).Loop is { Active: true, CurrentTask: { } active } && active.Id != task.Id)
+            return Refused("The active run belongs to another task; its changes cannot be submitted here.");
 
         try
         {

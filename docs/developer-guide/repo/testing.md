@@ -12,6 +12,10 @@ This page is how tests are written so a signature change edits one file rather t
 example to copy. The rules below are enforced by `AgentUp.Architecture.Tests`, so this page
 describes what the build already checks rather than a convention to remember.
 
+Desktop headless tests share one Avalonia session to keep the compositor and dispatcher
+together. An assembly test action closes every `AppDriver` window after each test so
+windows, polling timers, and subscriptions do not accumulate across the suite.
+
 ## Test data goes through builders
 
 Production DTOs and models are not constructed in tests. Each test project keeps a builder

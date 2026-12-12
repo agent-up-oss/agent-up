@@ -56,7 +56,8 @@ public sealed class TaskPickingService(
             issue.Body,
             issue.Url,
             DateTimeOffset.UtcNow,
-            request.TargetWorkspaceId));
+            request.TargetWorkspaceId, SourceModuleId: request.ModuleId,
+            SourceOrigin: TaskSourceHost.Origin(issue.Url), EpicNumber: issue.MilestoneNumber));
     }
 
     /// <summary>
@@ -87,6 +88,7 @@ public sealed class TaskPickingService(
             issue.Body,
             issue.Url,
             DateTimeOffset.UtcNow,
-            targetWorkspaceId));
+            targetWorkspaceId, SourceModuleId: repository.ModuleId,
+            SourceOrigin: TaskSourceHost.Origin(issue.Url), EpicNumber: issue.MilestoneNumber));
     }
 }
