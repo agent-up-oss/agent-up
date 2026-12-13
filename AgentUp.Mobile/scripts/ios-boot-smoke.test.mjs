@@ -77,7 +77,7 @@ test('console launch resolves on a split pid receipt and keeps capturing first p
     spawnProcess: (command, args, options) => {
       assert.equal(command, 'script');
       assert.deepEqual(args, ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', 'UDID', 'net.agent-up']);
-      assert.equal(options.stdio[0], 'pipe');
+      assert.equal(options.stdio[0], 'ignore');
       return child;
     },
     onData: chunk => { captured += chunk; },

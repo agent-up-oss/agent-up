@@ -328,9 +328,9 @@ export function launchIosAppConsole(udid, bundleId, {
   // macOS script forwards the terminal output while simctl remains attached.
   return new Promise((resolve, reject) => {
     const child = spawnProcess('script', ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', udid, bundleId], {
-      // /dev/null stdin sends EOT into script's tty, echoing ^D/backspaces
-      // before the receipt and potentially closing the attached console.
-      stdio: ['pipe', 'pipe', 'pipe'],
+      // macOS script rejects Node's socket-backed pipe stdin with tcgetattr.
+      // /dev/null works, but its EOT echo may prefix the receipt with backspaces.
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
     onProcess(child);
     let output = '';
