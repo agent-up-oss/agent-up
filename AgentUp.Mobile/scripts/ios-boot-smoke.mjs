@@ -317,6 +317,49 @@ export async function launchIosAppProcess(udid, bundleId, {
   return { ...launched, attempts: recorded };
 }
 
+export function launchIosAppConsole(udid, bundleId, {
+  spawnProcess = spawn,
+  timeoutMs = 45_000,
+  onData = () => {},
+  onProcess = () => {},
+} = {}) {
+  // --console-pty attaches the app's console. Give simctl itself a terminal too:
+  // with piped stdout it buffers its PID receipt until the attachment exits.
+  // macOS script forwards the terminal output while simctl remains attached.
+  return new Promise((resolve, reject) => {
+    const child = spawnProcess('script', ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', udid, bundleId], {
+      // macOS script rejects Node's socket-backed pipe stdin with tcgetattr.
+      // /dev/null works, but its EOT echo may prefix the receipt with backspaces.
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    onProcess(child);
+    let output = '';
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM');
+      finish(Object.assign(new Error(`simctl console launch timed out: ${output}`), { code: 'ETIMEDOUT' }));
+    }, timeoutMs);
+    const receive = chunk => {
+      onData(chunk);
+      if (settled) return;
+      output += String(chunk);
+      const receipt = output.match(new RegExp(`(?:^|[\\r\\n\\b])${bundleId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:\\s*(\\d+)\\s*$`, 'm'));
+      if (receipt) finish(null, { stdout: `${bundleId}: ${receipt[1]}\n`, stderr: '' });
+    };
+    child.stdout.on('data', receive);
+    child.stderr.on('data', receive);
+    child.on('error', error => finish(error));
+    child.on('close', code => finish(new Error(`simctl console exited (${code}) before a launch receipt: ${output}`)));
+  });
+}
+
 export async function createIos27Simulator(deviceName, runtime, deviceTypes, { exec = execXcrun } = {}) {
   let lastError;
   for (const deviceType of deviceTypes ?? []) {
@@ -547,6 +590,9 @@ export async function launchIosApp(appDir, {
   const launchLog = join(artifactsDir, 'launch.txt');
   const attempts = [];
   let logProcess;
+  let consoleProcess;
+  const consolePath = join(artifactsDir, 'console.txt');
+  writeFileSync(consolePath, '');
   try {
     await execXcrun(['simctl', 'boot', udid]);
     await execXcrun(['simctl', 'bootstatus', udid, '-b']);
@@ -567,11 +613,13 @@ export async function launchIosApp(appDir, {
     });
     await waitFor('the simulator log stream to start', async () => Boolean(logProcess.pid), { timeoutMs: 15_000 });
 
-    // Do not pass --stdout/--stderr. On Xcode 27 that waits for a process handle that
-    // never arrives (NSPOSIXErrorDomain 3 / No such process) while SpringBoard still
-    // shows the home screen with the icon installed.
     launched = await launchIosAppProcess(udid, bundleId, {
       attempts,
+      exec: (_args, options) => launchIosAppConsole(udid, bundleId, {
+        timeoutMs: options.timeout,
+        onData: chunk => writeFileSync(consolePath, chunk, { flag: 'a' }),
+        onProcess: child => { consoleProcess = child; },
+      }),
       onRetry: () => openSimulatorForDevice(udid),
     });
     writeFileSync(launchLog, `${launched.output}\npid=${launched.pid}\n`);
@@ -594,7 +642,10 @@ export async function launchIosApp(appDir, {
       return shownLogs;
     };
     const observeLaunch = async () => evaluateLaunchObservation({
-      logs: mergeBootLogs(readCaptured(logPath), await refreshShownLogs()),
+      // Check the direct console first. Unified log collection can fail or take
+      // tens of seconds on hosted simulators even when the app is healthy.
+      logs: mergeBootLogs(readCaptured(consolePath), readCaptured(logPath),
+        parseBootReadyView(readCaptured(consolePath)) ? '' : await refreshShownLogs()),
       pidAlive: pidIsAlive(launched.pid),
       crashes: readCrashReports(crashDirs),
     });
@@ -623,6 +674,7 @@ export async function launchIosApp(appDir, {
     }
     throw error;
   } finally {
+    if (consoleProcess && !consoleProcess.killed) consoleProcess.kill('SIGTERM');
     if (logProcess && !logProcess.killed) logProcess.kill('SIGTERM');
     if (udid) {
       try {

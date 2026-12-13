@@ -5,6 +5,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
+import { spawn } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const { VOID_PATCHED_MARKER } = require('../plugins/withIosLaunchAbortGuards.js');
@@ -19,6 +22,7 @@ const {
   inspectIosApp,
   isNoSuchProcessLaunchError,
   launchIosAppProcess,
+  launchIosAppConsole,
   logStreamDroppedEvents,
   mergeBootLogs,
   openSimulatorForDevice,
@@ -37,6 +41,81 @@ const {
 } = await import('./ios-boot-smoke.mjs');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+function consoleChild() {
+  return Object.assign(new EventEmitter(), {
+    stdout: new PassThrough(), stderr: new PassThrough(),
+    kill() { this.killed = true; },
+  });
+}
+
+test('macOS terminal wrapper delivers a receipt before the attached command exits', {
+  skip: process.platform !== 'darwin',
+}, async () => {
+  let child;
+  try {
+    const result = await launchIosAppConsole('UDID', 'net.agent-up', {
+      timeoutMs: 2_000,
+      spawnProcess: (command, args, options) => {
+        // Stand in for simctl's stdio buffering: emit only when stdout is a tty.
+        const fixture = 'if (process.stdout.isTTY) process.stdout.write("net.agent-up: 61234\\n"); setTimeout(() => {}, 3000);';
+        child = spawn(command, [...args.slice(0, 2), process.execPath, '-e', fixture], options);
+        return child;
+      },
+    });
+    assert.equal(parseSimctlLaunchPid(result.stdout), 61234);
+    assert.equal(child.exitCode, null);
+  } finally {
+    child?.kill('SIGTERM');
+  }
+});
+
+test('console launch resolves on a split pid receipt and keeps capturing first paint', async () => {
+  const child = consoleChild();
+  let captured = '';
+  const launched = launchIosAppConsole('UDID', 'net.agent-up', {
+    spawnProcess: (command, args, options) => {
+      assert.equal(command, 'script');
+      assert.deepEqual(args, ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', 'UDID', 'net.agent-up']);
+      assert.equal(options.stdio[0], 'ignore');
+      return child;
+    },
+    onData: chunk => { captured += chunk; },
+  });
+  child.stdout.write('net.agent-up: ');
+  child.stdout.write('61234\r\n');
+  assert.equal(parseSimctlLaunchPid((await launched).stdout), 61234);
+  assert.equal(child.killed, undefined);
+  child.stderr.write('agent-up.ios.boot-ready view=connect\n');
+  assert.equal(parseBootReadyView(captured), 'connect');
+  child.emit('close', 0);
+});
+
+test('recognizes the PID after macOS terminal EOT echo from the failed CI run', async () => {
+  const child = consoleChild();
+  const launched = launchIosAppConsole('UDID', 'net.agent-up', { spawnProcess: () => child });
+  child.stdout.write('^D\b\bnet.agent-up: 61234\r\n');
+  assert.equal(parseSimctlLaunchPid((await launched).stdout), 61234);
+  child.emit('close', 0);
+});
+
+test('console launch rejects early exit and spawn errors without waiting for timeout', async () => {
+  for (const event of ['close', 'error']) {
+    const child = consoleChild();
+    const launched = launchIosAppConsole('UDID', 'net.agent-up', { spawnProcess: () => child });
+    child.stderr.write('launch failed\n');
+    child.emit(event, event === 'close' ? 1 : new Error('spawn failed'));
+    await assert.rejects(launched, /failed/);
+  }
+});
+
+test('console launch kills a hung attachment and reports a retryable timeout', async () => {
+  const child = consoleChild();
+  await assert.rejects(launchIosAppConsole('UDID', 'net.agent-up', {
+    spawnProcess: () => child, timeoutMs: 5,
+  }), { code: 'ETIMEDOUT' });
+  assert.equal(child.killed, true);
+});
 
 test('refuses a binary that still has the prebuilt React core without the abort guard', () => {
   const app = fs.mkdtempSync(path.join(os.tmpdir(), 'ios-boot-app-'));
