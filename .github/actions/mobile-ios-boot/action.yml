@@ -24,6 +24,10 @@ runs:
       with:
         xcode-version: "27.1"
 
+    - name: Verify the macOS launch console transport
+      shell: bash
+      run: node --test AgentUp.Mobile/scripts/ios-boot-smoke.test.mjs
+
     - name: Describe what the shipping app is built from
       id: app
       shell: bash

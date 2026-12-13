@@ -6,6 +6,27 @@ const path = require('node:path');
 const TURBO_MODULE_RELATIVE =
   'node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm';
 const SCREEN_RELATIVE = 'node_modules/react-native-screens/ios/RNSScreen.mm';
+const LOG_RELATIVE = 'node_modules/react-native/React/Base/RCTLog.mm';
+const BOOT_CONSOLE_MARKER = 'AgentUp boot probe console mirror';
+const DEFAULT_LOG_STATEMENT = 'os_log_with_type(RCTLogForLogSource(source), RCTLogTypeForLogLevel(level), "%{public}s", message.UTF8String);';
+
+function patchBootConsoleLog(contents) {
+  if (contents.includes(BOOT_CONSOLE_MARKER)) {
+    return { contents, changed: false };
+  }
+  if (!contents.includes(DEFAULT_LOG_STATEMENT)) {
+    throw new Error('iOS boot console probe: RCTLog.mm default log function is missing');
+  }
+  return {
+    changed: true,
+    contents: '#include <stdio.h>\n' + contents.replace(DEFAULT_LOG_STATEMENT, `${DEFAULT_LOG_STATEMENT}
+      // ${BOOT_CONSOLE_MARKER}: unified logs are not always readable in CI.
+      if ([message hasPrefix:@"agent-up.ios.boot-ready view="]) {
+        fprintf(stderr, "%s\\n", message.UTF8String);
+        fflush(stderr);
+      }`),
+  };
+}
 
 const VOID_THROW_PATTERN =
   /\/\/ Void methods are always async, re-throw instead of converting to\s+\/\/ JSError, same as the async branch in performMethodInvocation\.\s+@throw addModuleIdentityToException\(exception, std::string\{moduleName\}, methodNameStr\);/;
@@ -118,6 +139,7 @@ function applyIosLaunchAbortGuards(projectRoot, iosProjectRoot) {
   const result = {
     turboModule: patchFile(projectRoot, TURBO_MODULE_RELATIVE, patchVoidTurboModule),
     screen: patchFile(projectRoot, SCREEN_RELATIVE, patchScreenSnapshot),
+    bootConsole: patchFile(projectRoot, LOG_RELATIVE, patchBootConsoleLog),
   };
   if (iosProjectRoot) {
     result.podfile = patchFile(iosProjectRoot, 'Podfile', patchPodfileCompileFromSource);
@@ -146,6 +168,9 @@ function withIosLaunchAbortGuards(config) {
 module.exports = withIosLaunchAbortGuards;
 module.exports.TURBO_MODULE_RELATIVE = TURBO_MODULE_RELATIVE;
 module.exports.SCREEN_RELATIVE = SCREEN_RELATIVE;
+module.exports.LOG_RELATIVE = LOG_RELATIVE;
+module.exports.BOOT_CONSOLE_MARKER = BOOT_CONSOLE_MARKER;
+module.exports.patchBootConsoleLog = patchBootConsoleLog;
 module.exports.VOID_PATCHED_MARKER = VOID_PATCHED_MARKER;
 module.exports.PREBUILT_RNCORE_OFF = PREBUILT_RNCORE_OFF;
 module.exports.RN_DEP_OFF = RN_DEP_OFF;

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { spawn } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const { VOID_PATCHED_MARKER } = require('../plugins/withIosLaunchAbortGuards.js');
@@ -48,13 +49,34 @@ function consoleChild() {
   });
 }
 
+test('macOS terminal wrapper delivers a receipt before the attached command exits', {
+  skip: process.platform !== 'darwin',
+}, async () => {
+  let child;
+  try {
+    const result = await launchIosAppConsole('UDID', 'net.agent-up', {
+      timeoutMs: 2_000,
+      spawnProcess: (command, args, options) => {
+        // Stand in for simctl's stdio buffering: emit only when stdout is a tty.
+        const fixture = 'if (process.stdout.isTTY) process.stdout.write("net.agent-up: 61234\\n"); setTimeout(() => {}, 3000);';
+        child = spawn(command, [...args.slice(0, 2), process.execPath, '-e', fixture], options);
+        return child;
+      },
+    });
+    assert.equal(parseSimctlLaunchPid(result.stdout), 61234);
+    assert.equal(child.exitCode, null);
+  } finally {
+    child?.kill('SIGTERM');
+  }
+});
+
 test('console launch resolves on a split pid receipt and keeps capturing first paint', async () => {
   const child = consoleChild();
   let captured = '';
   const launched = launchIosAppConsole('UDID', 'net.agent-up', {
     spawnProcess: (command, args) => {
-      assert.equal(command, 'xcrun');
-      assert.deepEqual(args, ['simctl', 'launch', '--console-pty', 'UDID', 'net.agent-up']);
+      assert.equal(command, 'script');
+      assert.deepEqual(args, ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', 'UDID', 'net.agent-up']);
       return child;
     },
     onData: chunk => { captured += chunk; },

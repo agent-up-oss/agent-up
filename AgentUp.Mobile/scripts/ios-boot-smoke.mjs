@@ -323,10 +323,11 @@ export function launchIosAppConsole(udid, bundleId, {
   onData = () => {},
   onProcess = () => {},
 } = {}) {
-  // --console-pty attaches the app's console without file redirection. Resolve on
-  // the launch receipt, not process exit: simctl stays attached until cleanup.
+  // --console-pty attaches the app's console. Give simctl itself a terminal too:
+  // with piped stdout it buffers its PID receipt until the attachment exits.
+  // macOS script forwards the terminal output while simctl remains attached.
   return new Promise((resolve, reject) => {
-    const child = spawnProcess('xcrun', ['simctl', 'launch', '--console-pty', udid, bundleId], {
+    const child = spawnProcess('script', ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', udid, bundleId], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     onProcess(child);

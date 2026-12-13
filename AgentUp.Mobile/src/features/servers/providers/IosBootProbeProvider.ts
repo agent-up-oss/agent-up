@@ -29,8 +29,8 @@ export function parseIosBootReadyView(text: string): IosBootReadyView | null {
 
 export function emitIosBootReady(view: RootIndexView): void {
   const line = iosBootReadyLine(view);
-  // RCTLog maps both onto the process stderr simctl --stderr captures. The boot
-  // job must not depend on a unified-log predicate that filters by process name.
+  // The iOS prebuild plugin mirrors this token from RCTLog to flushed stderr.
+  // React Native otherwise sends these lines only to unified logging.
   console.log(line);
   console.warn(line);
 }

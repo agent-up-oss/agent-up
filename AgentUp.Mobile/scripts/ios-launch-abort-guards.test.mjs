@@ -10,6 +10,8 @@ const require = createRequire(import.meta.url);
 const {
   TURBO_MODULE_RELATIVE,
   SCREEN_RELATIVE,
+  LOG_RELATIVE,
+  patchBootConsoleLog,
   PREBUILT_RNCORE_OFF,
   RN_DEP_OFF,
   patchVoidTurboModule,
@@ -35,6 +37,8 @@ void ObjCTurboModule::performVoidMethodInvocation()
   }
 }
 `;
+
+const LOG_SOURCE = 'os_log_with_type(RCTLogForLogSource(source), RCTLogTypeForLogLevel(level), "%{public}s", message.UTF8String);';
 
 const SCREEN_SOURCE = `- (void)addSnapshotToView
 {
@@ -99,11 +103,14 @@ test('patches the lockfile-pinned React Native and screens sources', () => {
   assert.match(screen.contents, /addSnapshotToView skipped/);
 });
 
-test('writes both patches under the Mobile project root', () => {
+test('writes the abort guards and boot console mirror under the Mobile project root', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-up-ios-guards-'));
   try {
     const turboPath = path.join(root, TURBO_MODULE_RELATIVE);
     const screenPath = path.join(root, SCREEN_RELATIVE);
+    const logPath = path.join(root, LOG_RELATIVE);
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+    fs.writeFileSync(logPath, LOG_SOURCE);
     fs.mkdirSync(path.dirname(turboPath), { recursive: true });
     fs.mkdirSync(path.dirname(screenPath), { recursive: true });
     fs.writeFileSync(turboPath, VOID_SOURCE);
@@ -112,12 +119,14 @@ test('writes both patches under the Mobile project root', () => {
     const first = applyIosLaunchAbortGuards(root);
     assert.equal(first.turboModule.changed, true);
     assert.equal(first.screen.changed, true);
+    assert.equal(first.bootConsole.changed, true);
     assert.match(fs.readFileSync(turboPath, 'utf8'), /RCTLogError/);
     assert.match(fs.readFileSync(screenPath, 'utf8'), /addSnapshotToView skipped/);
 
     const second = applyIosLaunchAbortGuards(root);
     assert.equal(second.turboModule.changed, false);
     assert.equal(second.screen.changed, false);
+    assert.equal(second.bootConsole.changed, false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -135,6 +144,9 @@ test('writes the Podfile compile-from-source switch next to the source patches',
   try {
     const turboPath = path.join(root, TURBO_MODULE_RELATIVE);
     const screenPath = path.join(root, SCREEN_RELATIVE);
+    const logPath = path.join(root, LOG_RELATIVE);
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+    fs.writeFileSync(logPath, LOG_SOURCE);
     const iosRoot = path.join(root, 'ios');
     const podfilePath = path.join(iosRoot, 'Podfile');
     fs.mkdirSync(path.dirname(turboPath), { recursive: true });
@@ -151,4 +163,23 @@ test('writes the Podfile compile-from-source switch next to the source patches',
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('mirrors only the boot probe to stderr and keeps unified logging intact', () => {
+  const { contents, changed } = patchBootConsoleLog(LOG_SOURCE);
+  assert.equal(changed, true);
+  assert.ok(contents.includes(LOG_SOURCE));
+  assert.match(contents, /hasPrefix:@"agent-up\.ios\.boot-ready view="/);
+  assert.match(contents, /fprintf\(stderr, "%s\\n", message\.UTF8String\)/);
+  assert.match(contents, /fflush\(stderr\)/);
+  assert.equal(patchBootConsoleLog(contents).changed, false);
+  assert.throws(() => patchBootConsoleLog('upstream changed'), /default log function is missing/);
+});
+
+test('patches the pinned React Native default logger used in Release', () => {
+  const mobileRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const source = fs.readFileSync(path.join(mobileRoot, LOG_RELATIVE), 'utf8');
+  const patched = patchBootConsoleLog(source);
+  assert.equal(patched.changed, true);
+  assert.match(patched.contents, /fflush\(stderr\)/);
 });
