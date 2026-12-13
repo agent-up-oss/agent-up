@@ -328,7 +328,9 @@ export function launchIosAppConsole(udid, bundleId, {
   // macOS script forwards the terminal output while simctl remains attached.
   return new Promise((resolve, reject) => {
     const child = spawnProcess('script', ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', udid, bundleId], {
-      stdio: ['ignore', 'pipe', 'pipe'],
+      // /dev/null stdin sends EOT into script's tty, echoing ^D/backspaces
+      // before the receipt and potentially closing the attached console.
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
     onProcess(child);
     let output = '';
@@ -348,7 +350,7 @@ export function launchIosAppConsole(udid, bundleId, {
       onData(chunk);
       if (settled) return;
       output += String(chunk);
-      const receipt = output.match(new RegExp(`^${bundleId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:\\s*(\\d+)\\s*$`, 'm'));
+      const receipt = output.match(new RegExp(`(?:^|[\\r\\n\\b])${bundleId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:\\s*(\\d+)\\s*$`, 'm'));
       if (receipt) finish(null, { stdout: `${bundleId}: ${receipt[1]}\n`, stderr: '' });
     };
     child.stdout.on('data', receive);

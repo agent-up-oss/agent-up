@@ -74,9 +74,10 @@ test('console launch resolves on a split pid receipt and keeps capturing first p
   const child = consoleChild();
   let captured = '';
   const launched = launchIosAppConsole('UDID', 'net.agent-up', {
-    spawnProcess: (command, args) => {
+    spawnProcess: (command, args, options) => {
       assert.equal(command, 'script');
       assert.deepEqual(args, ['-q', '/dev/null', 'xcrun', 'simctl', 'launch', '--console-pty', 'UDID', 'net.agent-up']);
+      assert.equal(options.stdio[0], 'pipe');
       return child;
     },
     onData: chunk => { captured += chunk; },
@@ -87,6 +88,14 @@ test('console launch resolves on a split pid receipt and keeps capturing first p
   assert.equal(child.killed, undefined);
   child.stderr.write('agent-up.ios.boot-ready view=connect\n');
   assert.equal(parseBootReadyView(captured), 'connect');
+  child.emit('close', 0);
+});
+
+test('recognizes the PID after macOS terminal EOT echo from the failed CI run', async () => {
+  const child = consoleChild();
+  const launched = launchIosAppConsole('UDID', 'net.agent-up', { spawnProcess: () => child });
+  child.stdout.write('^D\b\bnet.agent-up: 61234\r\n');
+  assert.equal(parseSimctlLaunchPid((await launched).stdout), 61234);
   child.emit('close', 0);
 });
 
