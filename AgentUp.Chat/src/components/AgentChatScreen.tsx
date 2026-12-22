@@ -32,7 +32,7 @@ import {
   liveWorkId,
   isFollowing,
   mergeAgentSession,
-  mergeContext,
+  mergeContext, contextForState,
   parsePermission,
   permissionOptionLabel,
   permissionOptionTone,
@@ -96,6 +96,7 @@ export function AgentChatScreen({ workspace, server, changesPanel, onPresent, on
       const next = event.payload as AgentSession;
       setSession(current => mergeAgentSession(current, next));
       if (next.state !== 'running') setHint(null);
+      setContext(current => contextForState(current, next.state));
       return;
     }
     if (event.type === 'prompt_result') { setItems(current => endTurn(current, event.timestamp)); return; }

@@ -405,6 +405,11 @@ export function mergeContext(current: SessionContext, patch: Partial<SessionCont
   return next;
 }
 
+/** An agent that is not running retries and compacts nothing, whatever it last said. */
+export function contextForState(current: SessionContext, state: string | undefined): SessionContext {
+  return state === 'running' || (!current.retrying && !current.compacting) ? current : { ...current, retrying: undefined, compacting: false };
+}
+
 export function activityHint(presented: PresentedUpdate): { kind: AgentActivityKind; toolTitle?: string } | null {
   if (presented.kind === 'message') return { kind: presented.role === 'thought' ? 'thinking' : 'writing' };
   if (presented.kind === 'tool') return { kind: 'tool', toolTitle: presented.title };

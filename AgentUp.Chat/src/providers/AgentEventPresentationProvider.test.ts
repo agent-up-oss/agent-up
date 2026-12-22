@@ -13,7 +13,7 @@ import {
   parsePermission,
   permissionOptionLabel,
   permissionOptionTone,
-  mergeContext,
+  mergeContext, contextForState,
   presentSessionUpdate,
   resolveActivity,
   steeringStatus,
@@ -329,6 +329,12 @@ test('OpenCode retry and compaction notices are shown, and cleared when they end
   const ended = presentSessionUpdate({ sessionUpdate: 'session_info_update', _meta: { 'opencode/retry': null, 'opencode/compaction': { status: 'failed' } } });
   assert.deepEqual(mergeContext(running, ended.kind === 'context' ? ended.context : {}), { title: 'Task', compacting: false, retrying: undefined });
   assert.deepEqual(presentSessionUpdate({ sessionUpdate: 'session_info_update', _meta: {} }), { kind: 'ignore' });
+});
+
+test('a stopped agent no longer says it is retrying or compacting', () => {
+  const busy = { title: 'Task', retrying: 2, compacting: true };
+  assert.equal(contextForState(busy, 'running'), busy);
+  assert.deepEqual(contextForState(busy, 'stopped'), { title: 'Task', retrying: undefined, compacting: false });
 });
 
 test('an edit is read from the patch of the one file it changed', () => {

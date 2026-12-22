@@ -21,6 +21,8 @@ public static partial class AgentDiffProvider
     {
         var lines = new List<AgentDiffLine>();
         int oldLine = 0, newLine = 0;
+        // What the hunk header still promises. Inside a hunk a deleted "-- x" reads "--- x" and is not a file header.
+        int oldLeft = 0, newLeft = 0;
         string? file = path;
         foreach (var raw in unified.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
@@ -29,18 +31,25 @@ public static partial class AgentDiffProvider
             {
                 oldLine = int.Parse(hunk.Groups["old"].Value, CultureInfo.InvariantCulture);
                 newLine = int.Parse(hunk.Groups["new"].Value, CultureInfo.InvariantCulture);
+                oldLeft = LineCount(hunk.Groups["oldCount"]);
+                newLeft = LineCount(hunk.Groups["newCount"]);
                 lines.Add(new("hunk", null, null, raw));
                 continue;
             }
 
-            if (raw.StartsWith("+++ ", StringComparison.Ordinal))
+            var insideHunk = oldLeft > 0 || newLeft > 0;
+            if (!insideHunk && raw.StartsWith("+++ ", StringComparison.Ordinal))
             {
                 file ??= raw[4..].Trim();
                 continue;
             }
 
-            if (lines.Count == 0 || IsHeader(raw))
+            if (lines.Count == 0 || (!insideHunk && IsHeader(raw)))
                 continue;
+            if (raw.StartsWith('+') || raw.StartsWith(' '))
+                newLeft--;
+            if (raw.StartsWith('-') || raw.StartsWith(' '))
+                oldLeft--;
             if (raw.StartsWith('+'))
                 lines.Add(new("added", null, newLine++, raw[1..]));
             else if (raw.StartsWith('-'))
@@ -137,6 +146,10 @@ public static partial class AgentDiffProvider
         return normalized.Length == 0 ? [] : normalized.Split('\n');
     }
 
+    /// <summary>A hunk header leaves out a count of one.</summary>
+    private static int LineCount(Group count) =>
+        count.Success ? int.Parse(count.Value, CultureInfo.InvariantCulture) : 1;
+
     private static bool IsHeader(string line) =>
         line.StartsWith("--- ", StringComparison.Ordinal)
         || line.StartsWith("Index: ", StringComparison.Ordinal)
@@ -145,6 +158,6 @@ public static partial class AgentDiffProvider
         || line.StartsWith("index ", StringComparison.Ordinal)
         || line.StartsWith("\\ ", StringComparison.Ordinal);
 
-    [GeneratedRegex(@"^@@\s+-(?<old>\d+)(?:,\d+)?\s+\+(?<new>\d+)(?:,\d+)?\s+@@")]
+    [GeneratedRegex(@"^@@\s+-(?<old>\d+)(?:,(?<oldCount>\d+))?\s+\+(?<new>\d+)(?:,(?<newCount>\d+))?\s+@@")]
     private static partial Regex HunkRegex();
 }

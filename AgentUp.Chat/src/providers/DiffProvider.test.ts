@@ -43,3 +43,15 @@ test('a run with nothing on one side keeps the position its header gave that sid
   assert.equal(unifiedFromDiff(diffFromUnified('@@ -10,1 +9,0 @@\n-gone\n')), '@@ -10,1 +9,0 @@\n-gone\n');
   assert.equal(unifiedFromDiff(diffFromUnified('@@ -4,0 +5,1 @@\n+new\n')), '@@ -4,0 +5,1 @@\n+new\n');
 });
+
+test('a changed line that looks like a file header is still content', () => {
+  const diff = diffFromUnified('--- a.sql\n+++ a.sql\n@@ -4,2 +4,2 @@\n--- old\n+++ new\n select 1;\n--- b.sql\n+++ b.sql\n@@ -9 +9 @@\n-x\n+y\n');
+  assert.equal(diff.path, 'a.sql');
+  assert.deepEqual(diff.lines.filter(line => line.kind !== 'hunk'), [
+    { kind: 'deleted', oldNumber: 4, text: '-- old' },
+    { kind: 'added', newNumber: 4, text: '++ new' },
+    { kind: 'context', oldNumber: 5, newNumber: 5, text: 'select 1;' },
+    { kind: 'deleted', oldNumber: 9, text: 'x' },
+    { kind: 'added', newNumber: 9, text: 'y' },
+  ]);
+});
