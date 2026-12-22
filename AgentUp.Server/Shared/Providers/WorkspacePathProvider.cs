@@ -61,13 +61,20 @@ public static class WorkspacePathProvider
     }
 
     /// <summary>Whether a path is under the root once every symbolic link on the way is followed.</summary>
-    public static bool IsPhysicallyContained(string root, string path)
+    public static bool IsPhysicallyContained(string root, string path) => ResolveInside(root, path) is not null;
+
+    /// <summary>
+    /// The file or folder a path really names, or null when that is outside the root. Open this
+    /// path, not the one that was asked for: the text of a link can name something else.
+    /// </summary>
+    public static string? ResolveInside(string root, string path)
     {
         if (ResolvePhysicalPath(root) is not { } physicalRoot || ResolvePhysicalPath(path) is not { } physicalPath)
-            return false;
+            return null;
         var relative = Path.GetRelativePath(physicalRoot, physicalPath);
-        return relative != ".." && !Path.IsPathRooted(relative)
+        var inside = relative != ".." && !Path.IsPathRooted(relative)
             && !relative.StartsWith("../", StringComparison.Ordinal) && !relative.StartsWith("..\\", StringComparison.Ordinal);
+        return inside ? physicalPath : null;
     }
 
     /// <summary>

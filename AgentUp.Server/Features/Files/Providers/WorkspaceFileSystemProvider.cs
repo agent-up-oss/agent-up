@@ -85,7 +85,9 @@ public sealed class WorkspaceFileSystemProvider : IWorkspaceFileSystemProvider
         try
         {
             var resolved = link.ResolveLinkTarget(returnFinalTarget: true);
-            return resolved is { Exists: true } && WorkspacePathProvider.IsPhysicallyContained(rootReal, link.FullName) ? resolved : null;
+            if (resolved is not { Exists: true } || WorkspacePathProvider.ResolveInside(rootReal, link.FullName) is not { } inside)
+                return null;
+            return Directory.Exists(inside) ? new DirectoryInfo(inside) : File.Exists(inside) ? new FileInfo(inside) : null;
         }
         catch (IOException)
         {
@@ -133,9 +135,9 @@ public sealed class WorkspaceFileSystemProvider : IWorkspaceFileSystemProvider
         var joined = relative.Length == 0 ? rootReal : Path.GetFullPath(Path.Join(rootReal, relative));
         var real = RealPath(joined) ?? joined;
         // A link's target can lead through another link, which RealPath does not follow again.
-        if (!IsUnder(rootReal, real) || !WorkspacePathProvider.IsPhysicallyContained(rootReal, joined))
+        if (!IsUnder(rootReal, real) || WorkspacePathProvider.ResolveInside(rootReal, joined) is not { } inside)
             throw new WorkspaceFilePathException($"'{relative}' leads outside the workspace folder.");
-        return real;
+        return inside;
     }
 
     /// <summary>
