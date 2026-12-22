@@ -70,9 +70,9 @@ OpenCode's process holds its model key, its MCP credential, and its saved approv
 
 - its own process and network namespaces, with loopback only: a command reaches neither the Server nor the network,
 - a cleared environment with tool variables only, and a HOME under `agent-commands/` that is separate from OpenCode's,
-- the same view of the clone as the agent, without the agent's home and the Nix daemon socket.
+- the same view of the clone as the agent, without the agent's home, and with the Nix daemon's socket directory empty.
 
-`Agents:opencode:Environment` values do not reach commands. A background process does not outlive its command. bubblewrap itself is started with an empty environment, because a command can read the environment of the supervisor process in its own sandbox. Claude, Codex, and Cursor run commands in the agent's sandbox, without this second one.
+Of `Agents:opencode:Environment`, only the tool variables `AgentCommandShell` names, such as `PATH` and the certificate paths, reach commands, so never put a secret in one of those. A background process does not outlive its command. bubblewrap itself is started with an empty environment, because a command can read the environment of the supervisor process in its own sandbox. Claude, Codex, and Cursor run commands in the agent's sandbox, without this second one.
 
 A Linux host without bubblewrap fails the session start with that cause. bubblewrap is Linux only; on macOS the agent starts with the cleared environment but its filesystem and network are not confined, and the Server does not forward its model HTTP, so the clone-level and network guarantees hold only on a Linux Server. Running the agent with the Server's own permissions instead would let a reviewer write the clone. In a container, bubblewrap needs unprivileged user namespaces; Ubuntu 24.04 hosts may need `kernel.apparmor_restrict_unprivileged_userns=0`.
 
