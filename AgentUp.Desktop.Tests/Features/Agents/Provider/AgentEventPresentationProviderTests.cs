@@ -16,6 +16,12 @@ public sealed class AgentEventPresentationProviderTests
         Assert.That(Present("""{"sessionUpdate":"available_commands_update"}""").Kind, Is.EqualTo("ignore"));
     }
 
+    [TestCase("""[{"file":"a.ts","patch":"@@ -700 +700 @@\n-a\n+b"}]""", "@@ -700 +700 @@\n-a\n+b")]
+    [TestCase("""[{"file":"a.ts","patch":"x"},{"file":"b.ts","patch":"y"}]""", null)]
+    [TestCase("\"none\"", null)]
+    public void Present_reads_the_patch_of_the_one_file_an_edit_changed(string files, string? expected) =>
+        Assert.That(Present("{\"sessionUpdate\":\"tool_call_update\",\"toolCallId\":\"t1\",\"rawOutput\":{\"metadata\":{\"files\":" + files + "}}}").UnifiedDiff, Is.EqualTo(expected));
+
     [Test]
     public void Present_readsWhatAToolReturnedBeyondItsVisibleContent()
     {
@@ -91,6 +97,7 @@ public sealed class AgentEventPresentationProviderTests
     [TestCase("Agent", null, "Writing")]
     [TestCase("Plan", null, "Working through the plan")]
     [TestCase("Compacting", null, "Compacting context")]
+    [TestCase("Retrying", "2", "Model error, retrying (attempt 2)")]
     [TestCase(null, null, "Working")]
     public void ActivityLabel_namesTheLatestUpdateWhileRunning(string? kind, string? detail, string expected)
         => Assert.That(
@@ -148,6 +155,19 @@ public sealed class AgentEventPresentationProviderTests
 
         Assert.That(plan.Kind, Is.EqualTo("plan"));
         Assert.That(plan.Text, Does.Contain("✓ One"));
+    }
+
+    [TestCase("""{"opencode/compaction":{"status":"started"}}""", true, false, null)]
+    [TestCase("""{"opencode/compaction":{"status":"failed"}}""", false, false, null)]
+    [TestCase("""{"opencode/retry":{"attempt":2,"error":"overloaded"}}""", null, true, 2)]
+    [TestCase("""{"opencode/retry":null}""", null, true, null)]
+    public void Present_readsOpenCodesProgressBesideTheTitle(string meta, bool? compacting, bool retry, int? attempt)
+    {
+        var presented = Present($$"""{"sessionUpdate":"session_info_update","_meta":{{meta}}}""");
+
+        Assert.That(presented.Compacting, Is.EqualTo(compacting));
+        Assert.That(presented.Retry is not null, Is.EqualTo(retry));
+        Assert.That(presented.Retry?.Attempt, Is.EqualTo(attempt));
     }
 
     [TestCase("compaction_start", true)]

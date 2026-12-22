@@ -30,7 +30,7 @@ test('every tool of the real session reads as its action', () => {
   assert.ok(views.every(view => view.state === 'done'));
   assert.equal(views.at(-1)?.source, 'Agent-Up');
   assert.equal(views[3]?.summary, 'ls -la');
-  assert.match(views[1]?.fullOutput ?? '', /^\(Showing lines 1-0 of 1/);
+  assert.match(views[1]?.fullOutput ?? '', /^Read file server\.ts, lines 1-5\n1: import/);
   assert.equal(views[4]?.summary, '*.md');
 });
 
@@ -57,8 +57,8 @@ test('each stretch of work reports how long it took and what it did, the same as
   const sections = groupTranscript(replay()).flatMap(block => block.type === 'work' ? [block] : []);
   // Each stretch runs from the prompt to its last step; the time spent writing the answer is not work.
   assert.deepEqual(sections.map(section => workSummary(section.items, section.duration)), [
-    'Worked for 48s · 1 edit', 'Worked for 12s · 1 read', 'Worked for 17s · 1 edit',
-    'Worked for 11s · 1 tool call', 'Worked for 12s · 1 search', 'Worked for 14s · 1 tool call',
+    'Worked for 17s · 1 edit', 'Worked for 9s · 1 read', 'Worked for 12s · 1 edit',
+    'Worked for 10s · 1 tool call', 'Worked for 12s · 1 search', 'Worked for 15s · 1 tool call',
   ]);
   assert.ok(sections.every(section => foldWork(section.items, () => undefined).every(entry => entry.type === 'item')), 'One call per section folds nothing.');
 });

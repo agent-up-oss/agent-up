@@ -22,7 +22,11 @@ public sealed record PresentedAgentUpdate(
     string? UnifiedDiff = null,
     string? DiffPath = null,
     string? DiffOldText = null,
-    string? DiffNewText = null);
+    string? DiffNewText = null,
+    AgentRetry? Retry = null);
+
+/// <summary>The agent waiting to ask its model again; no attempt means the wait is over.</summary>
+public sealed record AgentRetry(int? Attempt);
 
 public sealed record AgentPlanEntry(string Content, string Status);
 public sealed record AgentPermissionPrompt(string RequestId, string Title, string? Detail, IReadOnlyList<string> Locations, IReadOnlyList<AgentPermissionChoice> Options);
@@ -57,7 +61,10 @@ public static class AgentEventPresentationProvider
         if (kind.Contains("session_info", StringComparison.Ordinal))
         {
             var title = StringField(update, "title");
-            return string.IsNullOrEmpty(title) ? new("ignore") : new("context", Title: title);
+            var (compacting, retry) = SessionProgress(update);
+            return string.IsNullOrEmpty(title) && compacting is null && retry is null
+                ? new("ignore")
+                : new("context", Title: string.IsNullOrEmpty(title) ? null : title, Compacting: compacting, Retry: retry);
         }
         if (kind.Contains("mode", StringComparison.Ordinal))
         {
@@ -72,6 +79,20 @@ public static class AgentEventPresentationProvider
         if (kind.Contains("compaction", StringComparison.Ordinal))
             return new("context", Compacting: !kind.Contains("summary", StringComparison.Ordinal));
         return new("ignore");
+    }
+
+    /// <summary>
+    /// What OpenCode reports beside the title: context compaction, and a model request it will
+    /// repeat after an error. A null retry says the wait ended.
+    /// </summary>
+    private static (bool? Compacting, AgentRetry? Retry) SessionProgress(JsonElement update)
+    {
+        if (ObjectProperty(update, "_meta") is not { } meta) return (null, null);
+        var compaction = StringField(ObjectProperty(meta, "opencode/compaction"), "status");
+        var retry = meta.TryGetProperty("opencode/retry", out var value)
+            ? new AgentRetry(value.ValueKind == JsonValueKind.Object && value.TryGetProperty("attempt", out var attempt) && attempt.TryGetInt32(out var number) ? number : null)
+            : null;
+        return (compaction is null ? null : compaction == "started", retry);
     }
 
     public static AgentPermissionPrompt? ParsePermission(JsonElement payload)
@@ -107,6 +128,7 @@ public static class AgentEventPresentationProvider
                 "Agent" => "Writing",
                 "Plan" => "Working through the plan",
                 "Compacting" => "Compacting context",
+                "Retrying" => $"Model error, retrying (attempt {toolTitle})",
                 _ => "Working"
             };
         }
@@ -195,7 +217,7 @@ public static class AgentEventPresentationProvider
                 ? input.GetRawText()
                 : null,
             RawOutput: RawOutputText(rec),
-            UnifiedDiff: StringField(ObjectProperty(ObjectProperty(rec, "rawOutput"), "metadata"), "diff"),
+            UnifiedDiff: UnifiedDiffOf(ObjectProperty(ObjectProperty(rec, "rawOutput"), "metadata")),
             DiffPath: StringField(DiffContent(rec), "path"),
             DiffOldText: DiffContent(rec) is { } oldDiff && oldDiff.TryGetProperty("oldText", out var oldText) && oldText.ValueKind == JsonValueKind.String ? oldText.GetString() : null,
             DiffNewText: DiffContent(rec) is { } newDiff && newDiff.TryGetProperty("newText", out var newText) && newText.ValueKind == JsonValueKind.String ? newText.GetString() : null);
@@ -212,6 +234,22 @@ public static class AgentEventPresentationProvider
             JsonValueKind.Object when output.TryGetProperty("output", out var text) && text.ValueKind == JsonValueKind.String => text.GetString(),
             _ => null
         };
+    }
+
+    /// <summary>
+    /// The unified diff in the tool's metadata: one <c>diff</c>, or OpenCode's patch when it
+    /// changed exactly one file. The diff content item beside it carries the whole file twice.
+    /// </summary>
+    private static string? UnifiedDiffOf(JsonElement? metadata)
+    {
+        if (StringField(metadata, "diff") is { } diff)
+            return diff;
+        if (metadata is not { ValueKind: JsonValueKind.Object } values
+            || !values.TryGetProperty("files", out var files)
+            || files.ValueKind != JsonValueKind.Array
+            || files.GetArrayLength() != 1)
+            return null;
+        return StringField(files[0], "patch");
     }
 
     /// <summary>The ACP diff content item of a tool update, when it carries one.</summary>

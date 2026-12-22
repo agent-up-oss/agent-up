@@ -13,6 +13,7 @@ import {
   parsePermission,
   permissionOptionLabel,
   permissionOptionTone,
+  mergeContext,
   presentSessionUpdate,
   resolveActivity,
   steeringStatus,
@@ -319,4 +320,19 @@ test('a folded section names failed tools, and no section stays open once the se
 test('the transcript follows new output only while the reader is at the end', () => {
   assert.equal(isFollowing(920, 800, 1760), true);
   assert.equal(isFollowing(500, 800, 1760), false);
+});
+
+test('OpenCode retry and compaction notices are shown, and cleared when they end', () => {
+  const started = presentSessionUpdate({ sessionUpdate: 'session_info_update', _meta: { 'opencode/retry': { attempt: 2, error: 'overloaded' }, 'opencode/compaction': { status: 'started' } } });
+  assert.deepEqual(started, { kind: 'context', context: { compacting: true, retrying: 2 } });
+  const running = mergeContext({ title: 'Task' }, started.kind === 'context' ? started.context : {});
+  const ended = presentSessionUpdate({ sessionUpdate: 'session_info_update', _meta: { 'opencode/retry': null, 'opencode/compaction': { status: 'failed' } } });
+  assert.deepEqual(mergeContext(running, ended.kind === 'context' ? ended.context : {}), { title: 'Task', compacting: false, retrying: undefined });
+  assert.deepEqual(presentSessionUpdate({ sessionUpdate: 'session_info_update', _meta: {} }), { kind: 'ignore' });
+});
+
+test('an edit is read from the patch of the one file it changed', () => {
+  const unified = (files: unknown) => presentSessionUpdate({ sessionUpdate: 'tool_call_update', toolCallId: 't1', status: 'completed', rawOutput: { metadata: { files } } }) as { unifiedDiff?: string };
+  assert.equal(unified([{ file: 'a.ts', patch: '@@ -700 +700 @@\n-a\n+b' }]).unifiedDiff, '@@ -700 +700 @@\n-a\n+b');
+  assert.equal(unified([{ file: 'a.ts', patch: 'x' }, { file: 'b.ts', patch: 'y' }]).unifiedDiff, undefined);
 });

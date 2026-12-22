@@ -115,7 +115,8 @@ export function presentSessionUpdate(update: unknown): PresentedUpdate {
   }
   if (kind.includes('session_info') || kind === 'title') {
     const title = stringField(update, 'title');
-    return title ? { kind: 'context', context: { title } } : { kind: 'ignore' };
+    const context: Partial<SessionContext> = { ...(title ? { title } : {}), ...sessionProgress(update) };
+    return Object.keys(context).length > 0 ? { kind: 'context', context } : { kind: 'ignore' };
   }
   if (kind.includes('mode')) {
     const mode = stringField(update, 'currentModeId') ?? stringField(update, 'mode');
@@ -129,6 +130,21 @@ export function presentSessionUpdate(update: unknown): PresentedUpdate {
     return { kind: 'context', context: { compacting: !kind.includes('summary') } };
   }
   return { kind: 'ignore' };
+}
+
+/**
+ * What OpenCode reports beside the title: context compaction, and a model request it will repeat
+ * after an error. A null retry says the wait ended.
+ */
+function sessionProgress(update: unknown): Partial<SessionContext> {
+  const meta = record(record(update)?._meta);
+  if (!meta) return {};
+  const compaction = record(meta['opencode/compaction'])?.status;
+  const attempt = record(meta['opencode/retry'])?.attempt;
+  return {
+    ...(typeof compaction === 'string' ? { compacting: compaction === 'started' } : {}),
+    ...('opencode/retry' in meta ? { retrying: typeof attempt === 'number' ? attempt : undefined } : {}),
+  };
 }
 
 /** What a step counts as in a work section's tally. */
@@ -385,6 +401,7 @@ export function mergeContext(current: SessionContext, patch: Partial<SessionCont
   if (patch.mode !== undefined) next.mode = patch.mode;
   if (patch.usage !== undefined) next.usage = patch.usage;
   if (patch.compacting !== undefined) next.compacting = patch.compacting;
+  if ('retrying' in patch) next.retrying = patch.retrying;
   return next;
 }
 
@@ -499,7 +516,10 @@ function toolOutputOf(rec: Record<string, unknown> | null | undefined) {
   const raw = rec?.rawOutput;
   const rawRecord = record(raw);
   const rawOutput = typeof raw === 'string' ? raw : typeof rawRecord?.output === 'string' ? rawRecord.output : undefined;
-  const metadataDiff = record(rawRecord?.metadata)?.diff;
+  const metadata = record(rawRecord?.metadata);
+  // OpenCode reports a patch per file; the diff content item beside it carries the whole file twice.
+  const files = Array.isArray(metadata?.files) ? metadata.files : [];
+  const metadataDiff = metadata?.diff ?? (files.length === 1 ? record(files[0])?.patch : undefined);
   const diffItem = Array.isArray(rec?.content) ? rec.content.map(record).find(entry => entry?.type === 'diff') : undefined;
   const values = {
     rawOutput: rawOutput?.trim() ? rawOutput : undefined,
