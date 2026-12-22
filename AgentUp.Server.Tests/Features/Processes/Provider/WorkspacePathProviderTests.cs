@@ -67,4 +67,29 @@ public sealed class WorkspacePathProviderTests
                 Directory.Delete(outside, recursive: true);
         }
     }
+
+    [TestCase("hop/secret", false)]
+    [TestCase("../outside/secret", false)]
+    [TestCase("hop/../root/inside", true)]
+    [TestCase("inside", true)]
+    [TestCase("link", false)]
+    public void IsPhysicallyContained_followsEveryLinkOnTheWay(string target, bool contained)
+    {
+        var parent = Directory.CreateTempSubdirectory("workspace-path-").FullName;
+        try
+        {
+            var root = Directory.CreateDirectory(Path.Join(parent, "root")).FullName;
+            Directory.CreateDirectory(Path.Join(parent, "outside"));
+            File.WriteAllText(Path.Join(parent, "outside", "secret"), "secret");
+            File.WriteAllText(Path.Join(root, "inside"), "inside");
+            Directory.CreateSymbolicLink(Path.Join(root, "hop"), Path.Join(parent, "outside"));
+            File.CreateSymbolicLink(Path.Join(root, "link"), target);
+
+            Assert.That(WorkspacePathProvider.IsPhysicallyContained(root, Path.Join(root, "link")), Is.EqualTo(contained));
+        }
+        finally
+        {
+            Directory.Delete(parent, recursive: true);
+        }
+    }
 }

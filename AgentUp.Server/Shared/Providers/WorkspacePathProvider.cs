@@ -2,6 +2,9 @@ namespace AgentUp.Server.Shared.Providers;
 
 public static class WorkspacePathProvider
 {
+    /// <summary>As many links as Linux follows in one path.</summary>
+    private const int MaximumLinks = 40;
+
     public static string ResolveWorkspacePath(string root, string? relativePath, string pathKind)
     {
         if (string.IsNullOrWhiteSpace(root))
@@ -53,40 +56,65 @@ public static class WorkspacePathProvider
 
     private static void EnsurePhysicallyContained(string rootFullPath, string fullPath, string pathKind)
     {
-        var physicalRoot = ResolvePhysicalPath(rootFullPath);
-        var physicalPath = ResolvePhysicalPath(fullPath);
-        var relative = Path.GetRelativePath(physicalRoot, physicalPath);
-        if (relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || relative.StartsWith("..\\", StringComparison.Ordinal))
+        if (!IsPhysicallyContained(rootFullPath, fullPath))
             throw new InvalidOperationException($"{pathKind} must stay under the workspace root.");
     }
 
-    private static string ResolvePhysicalPath(string path)
+    /// <summary>Whether a path is under the root once every symbolic link on the way is followed.</summary>
+    public static bool IsPhysicallyContained(string root, string path)
+    {
+        if (ResolvePhysicalPath(root) is not { } physicalRoot || ResolvePhysicalPath(path) is not { } physicalPath)
+            return false;
+        var relative = Path.GetRelativePath(physicalRoot, physicalPath);
+        return relative != ".." && !Path.IsPathRooted(relative)
+            && !relative.StartsWith("../", StringComparison.Ordinal) && !relative.StartsWith("..\\", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Follows one link at a time and resolves its target again from the start, because a target
+    /// can itself lead through another link. Null when the links never end.
+    /// </summary>
+    private static string? ResolvePhysicalPath(string path)
     {
         var fullPath = Path.GetFullPath(path);
-        if (!Path.IsPathRooted(fullPath))
-            return fullPath;
-
         var root = Path.GetPathRoot(fullPath)!;
-        var segments = fullPath[root.Length..]
-            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
-
+        var pending = new Stack<string>();
+        Push(pending, fullPath[root.Length..]);
         var current = root;
-        foreach (var segment in segments)
+        var links = 0;
+        while (pending.TryPop(out var segment))
         {
-            current = Path.Join(current, segment);
-            if (!File.Exists(current) && !Directory.Exists(current))
+            if (segment == ".")
                 continue;
-
-            var linkTarget = File.ResolveLinkTarget(current, returnFinalTarget: true)
-                ?? Directory.ResolveLinkTarget(current, returnFinalTarget: true);
-            if (linkTarget is null)
+            if (segment == "..")
+            {
+                current = Path.GetDirectoryName(current) ?? current;
                 continue;
+            }
 
-            current = Path.IsPathRooted(linkTarget.FullName)
-                ? Path.GetFullPath(linkTarget.FullName)
-                : Path.GetFullPath(Path.Join(Path.GetDirectoryName(current)!, linkTarget.FullName));
+            var next = Path.Join(current, segment);
+            if (new FileInfo(next).LinkTarget is not { } target)
+            {
+                current = next;
+                continue;
+            }
+
+            if (++links > MaximumLinks)
+                return null;
+            var targetRoot = Path.IsPathRooted(target) ? Path.GetPathRoot(target)! : string.Empty;
+            if (targetRoot.Length > 0)
+                current = Path.GetFullPath(targetRoot);
+            Push(pending, target[targetRoot.Length..]);
         }
 
         return Path.GetFullPath(current);
+    }
+
+    private static void Push(Stack<string> pending, string path)
+    {
+        foreach (var segment in path
+                     .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)
+                     .Reverse())
+            pending.Push(segment);
     }
 }

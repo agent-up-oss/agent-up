@@ -1,6 +1,7 @@
 using AgentUp.Server.Features.Files.DTOs;
 using AgentUp.Server.Features.Files.Interfaces;
 using AgentUp.Server.Features.Files.Models;
+using AgentUp.Server.Shared.Providers;
 
 namespace AgentUp.Server.Features.Files.Providers;
 
@@ -84,7 +85,7 @@ public sealed class WorkspaceFileSystemProvider : IWorkspaceFileSystemProvider
         try
         {
             var resolved = link.ResolveLinkTarget(returnFinalTarget: true);
-            return resolved is { Exists: true } && IsUnder(rootReal, Path.GetFullPath(resolved.FullName)) ? resolved : null;
+            return resolved is { Exists: true } && WorkspacePathProvider.IsPhysicallyContained(rootReal, link.FullName) ? resolved : null;
         }
         catch (IOException)
         {
@@ -131,7 +132,8 @@ public sealed class WorkspaceFileSystemProvider : IWorkspaceFileSystemProvider
         // the folder; only a link along the way can still lead out, which the real path shows.
         var joined = relative.Length == 0 ? rootReal : Path.GetFullPath(Path.Join(rootReal, relative));
         var real = RealPath(joined) ?? joined;
-        if (!IsUnder(rootReal, real))
+        // A link's target can lead through another link, which RealPath does not follow again.
+        if (!IsUnder(rootReal, real) || !WorkspacePathProvider.IsPhysicallyContained(rootReal, joined))
             throw new WorkspaceFilePathException($"'{relative}' leads outside the workspace folder.");
         return real;
     }

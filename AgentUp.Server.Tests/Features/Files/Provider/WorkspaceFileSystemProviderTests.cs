@@ -107,6 +107,20 @@ public sealed class WorkspaceFileSystemProviderTests
     }
 
     [Test]
+    public void ReadFile_refusesALinkWhoseTargetLeavesThroughAnotherLink()
+    {
+        var root = Workspace(("README.md", "x"));
+        var outside = Workspace(("secret.txt", "secret"));
+        Directory.CreateSymbolicLink(Path.Join(root, "hop"), outside);
+        File.CreateSymbolicLink(Path.Join(root, "notes.md"), Path.Join("hop", "secret.txt"));
+
+        Assert.That(new WorkspaceFileSystemProvider().ListDirectory(root, "", 100)!.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "README.md" }));
+        Assert.That(
+            async () => await new WorkspaceFileSystemProvider().ReadFileAsync(root, "notes.md", 1024, CancellationToken.None),
+            Throws.TypeOf<WorkspaceFilePathException>());
+    }
+
+    [Test]
     public void ListDirectory_leavesOutALinkThatLoopsAndKeepsTheRest()
     {
         var root = Workspace(("README.md", "x"));
