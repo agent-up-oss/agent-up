@@ -207,23 +207,22 @@ public sealed class CapabilityModuleServiceTests
     }
 
     [Test]
-    public void AgentLaunch_wraps_the_agent_and_every_enabled_runtime_in_one_pinned_shell()
+    public void AgentLaunch_names_one_pinned_shell_for_the_agent_and_every_enabled_runtime()
     {
         var service = CapabilityModuleHarness.CreateService(enabled: true, modules: [Agent(), CapabilityModuleHarness.Dotnet()], onPath: ["codex-acp"]);
 
         var plan = service.AgentLaunch("codex")!;
 
-        Assert.That(plan.Command, Is.EqualTo("nix-shell"));
-        Assert.That(plan.Arguments![0], Is.EqualTo("/data/capabilities/nix/codex+dotnet/default.nix"));
-        Assert.That(plan.Arguments[^1], Is.EqualTo("'codex-acp'"));
+        Assert.That(plan.Command, Is.EqualTo("codex-acp"));
+        Assert.That(plan.NixShell, Is.EqualTo("/data/capabilities/nix/codex+dotnet/default.nix"));
     }
 
     [Test]
-    public void AgentLaunch_is_unwrapped_when_nix_is_missing()
+    public void AgentLaunch_names_no_shell_when_nix_is_missing()
     {
         var service = CapabilityModuleHarness.CreateService(nixAvailable: false, enabled: true, modules: [Agent()]);
 
-        Assert.That(service.AgentLaunch("codex")!.Command, Is.EqualTo("codex-acp"));
+        Assert.That(service.AgentLaunch("codex")!.NixShell, Is.Null);
     }
 
     [Test]

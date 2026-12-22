@@ -197,7 +197,7 @@ public sealed class AgentSandboxE2ETests
             server["AGENTUP_ADMIN_PASSWORD"] = "server-secret";
             var sandbox = new BubblewrapAgentSandboxProvider(new AgentCliHomeProvider(Data), Data, serverEnvironment: () => server);
             var launch = sandbox.Prepare(
-                new AgentCommand("sh", ["-c", script]),
+                ServerDomain.AgentCommand("sh", ["-c", script]),
                 new Dictionary<string, string> { ["HOME"] = Path.Join(Data, "agent-cli-home") },
                 Clone,
                 grants);
@@ -237,7 +237,7 @@ public sealed class AgentSandboxE2ETests
                 proxy: proxy,
                 loopbackBaseUrl: () => loopbackBaseUrl);
             var launch = sandbox.Prepare(
-                new AgentCommand("bash", ["-c", script]),
+                ServerDomain.AgentCommand("bash", ["-c", script]),
                 new Dictionary<string, string> { ["HOME"] = Path.Join(Data, "agent-cli-home") },
                 Clone,
                 grants);

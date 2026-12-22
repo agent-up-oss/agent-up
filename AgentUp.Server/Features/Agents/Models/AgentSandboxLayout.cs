@@ -9,8 +9,7 @@ public sealed record AgentSandboxMount(string Path, bool Writable);
 /// directory, other workspaces' clones and the service account's home stay out of reach.
 /// </summary>
 /// <param name="SystemRoots">Host library directories the dynamic linker needs, such as <c>/lib</c> and <c>/lib64</c>. Always read-only. Host <c>/etc</c> and <c>/usr</c> are not in this set.</param>
-/// <param name="Nix">The Nix store root, or null when the host has none.</param>
-/// <param name="NixWritable">True on a single-user Nix install with no daemon: <c>nix shell</c> then writes the store itself.</param>
+/// <param name="Nix">The Nix store root, or null when the host has none. Always read-only: it holds the Server's own bubblewrap, and the agent's tools are built before it starts.</param>
 /// <param name="NixDaemonSocket">The daemon socket directory on a multi-user install, writable so the agent can ask the daemon to build.</param>
 /// <param name="ReadOnlyPaths">Tools the agent is given: its executable, the capability shells, runtime path prefixes, certificates.</param>
 /// <param name="AgentHome">The agent CLI home under the Server data directory, where it keeps its own credentials.</param>
@@ -19,7 +18,6 @@ public sealed record AgentSandboxMount(string Path, bool Writable);
 public sealed record AgentSandboxInputs(
     IReadOnlyList<string> SystemRoots,
     string? Nix,
-    bool NixWritable,
     string? NixDaemonSocket,
     IReadOnlyList<string> ReadOnlyPaths,
     string AgentHome,
@@ -42,8 +40,8 @@ public static class AgentSandboxLayout
         var mounts = new List<AgentSandboxMount>();
         mounts.AddRange(inputs.SystemRoots.Select(path => new AgentSandboxMount(path, false)));
         if (inputs.Nix is not null)
-            mounts.Add(new AgentSandboxMount(inputs.Nix, inputs.NixWritable));
-        if (inputs.Nix is not null && !inputs.NixWritable && inputs.NixDaemonSocket is not null)
+            mounts.Add(new AgentSandboxMount(inputs.Nix, false));
+        if (inputs.Nix is not null && inputs.NixDaemonSocket is not null)
             mounts.Add(new AgentSandboxMount(inputs.NixDaemonSocket, true));
         mounts.AddRange(inputs.ReadOnlyPaths
             .Distinct(StringComparer.Ordinal)
@@ -55,6 +53,15 @@ public static class AgentSandboxLayout
             .Select(path => new AgentSandboxMount(path, false)));
         return mounts;
     }
+
+    /// <summary>
+    /// The part of the agent's view a command it runs keeps: not the agent's home, and not the
+    /// Nix daemon, which would fetch from the network for it.
+    /// </summary>
+    public static IReadOnlyList<AgentSandboxMount> CommandMounts(AgentSandboxInputs inputs, TeamMemberGrants grants) =>
+        Mounts(inputs, grants)
+            .Where(mount => mount.Path != inputs.AgentHome && mount.Path != inputs.NixDaemonSocket)
+            .ToArray();
 
     /// <summary>
     /// The Server's own environment variables an agent may inherit. Everything else - the

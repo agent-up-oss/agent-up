@@ -1,3 +1,4 @@
+using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Applications.DTOs;
 using AgentUp.Server.Features.Commits.Models;
 
@@ -109,4 +110,8 @@ internal static class ServerDomain
 
     /// <summary>The canonical assigned host issue the autonomous loop drains.</summary>
     public static AssignedIssueBuilder Issue() => new();
+
+    /// <summary>What starts an agent, for a test that is about something else than the command.</summary>
+    public static AgentCommand AgentCommand(string fileName, params string[] arguments)
+        => new AgentCommandBuilder(fileName, arguments).Build();
 }

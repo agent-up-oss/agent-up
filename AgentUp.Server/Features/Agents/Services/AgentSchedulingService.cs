@@ -794,11 +794,12 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or OperationCanceledException or JsonException)
         {
-            failure = exception;
+            var text = auth.PromptFailure(exception.Message, DisplayName(state.Agent), packages?.GetAgent(state.Agent) is not { Login: null });
+            failure = text == exception.Message ? exception : new InvalidOperationException(text, exception);
             if (!state.Lifetime.IsCancellationRequested)
             {
                 state.State = "ready";
-                state.Error = exception.Message;
+                state.Error = text;
                 events.Publish(workspaceId, "state", Get(workspaceId)!);
             }
         }
@@ -954,7 +955,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         var optionIds = payloads.PermissionOptionIds(payload);
         if (optionIds.Count == 0) throw new InvalidOperationException("The ACP agent requested permission without valid options.");
         if (state.PermissionPolicy is { } policy)
-            return ResolvePolicy(workspaceId, state, payload, optionIds, policy);
+            return ResolvePolicy(workspaceId, state, payload, policy);
         var requestId = Guid.NewGuid().ToString("N");
         var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (!state.Permissions.TryAdd(requestId, new PendingAgentPermission(optionIds, completion))) throw new InvalidOperationException("Could not register permission request.");
@@ -978,7 +979,6 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         string workspaceId,
         AgentSessionState state,
         JsonElement payload,
-        IReadOnlySet<string> optionIds,
         IAgentPermissionPolicy policy)
     {
         var request = AgentPermissionRequestProvider.WithAnnouncedToolCall(payload, state.ToolCalls);
@@ -989,8 +989,9 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             logger.LogInformation("The permission policy for workspace {WorkspaceId} refused {ToolCall}.", workspaceId,
                 request.TryGetProperty("toolCall", out var refused) ? refused.GetRawText() : request.GetRawText());
             events.Publish(workspaceId, "permission_decision", new { blocked = true, ruleId = (string?)null, request });
-            var reject = optionIds.FirstOrDefault(id => id.Contains("reject", StringComparison.Ordinal)) ?? optionIds.First();
-            return payloads.Payload(new { outcome = new { outcome = "selected", optionId = reject } });
+            return AgentPermissionRequestProvider.RejectOption(payload) is { } reject
+                ? payloads.Payload(new { outcome = new { outcome = "selected", optionId = reject } })
+                : payloads.Payload(new { outcome = new { outcome = "cancelled" } });
         }
 
         state.PermissionRuleIds.Add(decision.RuleId);

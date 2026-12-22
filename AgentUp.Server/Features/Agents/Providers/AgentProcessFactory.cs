@@ -12,10 +12,11 @@ public sealed class AgentProcessFactory(
     IInProcessToolHost? tools = null,
     IAgentSandbox? sandbox = null,
     IAgentWorkspaceSettingsRepository? settings = null,
-    IInProcessTranscriptStore? transcripts = null) : IAgentProcessFactory
+    IInProcessTranscriptStore? transcripts = null,
+    IAgentNixShell? shells = null) : IAgentProcessFactory
 {
     public IAgentProcessProvider Create() =>
-        new AcpProcessProvider(commands, loggerFactory.CreateLogger<AcpProcessProvider>(), sandbox);
+        new AcpProcessProvider(commands, loggerFactory.CreateLogger<AcpProcessProvider>(), sandbox, shells: shells);
 
     public IAgentProcessProvider Create(string agent, string workspaceId)
     {
@@ -26,7 +27,8 @@ public sealed class AgentProcessFactory(
                 commands,
                 loggerFactory.CreateLogger<AcpProcessProvider>(),
                 sandbox,
-                TeamMemberGrants.For(member));
+                TeamMemberGrants.For(member),
+                shells);
         }
         if (model is null || tools is null)
             throw new InvalidOperationException($"{agent} is an in-process agent and this Server has no in-process agent host.");

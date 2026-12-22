@@ -46,6 +46,7 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
     private readonly AgentLoopbackEndpoint? _loopback;
     private readonly AgentModelProxyAccess? _proxy;
     private readonly Func<string>? _loopbackBaseUrl;
+    private readonly bool _privileged;
 
     public BubblewrapAgentSandboxProvider(
         AgentCliHomeProvider home,
@@ -56,8 +57,10 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
         bool? linux = null,
         AgentLoopbackEndpoint? loopback = null,
         AgentModelProxyAccess? proxy = null,
-        Func<string>? loopbackBaseUrl = null)
+        Func<string>? loopbackBaseUrl = null,
+        bool? privileged = null)
     {
+        _privileged = privileged ?? Environment.IsPrivilegedProcess;
         _linux = linux ?? OperatingSystem.IsLinux();
         _home = home;
         _capabilityShells = Path.GetFullPath(Path.Join(dataDirectory, "capabilities", "nix"));
@@ -85,7 +88,7 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
             return new AgentSandboxLaunch(
                 command.FileName,
                 command.Arguments,
-                AgentSandboxLayout.Environment(server, agentEnvironment),
+                OpencodeConfinementProvider.Apply(AgentSandboxLayout.Environment(server, agentEnvironment), worktree, workspaceHome, shell: null),
                 Path.GetFullPath(worktree));
         // The agent's PATH carries the runtime prefixes the Server adds in front of its own.
         var path = environment.GetValueOrDefault("PATH") ?? server.GetValueOrDefault("PATH") ?? string.Empty;
@@ -98,20 +101,27 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
         _home.Ensure();
         var clone = Path.GetFullPath(worktree);
         // A daemon is running only when its socket is there. Installers create the directory on
-        // single-user hosts too, and treating that as a daemon left the store read-only to a Nix
-        // that has nobody else to write it.
+        // single-user hosts too.
         var daemon = Exists(NixDaemonSocket + "/socket");
         var inputs = new AgentSandboxInputs(
             LibraryRootCandidates.Where(Exists).ToArray(),
             Exists(NixRoot) ? NixRoot : null,
-            NixWritable: Exists(NixRoot) && !daemon,
             daemon ? NixDaemonSocket : null,
             ReadOnlyPaths(executable, path, server, agentEnvironment),
             workspaceHome,
             clone,
             GitDirectories(clone));
-        var mounts = AgentSandboxLayout.Mounts(inputs, grants);
         var prepared = AgentSandboxLayout.Environment(server, agentEnvironment);
+        IReadOnlyList<string> confinement = [];
+        if (OpencodeConfinementProvider.Applies(prepared))
+        {
+            var bash = Resolve("bash", path) ?? Resolve("bash", string.Join(Path.PathSeparator, SystemBinDirectories))
+                ?? throw new AgentSandboxUnavailableException("OpenCode runs its commands through bash, and this Server cannot find it.");
+            inputs = inputs with { ReadOnlyPaths = [.. inputs.ReadOnlyPaths, .. CommandShellTools(bwrap, bash, inputs.ReadOnlyPaths)] };
+            confinement = ConfineCommands(inputs, grants, bwrap, bash, prepared, out var shell);
+            prepared = OpencodeConfinementProvider.Apply(prepared, clone, workspaceHome, shell);
+        }
+        var mounts = AgentSandboxLayout.Mounts(inputs, grants);
         if (_proxy is not null && LoopbackPort() is { } port)
             prepared = AgentModelProxyEnvironment.Apply(prepared, LoopbackUrl(port), _proxy.Key);
 
@@ -121,14 +131,15 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
         // mid-turn. The Server stops its agents itself.
         string[] arguments =
         [
+            .. UserNamespace(),
             "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-net",
             "--cap-drop", "ALL",
-            "--cap-add", "CAP_NET_ADMIN",
             "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
             "--dir", "/etc",
             .. CertificateBinds(),
             .. mounts.SelectMany(mount => new[] { mount.Writable ? "--bind" : "--ro-bind", mount.Path, mount.Path }),
             .. LoopbackBinds(),
+            .. confinement,
             "--chdir", clone,
             "--", agentExecutable,
             .. bridged
@@ -138,6 +149,55 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
             arguments,
             prepared,
             clone);
+    }
+
+    /// <summary>
+    /// Without this, root in the sandbox is the host's root. A command the agent runs could then
+    /// not get its own sandbox either: nested user namespaces need an unprivileged caller.
+    /// </summary>
+    private IReadOnlyList<string> UserNamespace() =>
+        _privileged ? ["--unshare-user", "--uid", "1000", "--gid", "1000"] : [];
+
+    private static IEnumerable<string> CommandShellTools(string bwrap, string bash, IReadOnlyList<string> mounted) =>
+        new[] { bwrap, RealPath(bwrap), bash, RealPath(bash) }
+            .Distinct(StringComparer.Ordinal)
+            .Where(tool => !UnderAny(tool, LibraryRootCandidates.Append(NixRoot).Concat(mounted)));
+
+    /// <summary>
+    /// Writes the shell OpenCode runs commands through and returns the mounts it needs. The
+    /// agent's global OpenCode configuration is replaced by an empty read-only directory: policies
+    /// found there outrank the Server's.
+    /// </summary>
+    private IReadOnlyList<string> ConfineCommands(
+        AgentSandboxInputs inputs,
+        TeamMemberGrants grants,
+        string bwrap,
+        string bash,
+        IReadOnlyDictionary<string, string> environment,
+        out string shell)
+    {
+        var tools = _home.EnsureCommandTools(inputs.Worktree);
+        var home = _home.EnsureCommandHome(inputs.Worktree);
+        var empty = Directory.CreateDirectory(Path.Join(tools, "empty")).FullName;
+        shell = Path.Join(tools, "agent-up-shell");
+        File.WriteAllText(shell, new AgentCommandShell(
+            bwrap,
+            bash,
+            AgentSandboxLayout.CommandMounts(inputs, grants),
+            CertificateDirectories.Where(Exists).ToArray(),
+            home,
+            AgentCommandShell.CommandEnvironment(environment, home),
+            FreshProc: !_privileged).Script());
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(shell, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return
+        [
+            "--dir", AgentCommandShell.Temporary,
+            "--ro-bind", tools, tools,
+            "--bind", home, home,
+            "--ro-bind", empty, Path.Join(inputs.AgentHome, ".config", "opencode"),
+            "--ro-bind", empty, Path.Join(inputs.AgentHome, ".opencode")
+        ];
     }
 
     private IReadOnlyList<string> LoopbackBridge(string executable, IReadOnlyList<string> arguments, out string agentExecutable)

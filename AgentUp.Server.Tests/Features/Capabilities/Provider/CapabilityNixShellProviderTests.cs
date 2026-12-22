@@ -11,11 +11,11 @@ public sealed class CapabilityNixShellProviderTests
         var root = Directory.CreateTempSubdirectory("agent-up-shells");
         try
         {
-            var path = new CapabilityNixShellProvider(root.FullName).ShellPath("opencode+dotnet", ["opencode", "dotnet-sdk_10"]);
+            var path = new CapabilityNixShellProvider(root.FullName).ShellPath("codex+dotnet", ["nodejs_22", "dotnet-sdk_10"]);
             var expression = File.ReadAllText(path);
 
-            Assert.That(path, Is.EqualTo(Path.Join(root.FullName, "capabilities", "nix", "opencode_dotnet", "default.nix")));
-            Assert.That(expression, Does.Contain("pkgs.opencode pkgs.dotnet-sdk_10"));
+            Assert.That(path, Is.EqualTo(Path.Join(root.FullName, "capabilities", "nix", "codex_dotnet", "default.nix")));
+            Assert.That(expression, Does.Contain("pkgs.nodejs_22 pkgs.dotnet-sdk_10"));
             Assert.That(expression, Does.Contain("nixpkgs/archive/"));
         }
         finally { root.Delete(true); }

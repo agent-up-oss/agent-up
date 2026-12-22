@@ -358,15 +358,15 @@ public sealed class OpencodeServerJourneyTests
         using var prompt = await server.Http.PostAsJsonAsync(
             $"api/workspaces/{workspaceId}/agent/messages",
             new { message = "Create a file named result.txt containing exactly: refused" });
-        // The model server answers a wrong token 401; OpenCode reports it and the turn ends with
-        // that error on the session rather than a silent hang.
+        // The model server answers a wrong token 401. OpenCode reports only "authentication
+        // required", which reads as a sign-in it does not have, so the Server names the settings.
         var ended = await events.WaitForAsync("state", payload => payload["error"]?.GetValue<string>() is { Length: > 0 }, TurnBudget, server);
         var transcript = events.Seen;
         TestContext.Out.WriteLine($"opencode-wrong-token error={ended["error"]}");
 
         Assert.That(schedule.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(prompt.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
-        Assert.That(ended["error"]!.GetValue<string>(), Does.Contain("Invalid API key"), "The model backend's own refusal has to reach the client.");
+        Assert.That(ended["error"]!.GetValue<string>(), Does.Contain("token").And.Contain("settings"), "The person is told where to fix a refused token.");
         Assert.That(worktree.Exists("result.txt"), Is.False, "Nothing may be written when the model refused the token.");
         Assert.That(transcript, Has.None.EqualTo("permission_request"), "A refused model cannot have asked for a tool.");
     }

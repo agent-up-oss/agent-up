@@ -58,6 +58,16 @@ public sealed class AgentSubscriptionAuth
         || message.Contains("-32000", StringComparison.Ordinal);
 
     /// <summary>
+    /// A failed prompt as a person can act on it. An agent without a sign-in that reports
+    /// "authentication required" had its configured credential refused by the model endpoint, and
+    /// its settings are the only place to fix that.
+    /// </summary>
+    public string PromptFailure(string message, string displayName, bool hasSignIn) =>
+        !hasSignIn && IsExpectedAuthenticationRequired(message)
+            ? $"The model endpoint refused {displayName}'s credential. Check the endpoint and token in {displayName}'s settings."
+            : message;
+
+    /// <summary>
     /// A pasted-code sign-in (no user code on the challenge) has to leave a subscription token
     /// behind. Device-code and poll flows persist credentials in the CLI home instead.
     /// </summary>

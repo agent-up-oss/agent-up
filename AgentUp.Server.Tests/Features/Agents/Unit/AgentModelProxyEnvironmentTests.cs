@@ -13,7 +13,7 @@ public sealed class AgentModelProxyEnvironmentTests
             new Dictionary<string, string>
             {
                 [OpencodeConfigProvider.ConfigVariable] =
-                    """{"provider":{"agent-up":{"options":{"baseURL":"http://ollama.test/v1"}}}}"""
+                    """{"providers":{"agent-up":{"settings":{"baseURL":"http://ollama.test/v1"}}}}"""
             },
             "http://127.0.0.1:5001",
             "proxy-key");

@@ -25,7 +25,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var result = await provider.LoginAsync(
                 "cursor",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "cursor_login",
                 value => challenge = value,
                 new AgentLoginInbox(),
@@ -62,7 +62,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var result = await provider.LoginAsync(
                 "cursor",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "cursor_login",
                 value => challenge = value,
                 new AgentLoginInbox(),
@@ -100,7 +100,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var result = await provider.LoginAsync(
                 "claude",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "claude-login",
                 value => challenges.Add(value),
                 new AgentLoginInbox(),
@@ -145,7 +145,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var login = provider.LoginAsync(
                 "claude",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "claude-login",
                 value =>
                 {
@@ -183,7 +183,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var result = await provider.LoginAsync(
                 "cursor",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "cursor_login",
                 _ => { },
                 new AgentLoginInbox(),
@@ -214,7 +214,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var result = await provider.LoginAsync(
                 "codex",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "chatgpt",
                 value => challenge = value,
                 new AgentLoginInbox(),
@@ -246,7 +246,7 @@ public sealed class AgentSubscriptionLoginProviderTests
             var provider = CreateProvider(script);
             var result = await provider.LoginAsync(
                 "cursor",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "cursor_login",
                 _ => { },
                 new AgentLoginInbox(),
@@ -275,7 +275,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             var result = await provider.LoginAsync(
                 "claude",
-                new AgentCommand(script, []),
+                ServerDomain.AgentCommand(script),
                 "claude-login",
                 _ => { },
                 new AgentLoginInbox(),
@@ -305,7 +305,7 @@ public sealed class AgentSubscriptionLoginProviderTests
 
             await Assert.CatchAsync<OperationCanceledException>(async () => await provider.LoginAsync(
                     "cursor",
-                    new AgentCommand(script, []),
+                    ServerDomain.AgentCommand(script),
                     "cursor_login",
                     _ => { },
                     new AgentLoginInbox(),
@@ -324,7 +324,7 @@ public sealed class AgentSubscriptionLoginProviderTests
         var provider = CreateProvider("/bin/sh");
         var result = await provider.LoginAsync(
             "cursor",
-            new AgentCommand("/bin/sh", []),
+            ServerDomain.AgentCommand("/bin/sh"),
             "api-key",
             _ => { },
             new AgentLoginInbox(),
@@ -341,7 +341,7 @@ public sealed class AgentSubscriptionLoginProviderTests
         var provider = CreateProvider("/definitely-missing-agent-login-cli");
         var result = await provider.LoginAsync(
             "cursor",
-            new AgentCommand("/definitely-missing-agent-login-cli", []),
+            ServerDomain.AgentCommand("/definitely-missing-agent-login-cli"),
             "cursor_login",
             _ => { },
             new AgentLoginInbox(),

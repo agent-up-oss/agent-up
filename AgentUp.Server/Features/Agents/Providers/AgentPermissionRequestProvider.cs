@@ -37,6 +37,28 @@ public static class AgentPermissionRequestProvider
         return JsonSerializer.SerializeToElement(merged);
     }
 
+    /// <summary>
+    /// The option that refuses a request, or null when the agent offered none. Any other option
+    /// would allow what a policy just refused.
+    /// </summary>
+    public static string? RejectOption(JsonElement request)
+    {
+        if (request.ValueKind != JsonValueKind.Object
+            || !request.TryGetProperty("options", out var options)
+            || options.ValueKind != JsonValueKind.Array)
+            return null;
+        var offered = options.EnumerateArray()
+            .Select(option => (Id: Text(option, "optionId"), Kind: Text(option, "kind")))
+            .Where(option => option.Id.Length > 0)
+            .ToArray();
+        return offered.FirstOrDefault(option => option.Kind == "reject_once").Id
+               ?? offered.FirstOrDefault(option => option.Kind.StartsWith("reject", StringComparison.Ordinal)).Id
+               ?? offered.FirstOrDefault(option => option.Kind.Length == 0 && option.Id.Contains("reject", StringComparison.Ordinal)).Id;
+    }
+
+    private static string Text(JsonElement option, string name) =>
+        option.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
     private static bool HasCommand(JsonNode? rawInput) =>
         rawInput is JsonObject input && input["command"] is JsonValue command && command.TryGetValue<string>(out var text) && text.Length > 0;
 }

@@ -15,12 +15,13 @@ results="artifacts/test-results/opencode-inference"
 publish="$root/artifacts/opencode-inference/test-agents"
 server="$root/artifacts/opencode-inference/server"
 tools="$root/artifacts/opencode-inference/opencode"
-opencode_version="${AGENTUP_OPENCODE_VERSION:-1.19.6}"
+# The release the OpenCode capability pins; OpencodeNixPackageProviderTests holds the two together.
+opencode_version="${AGENTUP_OPENCODE_VERSION:-2.6.7}"
 mkdir -p "$results" "$publish" "$server" "$tools"
 
 dotnet publish AgentUp.TestAgents/AgentUp.TestAgents.csproj --configuration Release --output "$publish"
 dotnet publish AgentUp.Server/AgentUp.Server.csproj --configuration Release --output "$server"
-npm install --prefix "$tools" --no-audit --no-fund "opencode-ai@$opencode_version"
+npm install --prefix "$tools" --no-audit --no-fund "@opencode/cli@$opencode_version"
 opencode="$tools/node_modules/.bin/opencode"
 "$opencode" --version
 

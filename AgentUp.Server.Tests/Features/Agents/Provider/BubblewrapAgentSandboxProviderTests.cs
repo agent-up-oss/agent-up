@@ -1,5 +1,6 @@
 using AgentUp.Server.Features.Agents.Models;
 using AgentUp.Server.Features.Agents.Providers;
+using AgentUp.Server.Tests.Support;
 
 namespace AgentUp.Server.Tests.Features.Agents.Provider;
 
@@ -68,9 +69,9 @@ public sealed class BubblewrapAgentSandboxProviderTests
         });
     }
 
-    [TestCase(false, "--bind")]
-    [TestCase(true, "--ro-bind")]
-    public void Prepare_leavesTheNixStoreWritableUnlessADaemonSocketIsListening(bool socket, string store)
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Prepare_mountsTheNixStoreReadOnlyAndTheDaemonOnlyWhenItListens(bool socket)
     {
         using var host = new SandboxHost(withBubblewrap: true);
         host.Nix(socket);
@@ -78,11 +79,79 @@ public sealed class BubblewrapAgentSandboxProviderTests
         var launch = host.Prepare(TeamMemberGrants.Author, root: host.HostRoot);
 
         // An installer leaves the socket directory behind on single-user hosts: only the socket
-        // means a daemon owns the store.
+        // means a daemon is there.
         Assert.Multiple(() =>
         {
-            Assert.That(BindOf(launch, "/nix"), Is.EqualTo(store));
+            Assert.That(BindOf(launch, "/nix"), Is.EqualTo("--ro-bind"));
             Assert.That(BindOf(launch, "/nix/var/nix/daemon-socket"), Is.EqualTo(socket ? "--bind" : null));
+        });
+    }
+
+    [Test]
+    public void Prepare_keepsNoCapability()
+    {
+        using var host = new SandboxHost(withBubblewrap: true);
+
+        Assert.That(host.Prepare(TeamMemberGrants.Author).Arguments, Does.Contain("--cap-drop").And.Not.Contain("--cap-add"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Prepare_mapsARootServerToAnUnprivilegedUserSoCommandsCanBeSandboxedToo(bool privileged)
+    {
+        using var host = new SandboxHost(withBubblewrap: true);
+
+        var launch = host.Prepare(TeamMemberGrants.Author, privileged: privileged);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launch.Arguments.Contains("--unshare-user"), Is.EqualTo(privileged));
+            Assert.That(host.CommandShell(), privileged ? Does.Contain("'--ro-bind' '/proc' '/proc'") : Does.Contain("'--proc' '/proc'"));
+        });
+    }
+
+    [Test]
+    public void Prepare_runsOpencodeCommandsThroughAShellThatSeesNeitherItsHomeNorItsSecrets()
+    {
+        using var host = new SandboxHost(withBubblewrap: true);
+
+        var launch = host.Prepare(TeamMemberGrants.Author);
+        var shell = host.CommandShell();
+        var agentHome = launch.Environment["HOME"];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launch.Environment["OPENCODE_CONFIG_CONTENT"], Does.Contain("agent-up-shell"));
+            Assert.That(shell, Does.Contain("'--unshare-pid'").And.Contain("'--unshare-net'").And.Contain("'--clearenv'"));
+            Assert.That(shell, Does.Contain($"'--bind' '{host.Clone}' '{host.Clone}'"));
+            Assert.That(shell, Does.Not.Contain(agentHome).And.Not.Contain("OPENCODE_CONFIG_CONTENT"));
+            Assert.That(BindOf(launch, host.CommandTools), Is.EqualTo("--ro-bind"), "the agent cannot rewrite its own command sandbox");
+            Assert.That(launch.Arguments, Does.Contain(Path.Join(agentHome, ".config", "opencode")));
+        });
+    }
+
+    [Test]
+    public void Prepare_leavesOtherAgentsWithoutACommandShell()
+    {
+        using var host = new SandboxHost(withBubblewrap: true);
+
+        host.Prepare(TeamMemberGrants.Author, config: null);
+
+        Assert.That(Directory.Exists(host.CommandTools), Is.False);
+    }
+
+    [Test]
+    public void Prepare_offLinuxStillGivesOpencodeItsInstructionsAndProtectedPaths()
+    {
+        using var host = new SandboxHost(withBubblewrap: false);
+        File.WriteAllText(Path.Join(host.Clone, "AGENTS.md"), "rules");
+
+        var config = host.Prepare(TeamMemberGrants.Author, linux: false).Environment["OPENCODE_CONFIG_CONTENT"];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(config, Does.Contain(Path.Join(host.Clone, "AGENTS.md")));
+            Assert.That(config, Does.Contain("tool.use").And.Not.Contain("agent-up-shell"));
         });
     }
 
@@ -129,7 +198,7 @@ public sealed class BubblewrapAgentSandboxProviderTests
             linux: true);
 
         var launch = provider.Prepare(
-            new AgentCommand("opencode", ["acp"]),
+            ServerDomain.AgentCommand("opencode", ["acp"]),
             new Dictionary<string, string>(),
             host.Clone,
             TeamMemberGrants.Author);
@@ -177,11 +246,11 @@ public sealed class BubblewrapAgentSandboxProviderTests
             loopbackBaseUrl: () => "http://127.0.0.1:5001");
 
         var launch = sandbox.Prepare(
-            new AgentCommand("opencode", ["acp"]),
+            ServerDomain.AgentCommand("opencode", ["acp"]),
             new Dictionary<string, string>
             {
                 ["OPENCODE_CONFIG_CONTENT"] =
-                    """{"provider":{"agent-up":{"options":{"baseURL":"http://ollama.test/v1"}}}}"""
+                    """{"providers":{"agent-up":{"settings":{"baseURL":"http://ollama.test/v1"}}}}"""
             },
             host.Clone,
             TeamMemberGrants.Author);
@@ -215,7 +284,7 @@ public sealed class BubblewrapAgentSandboxProviderTests
             loopbackBaseUrl: () => "not-a-url");
 
         var launch = sandbox.Prepare(
-            new AgentCommand("opencode", ["acp"]),
+            ServerDomain.AgentCommand("opencode", ["acp"]),
             new Dictionary<string, string>(),
             host.Clone,
             TeamMemberGrants.Author);
@@ -252,7 +321,7 @@ public sealed class BubblewrapAgentSandboxProviderTests
         Assert.Multiple(() =>
         {
             Assert.That(launch.Environment.Keys, Does.Not.Contain("AGENTUP_ADMIN_PASSWORD"));
-            Assert.That(launch.Environment["OPENCODE_CONFIG_CONTENT"], Is.EqualTo("{}"));
+            Assert.That(launch.Environment.Keys, Does.Contain("OPENCODE_CONFIG_CONTENT"));
             Assert.That(launch.WorkingDirectory, Is.EqualTo(host.Clone));
         });
     }
@@ -375,10 +444,14 @@ public sealed class BubblewrapAgentSandboxProviderTests
         }
         public string Clone => Path.Join(_root, "clones", "author-1");
         public string Data => Path.Join(_root, "data");
+        public string CommandTools => Path.Join(Data, "agent-commands", Path.GetFileName(new AgentCliHomeProvider(Data).WorkspaceHome(Clone)), "tools");
+
+        /// <summary>The shell the last launch wrote for the agent's commands.</summary>
+        public string CommandShell() => File.ReadAllText(Path.Join(CommandTools, "agent-up-shell"));
         public string CommonGitDirectory => Path.Join(_root, "main", ".git");
         public string LinkedGitDirectory => Path.Join(CommonGitDirectory, "worktrees", "author-1");
 
-        public AgentSandboxLaunch Prepare(TeamMemberGrants grants, bool linux = true, string command = "opencode", string root = "/")
+        public AgentSandboxLaunch Prepare(TeamMemberGrants grants, bool linux = true, string command = "opencode", string root = "/", bool privileged = false, string? config = "{}")
         {
             var server = new Dictionary<string, string>
             {
@@ -390,10 +463,11 @@ public sealed class BubblewrapAgentSandboxProviderTests
                 Data,
                 serverEnvironment: () => server,
                 root: root,
-                linux: linux);
+                linux: linux,
+                privileged: privileged);
             return provider.Prepare(
-                new AgentCommand(command, ["acp"]),
-                new Dictionary<string, string> { ["OPENCODE_CONFIG_CONTENT"] = "{}" },
+                ServerDomain.AgentCommand(command, ["acp"]),
+                config is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["OPENCODE_CONFIG_CONTENT"] = config },
                 Clone,
                 grants);
         }

@@ -26,6 +26,8 @@ ServiceRegistration.Configure(builder, ResolveDataDirectory());
 
 var app = builder.Build();
 
+// First, so nothing answers a sandboxed agent before its socket is narrowed to what it may use.
+app.UseMiddleware<IAgentSocketGateMiddleware>();
 app.UseForwardedHeaders();
 app.UseSwagger();
 app.UseSwaggerUI();

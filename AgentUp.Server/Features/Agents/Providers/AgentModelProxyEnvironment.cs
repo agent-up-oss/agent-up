@@ -35,13 +35,13 @@ public static class AgentModelProxyEnvironment
         try
         {
             if (JsonNode.Parse(config) is not JsonObject root
-                || root["provider"] is not JsonObject providers
+                || root["providers"] is not JsonObject providers
                 || providers[OpencodeConfigProvider.ProviderId] is not JsonObject provider)
                 return config;
-            var options = provider["options"] as JsonObject ?? new JsonObject();
-            provider["options"] = options;
-            options["baseURL"] = ProxiedBaseUrl(options["baseURL"]?.GetValue<string>(), prefix);
-            options["apiKey"] = "{env:" + OpencodeConfigProvider.TokenVariable + "}";
+            var settings = provider["settings"] as JsonObject ?? new JsonObject();
+            provider["settings"] = settings;
+            settings["baseURL"] = ProxiedBaseUrl(settings["baseURL"]?.GetValue<string>(), prefix);
+            settings["apiKey"] = "{env:" + OpencodeConfigProvider.TokenVariable + "}";
             return root.ToJsonString();
         }
         catch (System.Text.Json.JsonException)
