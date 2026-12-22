@@ -1,4 +1,5 @@
 using AgentUp.Capabilities.Opencode.Features.OpencodeCapability.Providers;
+using AgentUp.Server.Shared.Providers;
 
 namespace AgentUp.Server.Features.Agents.Providers;
 
@@ -40,8 +41,7 @@ public static class OpencodeConfinementProvider
         InstructionFiles
             .Select(name => Path.Join(clone, name))
             .Where(File.Exists)
-            .Where(path => (new FileInfo(path).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? path)
-                .StartsWith(clone + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .Where(path => WorkspacePathProvider.IsPhysicallyContained(clone, path))
             .Take(1)
             .ToArray();
 }

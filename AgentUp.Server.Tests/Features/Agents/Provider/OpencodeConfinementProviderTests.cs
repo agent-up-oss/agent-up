@@ -40,6 +40,28 @@ public sealed class OpencodeConfinementProviderTests
         Assert.That(Instructions(clone), Is.Empty);
     }
 
+    [Test]
+    public void Apply_ignoresAnInstructionFileThatLeavesTheCloneThroughALinkedDirectory()
+    {
+        using var clone = new Clone();
+        using var elsewhere = new Clone();
+        elsewhere.Write("token");
+        Directory.CreateSymbolicLink(Path.Join(clone.Root, "hop"), elsewhere.Root);
+        File.CreateSymbolicLink(Path.Join(clone.Root, "AGENTS.md"), Path.Join("hop", "token"));
+
+        Assert.That(Instructions(clone), Is.Empty);
+    }
+
+    [Test]
+    public void Apply_loadsAnInstructionFileThatLinksWithinTheClone()
+    {
+        using var clone = new Clone();
+        clone.Write("CLAUDE.md");
+        File.CreateSymbolicLink(Path.Join(clone.Root, "AGENTS.md"), "CLAUDE.md");
+
+        Assert.That(Instructions(clone), Is.EqualTo(new[] { Path.Join(clone.Root, "AGENTS.md") }));
+    }
+
     private static string[] Instructions(Clone clone)
     {
         var environment = new Dictionary<string, string> { ["OPENCODE_CONFIG_CONTENT"] = "{}" };

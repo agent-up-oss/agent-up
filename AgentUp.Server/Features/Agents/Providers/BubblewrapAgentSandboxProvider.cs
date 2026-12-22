@@ -184,6 +184,7 @@ public sealed class BubblewrapAgentSandboxProvider : IAgentSandbox
             bwrap,
             bash,
             AgentSandboxLayout.CommandMounts(inputs, grants),
+            inputs is { Nix: not null, NixDaemonSocket: { } daemon } ? [daemon] : [],
             CertificateDirectories.Where(Exists).ToArray(),
             home,
             AgentCommandShell.CommandEnvironment(environment, home),

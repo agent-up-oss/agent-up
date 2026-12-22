@@ -31,13 +31,14 @@ public sealed class AgentCommandShellTests
     [Test]
     public void Script_quotesPathsAndPassesTheCommandThroughUntouched()
     {
-        var shell = new AgentCommandShell("/bwrap", "/bash", [new AgentSandboxMount("/it's here", true)], [], "/commands",
+        var shell = new AgentCommandShell("/bwrap", "/bash", [new AgentSandboxMount("/it's here", true)], ["/it's here/socket"], [], "/commands",
             new Dictionary<string, string> { ["PATH"] = "$(id)" }, FreshProc: true).Script();
 
         Assert.Multiple(() =>
         {
             Assert.That(shell, Does.StartWith("#!/bash\nexec -c '/bwrap'"), "bubblewrap itself must not hold the agent's environment");
             Assert.That(shell, Does.Contain(@"'--bind' '/it'\''s here' '/it'\''s here'"));
+            Assert.That(shell, Does.Contain(@"'/it'\''s here' '--tmpfs' '/it'\''s here/socket'"), "hidden after the mount that holds it");
             Assert.That(shell, Does.Contain("'--setenv' 'PATH' '$(id)'"));
             Assert.That(shell, Does.EndWith("-- '/bash' \"$@\"\n"));
         });

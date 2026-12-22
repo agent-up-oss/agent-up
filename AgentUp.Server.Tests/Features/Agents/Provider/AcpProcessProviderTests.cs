@@ -79,6 +79,20 @@ public sealed class AcpProcessProviderTests
     }
 
     [Test]
+    public void ApplyShell_keepsALibraryPathDeclaredForTheAgentAfterTheShellsOwn()
+    {
+        var agent = new Dictionary<string, string> { ["PATH"] = "/bin", ["LD_LIBRARY_PATH"] = "/declared" };
+
+        AcpProcessProvider.ApplyShell(agent, new Dictionary<string, string> { ["PATH"] = "/tools:/bin", ["LD_LIBRARY_PATH"] = "/icu" });
+
+        Assert.That(agent, Is.EquivalentTo(new Dictionary<string, string>
+        {
+            ["PATH"] = "/tools:/bin",
+            ["LD_LIBRARY_PATH"] = $"/icu{Path.PathSeparator}/declared"
+        }));
+    }
+
+    [Test]
     public async Task StartAsync_rejectsASecondStart()
     {
         await using var provider = Create(

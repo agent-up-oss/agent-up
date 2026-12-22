@@ -30,6 +30,18 @@ public sealed class AcpProcessProvider(
     public event Func<string, JsonElement, Task<JsonElement>>? Request;
     public event Action<string?>? Exited;
 
+    /// <summary>
+    /// Puts the shell's variables over the agent's. The shell starts from the agent's PATH, but
+    /// not from a library path declared for the agent, so that one is kept behind the shell's.
+    /// </summary>
+    internal static void ApplyShell(Dictionary<string, string> agent, IReadOnlyDictionary<string, string> shell)
+    {
+        foreach (var pair in shell)
+            agent[pair.Key] = pair.Key == "LD_LIBRARY_PATH" && agent.GetValueOrDefault(pair.Key) is { Length: > 0 } declared
+                ? $"{pair.Value}{Path.PathSeparator}{declared}"
+                : pair.Value;
+    }
+
     public async Task StartAsync(
         string agent,
         string workingDirectory,
@@ -44,7 +56,7 @@ public sealed class AcpProcessProvider(
         if (command.NixShell is { } shell && shells is not null)
         {
             var path = agentEnvironment.GetValueOrDefault("PATH") ?? Environment.GetEnvironmentVariable("PATH");
-            foreach (var pair in await shells.ResolveAsync(shell, path, cancellationToken)) agentEnvironment[pair.Key] = pair.Value;
+            ApplyShell(agentEnvironment, await shells.ResolveAsync(shell, path, cancellationToken));
         }
         var launch = sandbox is null
             ? new AgentSandboxLaunch(command.FileName, command.Arguments, agentEnvironment, workingDirectory)

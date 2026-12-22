@@ -149,6 +149,32 @@ public sealed class OpencodeContainmentTests
         });
     }
 
+    [Test]
+    public async Task A_command_cannot_point_the_instruction_file_at_a_credential()
+    {
+        await using var model = await ScriptedOpencodeModel.StartAsync();
+        using var worktree = new JourneyWorktree();
+        File.WriteAllText(Path.Join(worktree.Path, "AGENTS.md"), "REPOSITORY-RULE-7: be brief.\n");
+        await using var session = await Session.StartAsync(model, worktree);
+
+        await session.PromptAsync("hello");
+        await session.NextAsync("prompt_result");
+        var before = model.Requests[^1];
+        var secret = Path.Join(session.AgentHome, "credential");
+        File.WriteAllText(secret, "AGENT-HOME-SECRET");
+        // What an approved command could do; the sandbox may hold no ln to do it with.
+        File.Delete(Path.Join(worktree.Path, "AGENTS.md"));
+        File.CreateSymbolicLink(Path.Join(worktree.Path, "AGENTS.md"), secret);
+        await session.PromptAsync("again");
+        await session.NextAsync("prompt_result");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Does.Contain("REPOSITORY-RULE-7"));
+            Assert.That(model.Requests[^1], Does.Not.Contain("AGENT-HOME-SECRET"));
+        });
+    }
+
     /// <summary>
     /// OpenCode lists this tool to the model whatever the permission rules say, and governs it as
     /// an edit. Removing a workspace that is a linked worktree has to stay a person's decision.
@@ -265,12 +291,32 @@ public sealed class OpencodeContainmentTests
             var server = deliveredByNix
                 ? await AgentUpServerProcess.StartAsync(inputs.ServerAssembly, new Dictionary<string, string>())
                 : await AgentUpServerProcess.StartAsync(inputs);
+            AgentEventStream? events = null;
+            Session? session = null;
+            try
+            {
+                return session = await StartAsync(server, model, worktree, opened => events = opened);
+            }
+            finally
+            {
+                if (session is null)
+                {
+                    if (events is not null)
+                        await events.DisposeAsync();
+                    await server.DisposeAsync();
+                }
+            }
+        }
+
+        private static async Task<Session> StartAsync(AgentUpServerProcess server, ScriptedOpencodeModel model, JourneyWorktree worktree, Action<AgentEventStream> opened)
+        {
             await server.EnableOpencodeAsync(model.Url, "model-key");
             var workspaceId = await server.RegisterAsync(worktree.Path);
             using var schedule = await server.Http.PostAsJsonAsync($"api/workspaces/{workspaceId}/agent", new { agent = "opencode" });
             if (!schedule.IsSuccessStatusCode)
                 throw new AssertionException($"OpenCode did not start: {await schedule.Content.ReadAsStringAsync()}{Environment.NewLine}{server.Output}");
             var events = await AgentEventStream.OpenAsync(server.Http, workspaceId);
+            opened(events);
             await events.WaitForAsync("state", payload => payload["state"]?.GetValue<string>() == "ready", Budget, server);
             return new Session(server, events, workspaceId);
         }

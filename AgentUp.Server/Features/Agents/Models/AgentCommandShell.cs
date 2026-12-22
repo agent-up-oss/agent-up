@@ -10,6 +10,7 @@ namespace AgentUp.Server.Features.Agents.Models;
 /// <param name="Bubblewrap">The bubblewrap executable, as mounted in the agent's sandbox.</param>
 /// <param name="Bash">The shell that interprets the command.</param>
 /// <param name="Mounts">Everything a command sees. The agent's home and the Server socket are not in it.</param>
+/// <param name="Hidden">Directories inside a mount that a command finds empty. Leaving a mount out does not hide what a wider one contains.</param>
 /// <param name="Certificates">Certificate directories, read-only.</param>
 /// <param name="CommandHome">The home commands share, separate from the agent's.</param>
 /// <param name="Environment">The complete environment of a command.</param>
@@ -21,6 +22,7 @@ public sealed record AgentCommandShell(
     string Bubblewrap,
     string Bash,
     IReadOnlyList<AgentSandboxMount> Mounts,
+    IReadOnlyList<string> Hidden,
     IReadOnlyList<string> Certificates,
     string CommandHome,
     IReadOnlyDictionary<string, string> Environment,
@@ -66,6 +68,7 @@ public sealed record AgentCommandShell(
             "--dir", "/etc",
             .. Certificates.SelectMany(path => new[] { "--ro-bind", path, path }),
             .. Mounts.SelectMany(mount => new[] { mount.Writable ? "--bind" : "--ro-bind", mount.Path, mount.Path }),
+            .. Hidden.SelectMany(path => new[] { "--tmpfs", path }),
             "--bind", CommandHome, CommandHome,
             "--clearenv",
             .. Environment.OrderBy(pair => pair.Key, StringComparer.Ordinal).SelectMany(pair => new[] { "--setenv", pair.Key, pair.Value })

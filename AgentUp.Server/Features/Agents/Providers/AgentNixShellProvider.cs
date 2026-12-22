@@ -42,10 +42,10 @@ public sealed class AgentNixShellProvider(string executable = "nix-shell") : IAg
 
     /// <summary>Garbage collection may have removed a shell resolved earlier.</summary>
     private static bool StillInStore(IReadOnlyDictionary<string, string> environment) =>
-        environment.GetValueOrDefault("PATH", "")
-            .Split(Path.PathSeparator)
+        environment.Values
+            .SelectMany(value => value.Split(Path.PathSeparator))
             .Where(entry => entry.StartsWith(Store, StringComparison.Ordinal))
-            .All(Directory.Exists);
+            .All(Path.Exists);
 
     private async Task<string> RunAsync(string shell, string? path, CancellationToken cancellationToken)
     {

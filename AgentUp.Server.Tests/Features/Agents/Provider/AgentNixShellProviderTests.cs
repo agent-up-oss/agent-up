@@ -26,12 +26,13 @@ public sealed class AgentNixShellProviderTests
         });
     }
 
-    [Test]
-    public async Task ResolveAsync_runsNixAgainWhenTheStorePathWasCollected()
+    [TestCase("PATH")]
+    [TestCase("LD_LIBRARY_PATH")]
+    public async Task ResolveAsync_runsNixAgainWhenTheStorePathWasCollected(string variable)
     {
-        using var nix = new FakeNix("""
+        using var nix = new FakeNix($"""
             echo run >> "$(dirname "$0")/runs"
-            printf 'PATH=/nix/store/collected-package/bin\0'
+            printf '{variable}=/nix/store/collected-package/bin\0'
             """);
         var shells = new AgentNixShellProvider(nix.Executable);
 
