@@ -21,6 +21,20 @@ public sealed class ChatPromptProviderTests
         Assert.That(prompt, Does.EndWith("<|im_start|>assistant\n"));
     }
 
+    [TestCase("glob", false)]
+    [TestCase("agent-up-browser_glob", true)]
+    public void Render_shows_optional_parameters_only_for_mcp_tools(string tool, bool shown)
+    {
+        var prompt = new ChatPromptProvider().Render(Request($$"""
+            {"messages":[{"role":"user","content":"use {{tool}}"}],
+             "tools":[{"type":"function","function":{"name":"{{tool}}","description":"Finds files.",
+               "parameters":{"type":"object","properties":{"pattern":{"type":"string"},"limit":{"type":"integer"} },"required":["pattern"]} } }]}
+            """));
+
+        Assert.That(prompt, Does.Contain("\"pattern\":"));
+        Assert.That(prompt.Contains("\"limit\":", StringComparison.Ordinal), Is.EqualTo(shown));
+    }
+
     [Test]
     public void Render_replays_a_tool_call_and_its_result_the_way_qwen_was_trained()
     {

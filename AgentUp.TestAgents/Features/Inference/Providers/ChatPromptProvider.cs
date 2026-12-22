@@ -107,15 +107,21 @@ public sealed class ChatPromptProvider
     {
         var function = tool?["function"];
         var description = FirstSentence(function?["description"]?.GetValue<string>() ?? "");
+        var tooling = function?["name"]?.GetValue<string>() ?? "";
+        var required = (function?["parameters"]?["required"] as JsonArray ?? []).Select(name => name?.GetValue<string>()).ToHashSet();
+        // The model fills in every parameter it is shown, and a made-up optional one ("limit": 0)
+        // fails a coding agent's own tool. MCP tools keep theirs: a prompt may name them.
+        var onlyRequired = required.Count > 0 && !tooling.Contains('_');
         var properties = new JsonObject();
-        foreach (var (name, schema) in function?["parameters"]?["properties"] as JsonObject ?? [])
+        foreach (var (name, schema) in (function?["parameters"]?["properties"] as JsonObject ?? [])
+                     .Where(property => !onlyRequired || required.Contains(property.Key)))
             properties[name] = new JsonObject { ["type"] = schema?["type"]?.DeepClone() ?? "string" };
         var compact = new JsonObject
         {
             ["type"] = "function",
             ["function"] = new JsonObject
             {
-                ["name"] = function?["name"]?.GetValue<string>() ?? "",
+                ["name"] = tooling,
                 ["description"] = description,
                 ["parameters"] = new JsonObject
                 {
