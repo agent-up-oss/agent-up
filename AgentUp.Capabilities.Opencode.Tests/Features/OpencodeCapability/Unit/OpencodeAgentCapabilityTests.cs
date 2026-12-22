@@ -60,7 +60,7 @@ public sealed class OpencodeAgentCapabilityTests
         var config = Config(new OpencodeAgentCapability().Launch(Configured()).Environment!);
 
         Assert.That(config.GetProperty("model").GetString(), Is.EqualTo("agent-up/qwen2.5-coder:7b"));
-        Assert.That(Provider(config).GetProperty("options").GetProperty("baseURL").GetString(), Is.EqualTo("http://localhost:11434/v1"));
+        Assert.That(Provider(config).GetProperty("settings").GetProperty("baseURL").GetString(), Is.EqualTo("http://localhost:11434/v1"));
     }
 
     [Test]
@@ -79,16 +79,36 @@ public sealed class OpencodeAgentCapabilityTests
         var environment = new OpencodeAgentCapability().Launch(Configured()).Environment!;
 
         Assert.That(environment.ContainsKey(OpencodeConfigProvider.TokenVariable), Is.False);
-        Assert.That(Provider(Config(environment)).GetProperty("options").TryGetProperty("apiKey", out _), Is.False);
+        Assert.That(Provider(Config(environment)).GetProperty("settings").TryGetProperty("apiKey", out _), Is.False);
     }
 
     [Test]
     public void Launch_asks_before_edits_and_commands_so_a_permission_policy_governs_them()
     {
-        var permission = Config(new OpencodeAgentCapability().Launch(Configured()).Environment!).GetProperty("permission");
+        var rules = Config(new OpencodeAgentCapability().Launch(Configured()).Environment!).GetProperty("permissions").EnumerateArray()
+            .Where(rule => rule.GetProperty("effect").GetString() == "ask" && rule.GetProperty("resource").GetString() == "*")
+            .Select(rule => rule.GetProperty("action").GetString());
 
-        Assert.That(permission.GetProperty("edit").GetString(), Is.EqualTo("ask"));
-        Assert.That(permission.GetProperty("bash").GetString(), Is.EqualTo("ask"));
+        Assert.That(rules, Is.EqualTo(new[] { "edit", "shell", "external_directory" }));
+    }
+
+    [Test]
+    public void Launch_ignores_the_repositorys_own_opencode_configuration()
+    {
+        var environment = new OpencodeAgentCapability().Launch(Configured()).Environment!;
+
+        Assert.That(environment["OPENCODE_CONFIG_PROJECT_DISABLE"], Is.EqualTo("1"));
+        Assert.That(environment["OPENCODE_DISABLE_AUTOUPDATE"], Is.EqualTo("1"));
+    }
+
+    [Test]
+    public void Nix_delivers_the_pinned_release_by_content_hash()
+    {
+        var expression = new OpencodeAgentCapability().NixPackages.Single().Expression!;
+
+        Assert.That(expression, Does.StartWith("(").And.EndsWith(")"), "that is what tells a package expression from an attribute");
+        Assert.That(expression, Does.Contain($"version = \"{OpencodeNixPackageProvider.Version}\""));
+        Assert.That(expression.Split("hash = \"sha512-").Length - 1, Is.EqualTo(4), "one hash per supported system");
     }
 
     [Test]
@@ -126,5 +146,5 @@ public sealed class OpencodeAgentCapabilityTests
         => JsonDocument.Parse(environment[OpencodeConfigProvider.ConfigVariable]).RootElement;
 
     private static JsonElement Provider(JsonElement config)
-        => config.GetProperty("provider").GetProperty(OpencodeConfigProvider.ProviderId);
+        => config.GetProperty("providers").GetProperty(OpencodeConfigProvider.ProviderId);
 }
