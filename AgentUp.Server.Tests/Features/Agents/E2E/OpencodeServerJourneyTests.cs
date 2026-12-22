@@ -200,11 +200,9 @@ public sealed class OpencodeServerJourneyTests
         using var app = new McpJourneyApp();
         await server.EnableOpencodeAsync(inputs.Endpoint, inputs.ApiKey);
         var workspaceId = await server.RegisterAsync(app.Path, "MCP journey");
-        using var schedule = await server.Http.PostAsJsonAsync($"api/workspaces/{workspaceId}/agent", new { agent = "opencode" });
-        await using var events = await AgentEventStream.OpenAsync(server.Http, workspaceId);
-        await events.WaitForAsync("state", payload => payload["state"]?.GetValue<string>() == "ready", TurnBudget, server);
+        var seen = new List<string>();
 
-        var started = await AskForToolAsync(server, workspaceId, events, "start_workspace",
+        var started = await AskForToolAsync(server, workspaceId, seen, "start_workspace",
         [
             "Start this workspace's app with the start_workspace tool.",
             "Call the agent-up-orchestration_start_workspace tool now with no arguments.",
@@ -212,32 +210,38 @@ public sealed class OpencodeServerJourneyTests
         ]);
         var port = await AllocatedPortAsync(server, workspaceId);
         var url = $"http://127.0.0.1:{port}/";
-        var opened = await AskForToolAsync(server, workspaceId, events, "browser_navigate",
+        var opened = await AskForToolAsync(server, workspaceId, seen, "browser_navigate",
         [
             $"Open {url} in the browser with the browser_navigate tool.",
             $"Call agent-up-browser_browser_navigate with url {url}.",
             $"Use agent-up-browser_browser_navigate with the url argument set to {url}. Do not use any other tool."
         ]);
 
-        Assert.That(started, Is.True, $"OpenCode never completed start_workspace. Seen: {string.Join(", ", events.Seen)}");
+        Assert.That(started, Is.True, $"OpenCode never completed start_workspace. Seen: {string.Join(", ", seen)}");
         Assert.That(port, Is.GreaterThan(0), "The app OpenCode started is running on its allocated port.");
-        Assert.That(opened, Is.True, $"OpenCode never completed browser_navigate. Seen: {string.Join(", ", events.Seen)}");
+        Assert.That(opened, Is.True, $"OpenCode never completed browser_navigate. Seen: {string.Join(", ", seen)}");
     }
 
     /// <summary>
     /// Asks until a completed <c>agent-up-*</c> call to <paramref name="tool"/> is seen or the
-    /// prompts run out, allowing every permission request once as a person would.
+    /// prompts run out, allowing every permission request once as a person would. Each attempt is
+    /// its own session, as in the Server's loop: a model that sees its earlier answer without a
+    /// tool call repeats it, and the attempts would then count as one.
     /// </summary>
     private static async Task<bool> AskForToolAsync(
         AgentUpServerProcess server,
         string workspaceId,
-        AgentEventStream events,
+        List<string> seen,
         string tool,
         IReadOnlyList<string> prompts)
     {
         var titles = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var message in prompts)
         {
+            using var stop = await server.Http.DeleteAsync($"api/workspaces/{workspaceId}/agent");
+            using var schedule = await server.Http.PostAsJsonAsync($"api/workspaces/{workspaceId}/agent", new { agent = "opencode" });
+            await using var events = await AgentEventStream.OpenAsync(server.Http, workspaceId);
+            await events.WaitForAsync("state", payload => payload["state"]?.GetValue<string>() == "ready", TurnBudget, server);
             using var prompt = await server.Http.PostAsJsonAsync($"api/workspaces/{workspaceId}/agent/messages", new { message });
             var completed = false;
             while (true)
@@ -260,6 +264,7 @@ public sealed class OpencodeServerJourneyTests
                              && titles.TryGetValue(callId, out var called)
                              && called.EndsWith(tool, StringComparison.Ordinal);
             }
+            seen.AddRange(events.Seen);
             if (completed)
                 return true;
         }
