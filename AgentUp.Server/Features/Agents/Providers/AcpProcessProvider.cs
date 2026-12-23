@@ -9,11 +9,13 @@ namespace AgentUp.Server.Features.Agents.Providers;
 
 /// <param name="sandbox">Confines the agent to its member's permission set. Null only where a
 /// caller composes the provider for a test of the protocol itself.</param>
+/// <param name="shells">Builds the Nix shell a capability delivers its agent through.</param>
 public sealed class AcpProcessProvider(
     AgentCommandProvider commands,
     ILogger<AcpProcessProvider> logger,
     IAgentSandbox? sandbox = null,
-    TeamMemberGrants? grants = null) : IAgentProcessProvider
+    TeamMemberGrants? grants = null,
+    IAgentNixShell? shells = null) : IAgentProcessProvider
 {
     private readonly ConcurrentDictionary<long, TaskCompletionSource<JsonElement>> _pending = new();
     private readonly ConcurrentQueue<string> _stderr = new();
@@ -28,6 +30,18 @@ public sealed class AcpProcessProvider(
     public event Func<string, JsonElement, Task<JsonElement>>? Request;
     public event Action<string?>? Exited;
 
+    /// <summary>
+    /// Puts the shell's variables over the agent's. The shell starts from the agent's PATH, but
+    /// not from a library path declared for the agent, so that one is kept behind the shell's.
+    /// </summary>
+    internal static void ApplyShell(Dictionary<string, string> agent, IReadOnlyDictionary<string, string> shell)
+    {
+        foreach (var pair in shell)
+            agent[pair.Key] = pair.Key == "LD_LIBRARY_PATH" && agent.GetValueOrDefault(pair.Key) is { Length: > 0 } declared
+                ? $"{pair.Value}{Path.PathSeparator}{declared}"
+                : pair.Value;
+    }
+
     public async Task StartAsync(
         string agent,
         string workingDirectory,
@@ -39,6 +53,11 @@ public sealed class AcpProcessProvider(
             ?? throw new InvalidOperationException($"{agent} ACP executable is not installed or is not on PATH.");
         var agentEnvironment = new Dictionary<string, string>(environment, StringComparer.Ordinal);
         foreach (var pair in command.Environment ?? new Dictionary<string, string>()) agentEnvironment[pair.Key] = pair.Value;
+        if (command.NixShell is { } shell && shells is not null)
+        {
+            var path = agentEnvironment.GetValueOrDefault("PATH") ?? Environment.GetEnvironmentVariable("PATH");
+            ApplyShell(agentEnvironment, await shells.ResolveAsync(shell, path, cancellationToken));
+        }
         var launch = sandbox is null
             ? new AgentSandboxLaunch(command.FileName, command.Arguments, agentEnvironment, workingDirectory)
             : sandbox.Prepare(command, agentEnvironment, workingDirectory, grants ?? TeamMemberGrants.Author);

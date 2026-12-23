@@ -473,6 +473,8 @@ public sealed class AgentChatViewModel : ReactiveObject
             this.RaisePropertyChanged(nameof(HasContext));
             if (presented.Compacting == true) { _hintKind = "Compacting"; RefreshActivity(); }
             else if (presented.Compacting == false && _hintKind == "Compacting") { _hintKind = null; RefreshActivity(); }
+            if (presented.Retry?.Attempt is { } attempt) { _hintKind = "Retrying"; _hintTool = $"{attempt}"; RefreshActivity(); }
+            else if (presented.Retry is not null && _hintKind == "Retrying") { _hintKind = null; RefreshActivity(); }
             return;
         }
         if (presented.Kind == "tool") { UpsertTool(presented, at); _hintKind = "Tool"; _hintTool = presented.Title ?? _hintTool; RefreshActivity(); return; }

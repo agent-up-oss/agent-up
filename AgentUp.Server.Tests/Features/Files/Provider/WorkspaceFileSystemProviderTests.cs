@@ -107,6 +107,43 @@ public sealed class WorkspaceFileSystemProviderTests
     }
 
     [Test]
+    public void ReadFile_refusesALinkWhoseTargetLeavesThroughAnotherLink()
+    {
+        var root = Workspace(("README.md", "x"));
+        var outside = Workspace(("secret.txt", "secret"));
+        Directory.CreateSymbolicLink(Path.Join(root, "hop"), outside);
+        File.CreateSymbolicLink(Path.Join(root, "notes.md"), Path.Join("hop", "secret.txt"));
+
+        Assert.That(new WorkspaceFileSystemProvider().ListDirectory(root, "", 100)!.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "README.md" }));
+        Assert.That(
+            async () => await new WorkspaceFileSystemProvider().ReadFileAsync(root, "notes.md", 1024, CancellationToken.None),
+            Throws.TypeOf<WorkspaceFilePathException>());
+    }
+
+    /// <summary>
+    /// The link really names <c>inside.txt</c>. Reading its text without following <c>hop</c>
+    /// first gives <c>trap/inside.txt</c>, which leads out through another link.
+    /// </summary>
+    [Test]
+    public async Task ReadFile_opensTheFileThatWasCheckedAndNotTheOneTheLinkSpells()
+    {
+        var root = Workspace(("inside.txt", "ok"), ("a/b/keep.txt", "x"));
+        var outside = Workspace(("inside.txt", "outside secret"));
+        Directory.CreateSymbolicLink(Path.Join(root, "hop"), Path.Join("a", "b"));
+        Directory.CreateSymbolicLink(Path.Join(root, "trap"), outside);
+        Directory.CreateSymbolicLink(Path.Join(root, "a", "trap"), root);
+        File.CreateSymbolicLink(Path.Join(root, "link.txt"), Path.Join("hop", "..", "trap", "inside.txt"));
+        var files = new WorkspaceFileSystemProvider();
+
+        var read = await files.ReadFileAsync(root, "link.txt", 1024, CancellationToken.None);
+        var listed = files.ListDirectory(root, "", 100)!.Entries.Single(entry => entry.Name == "link.txt");
+
+        Assert.That(read, Is.Not.Null);
+        Assert.That(System.Text.Encoding.UTF8.GetString(read!.Bytes!), Is.EqualTo("ok"));
+        Assert.That(listed.Size, Is.EqualTo(2));
+    }
+
+    [Test]
     public void ListDirectory_leavesOutALinkThatLoopsAndKeepsTheRest()
     {
         var root = Workspace(("README.md", "x"));

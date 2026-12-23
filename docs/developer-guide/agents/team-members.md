@@ -58,9 +58,21 @@ The Server runs inside its Nix shell, which supplies bubblewrap. `BubblewrapAgen
 | Its `.git` (both directories of a linked worktree) | read-only | read-only |
 | Host `/etc`, `/usr`, the rest of the data directory, other clones, the service account's home | absent | absent |
 
-A single-user Nix install has no daemon, so there `/nix` is writable for `nix shell`. The Server decides that from the daemon's socket file, not its directory, which installers leave on single-user hosts too.
+`/nix` is read-only on every host, because the store holds the bubblewrap the Server starts the next agent with. A single-user Nix install has no daemon, so an agent cannot add packages there. The Server looks for the daemon's socket file, not its directory, which installers leave on single-user hosts too.
 
-The agent is executed by the path found on `PATH`, not the symlink's target, and the target's directory is mounted beside it. `nix-shell` is a link to the multi-call `nix` binary, which reads its mode from `argv[0]`, so following the link ran capability shells as plain `nix`. The agent also gets a private `/tmp`, its own PID, IPC, UTS, and network namespaces, and no capabilities except `CAP_NET_ADMIN` so the sandbox loopback can be brought up. It has no route to the host network. MCP and model HTTP for OpenCode, Claude, Codex, Cursor, and Ollama-compatible endpoints are forwarded by the Server over that loopback; OpenCode's stored token never enters the jail. Its environment is cleared to a short allowlist (locale, certificate, and Nix variables, `PATH`, `DOTNET_ROOT`) plus what the Server sets for it, so `AGENTUP_ADMIN_PASSWORD` and other Server secrets never reach it.
+The agent is executed by the path found on `PATH`, not the symlink's target, and the target's directory is mounted beside it. Some tools are links to a multi-call binary that reads its mode from `argv[0]`, so following the link would run the wrong one. The agent also gets a private `/tmp`, its own PID, IPC, UTS, and network namespaces, and no capabilities. A Server that runs as root maps the agent to an unprivileged user in its own user namespace. It has no route to the host network. MCP and model HTTP for OpenCode, Claude, Codex, Cursor, and Ollama-compatible endpoints are forwarded by the Server over that loopback; OpenCode's stored token never enters the jail. Its environment is cleared to a short allowlist (locale, certificate, and Nix variables, `PATH`, `DOTNET_ROOT`) plus what the Server sets for it, so `AGENTUP_ADMIN_PASSWORD` and other Server secrets never reach it.
+
+The agent reaches the Server over a Unix socket. `AgentSocketGateMiddleware` answers `404` there for everything except the model proxy and MCP with a live session credential, so an agent cannot call the REST API that answers its own permission requests.
+
+### OpenCode commands
+
+OpenCode's process holds its model key, its MCP credential, and its saved approvals, and a command it starts would inherit all of it. The Server therefore writes a shell for OpenCode (`AgentCommandShell`) that starts every command in a second bubblewrap:
+
+- its own process and network namespaces, with loopback only: a command reaches neither the Server nor the network,
+- a cleared environment with tool variables only, and a HOME under `agent-commands/` that is separate from OpenCode's,
+- the same view of the clone as the agent, without the agent's home, and with the Nix daemon's socket directory empty.
+
+Of `Agents:opencode:Environment`, only the tool variables `AgentCommandShell` names, such as `PATH` and the certificate paths, reach commands, so never put a secret in one of those. A background process does not outlive its command. bubblewrap itself is started with an empty environment, because a command can read the environment of the supervisor process in its own sandbox. Claude, Codex, and Cursor run commands in the agent's sandbox, without this second one.
 
 A Linux host without bubblewrap fails the session start with that cause. bubblewrap is Linux only; on macOS the agent starts with the cleared environment but its filesystem and network are not confined, and the Server does not forward its model HTTP, so the clone-level and network guarantees hold only on a Linux Server. Running the agent with the Server's own permissions instead would let a reviewer write the clone. In a container, bubblewrap needs unprivileged user namespaces; Ubuntu 24.04 hosts may need `kernel.apparmor_restrict_unprivileged_userns=0`.
 

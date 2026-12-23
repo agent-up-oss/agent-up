@@ -12,23 +12,31 @@ export const diffContext = 3;
 /** Beyond this many lines a side, two texts are shown as a whole replacement. */
 export const compareLimit = 600;
 
-const hunkPattern = /^@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@/;
+const hunkPattern = /^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/;
 
 export function diffFromUnified(unified: string, path?: string): Diff {
   const lines: DiffLine[] = [];
   let oldLine = 0;
   let newLine = 0;
+  // What the hunk header still promises. Inside a hunk a deleted "-- x" reads "--- x" and is not a file header.
+  let oldLeft = 0;
+  let newLeft = 0;
   let file = path;
   for (const raw of unified.replace(/\r\n/g, '\n').split('\n')) {
     const hunk = hunkPattern.exec(raw);
     if (hunk) {
       oldLine = Number(hunk[1]);
-      newLine = Number(hunk[2]);
+      newLine = Number(hunk[3]);
+      oldLeft = Number(hunk[2] ?? 1);
+      newLeft = Number(hunk[4] ?? 1);
       lines.push({ kind: 'hunk', text: raw });
       continue;
     }
-    if (raw.startsWith('+++ ')) { file ??= raw.slice(4).trim(); continue; }
-    if (!lines.length || isHeader(raw)) continue;
+    const insideHunk = oldLeft > 0 || newLeft > 0;
+    if (!insideHunk && raw.startsWith('+++ ')) { file ??= raw.slice(4).trim(); continue; }
+    if (!lines.length || (!insideHunk && isHeader(raw))) continue;
+    if (raw.startsWith('+') || raw.startsWith(' ')) newLeft--;
+    if (raw.startsWith('-') || raw.startsWith(' ')) oldLeft--;
     if (raw.startsWith('+')) lines.push({ kind: 'added', newNumber: newLine++, text: raw.slice(1) });
     else if (raw.startsWith('-')) lines.push({ kind: 'deleted', oldNumber: oldLine++, text: raw.slice(1) });
     else if (raw.startsWith(' ')) lines.push({ kind: 'context', oldNumber: oldLine++, newNumber: newLine++, text: raw.slice(1) });

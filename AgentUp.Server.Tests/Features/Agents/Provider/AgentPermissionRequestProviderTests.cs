@@ -40,5 +40,13 @@ public sealed class AgentPermissionRequestProviderTests
         Assert.That(completed.GetRawText(), Is.EqualTo(request.GetRawText()));
     }
 
+    [TestCase("""{"options":[{"optionId":"once","kind":"allow_once"},{"optionId":"never","kind":"reject_always"},{"optionId":"no","kind":"reject_once"}]}""", "no")]
+    [TestCase("""{"options":[{"optionId":"never","kind":"reject_always"}]}""", "never")]
+    [TestCase("""{"options":[{"optionId":"allow"},{"optionId":"reject"}]}""", "reject")]
+    [TestCase("""{"options":[{"optionId":"once","kind":"allow_once"}]}""", null)]
+    [TestCase("{}", null)]
+    public void RejectOption_neverAnswersARefusalWithAnAllowOption(string request, string? expected) =>
+        Assert.That(AgentPermissionRequestProvider.RejectOption(Json(request)), Is.EqualTo(expected));
+
     private static JsonElement Json(string text) => JsonSerializer.Deserialize<JsonElement>(text);
 }

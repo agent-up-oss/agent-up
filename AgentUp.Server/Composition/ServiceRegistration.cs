@@ -157,6 +157,7 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<SelfHostedEntitlementsProvider>();
         builder.Services.AddSingleton<EntitlementsService>();
         builder.Services.AddTransient<IMcpNetworkRestrictionMiddleware, McpNetworkRestrictionMiddleware>();
+        builder.Services.AddTransient<IAgentSocketGateMiddleware, AgentSocketGateMiddleware>();
         builder.Services.AddTransient<IAgentMcpSessionMiddleware, AgentMcpSessionMiddleware>();
         var mcpRemoteAccess = new McpRemoteAccessProvider(builder.Configuration);
         var mcpResourceMetadata = new McpProtectedResourceMetadataProvider(builder.Configuration);
@@ -255,6 +256,7 @@ public static class ServiceRegistration
             proxy: provider.GetRequiredService<AgentModelProxyAccess>(),
             loopbackBaseUrl: () => provider.GetRequiredService<AgentMcpServerProvider>().LoopbackBaseUrl()));
         builder.Services.AddSingleton<IInProcessTranscriptStore>(_ => new FileInProcessTranscriptStore(dataDir));
+        builder.Services.AddSingleton<IAgentNixShell>(_ => new AgentNixShellProvider());
         builder.Services.AddSingleton<IAgentProcessFactory, AgentProcessFactory>();
         builder.Services.AddSingleton<AgentEventFrameProvider>();
         builder.Services.AddSingleton<AgentEventService>();

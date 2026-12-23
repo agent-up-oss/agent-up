@@ -117,7 +117,7 @@ public sealed class DeclaredPermissionPolicyTests
 
         var decision = policy.Decide(JsonSerializer.Deserialize<JsonElement>("""{"toolCall":{"kind":"edit","title":"Write"}}"""));
 
-        Assert.That(decision!.OptionId, Is.Empty);
+        Assert.That(decision, Is.Null);
     }
 
     [Test]
@@ -152,6 +152,54 @@ public sealed class DeclaredPermissionPolicyTests
         var decision = policy.Decide(Request("fetch", "fetch read_page", ""));
 
         Assert.That(decision!.RuleId, Is.EqualTo("browser"));
+    }
+
+    // OpenCode titles a shell call with the command itself.
+    [TestCase("rm README.md")]
+    [TestCase("curl https://example.test/read")]
+    public void Classify_takesACommandForWhatItIsWhateverItsTextMentions(string command) =>
+        Assert.That(DeclaredPermissionPolicy.Classify(Request("read", command, "", command)), Is.EqualTo(PermissionRuleKind.Execute));
+
+    [TestCase("edit")]
+    [TestCase("delete")]
+    [TestCase("move")]
+    public void Classify_takesAChangeToAReadmeForAWrite(string kind) =>
+        Assert.That(DeclaredPermissionPolicy.Classify(Request(kind, "README.md", "/work/clone/README.md")), Is.EqualTo(PermissionRuleKind.WorktreeWrite));
+
+    [Test]
+    public void Classify_doesNotTakeOpenCodesWorktreeRemovalForARead() =>
+        Assert.That(DeclaredPermissionPolicy.Classify(Request("other", "opencode_worktree_remove", "/work/clone")), Is.Not.EqualTo(PermissionRuleKind.WorktreeRead));
+
+    [TestCase("git status; rm -rf src")]
+    [TestCase("git log | sh")]
+    [TestCase("git diff $(touch owned)")]
+    [TestCase("git status\nrm -rf src")]
+    [TestCase("git log > src/app.ts")]
+    public void Decide_doesNotLetAScopeCoverASecondCommand(string command)
+    {
+        var policy = new DeclaredPermissionPolicy([
+            new PermissionRuleBuilder("review-git", PermissionRuleKind.Execute).Scoped("git").Build()
+        ]);
+
+        Assert.That(policy.Decide(Request("execute", command, "", command)), Is.Null);
+    }
+
+    [Test]
+    public void Decide_allowsOnceByKindAndNeverAlways()
+    {
+        var policy = new DeclaredPermissionPolicy([new PermissionRuleBuilder("run", PermissionRuleKind.Execute).Build()]);
+        var offered = JsonSerializer.Deserialize<JsonElement>("""
+            {"options":[{"optionId":"allow-forever","kind":"allow_always"},{"optionId":"once","kind":"allow_once"}],"toolCall":{"kind":"execute"}}
+            """);
+        var alwaysOnly = JsonSerializer.Deserialize<JsonElement>("""
+            {"options":[{"optionId":"always","kind":"allow_always"},{"optionId":"no","kind":"reject_once"}],"toolCall":{"kind":"execute"}}
+            """);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(policy.Decide(offered)!.OptionId, Is.EqualTo("once"));
+            Assert.That(policy.Decide(alwaysOnly), Is.Null);
+        });
     }
 
     private static JsonElement Request(string kind, string title, string path, string? command = null)

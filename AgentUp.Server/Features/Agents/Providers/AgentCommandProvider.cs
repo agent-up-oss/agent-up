@@ -121,7 +121,7 @@ public sealed class AgentCommandProvider(
         if (plan is null || string.IsNullOrWhiteSpace(plan.Command))
             return null;
 
-        return new AgentCommand(plan.Command, plan.Arguments ?? [], plan.Environment);
+        return new AgentCommand(plan.Command, plan.Arguments ?? [], plan.Environment, plan.NixShell);
     }
 
     /// <summary>

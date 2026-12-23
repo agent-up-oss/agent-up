@@ -21,17 +21,24 @@ public sealed class DeclaredPermissionPolicy(IReadOnlyList<PermissionRule> rules
         if (rule is null || !rule.Allow)
             return null;
         var option = PreferredAllowOption(request);
-        return option is null ? null : new PermissionDecision(option, rule.Id);
+        return string.IsNullOrWhiteSpace(option) ? null : new PermissionDecision(option, rule.Id);
     }
 
     internal static PermissionRuleKind Classify(JsonElement request)
     {
+        // A call that carries a command runs it, whatever kind or title the agent gave it. OpenCode
+        // titles its shell call with the command, so "rm README.md" would otherwise match "read".
+        if (HasCommand(request))
+            return PermissionRuleKind.Execute;
         var title = ReadTitle(request);
         var kind = ReadToolKind(request);
         // ACP's fetch kind is reaching something over the network. An in-process agent sends
         // every host tool call as fetch, so it must win over a tool title that mentions reading.
         if (kind.Equals("fetch", StringComparison.OrdinalIgnoreCase))
             return PermissionRuleKind.Network;
+        // A change is a change even when its title is a file such as README.md.
+        if (kind.ToLowerInvariant() is "edit" or "delete" or "move")
+            return PermissionRuleKind.WorktreeWrite;
         if (kind.Contains("read", StringComparison.OrdinalIgnoreCase)
             || title.Contains("read", StringComparison.OrdinalIgnoreCase))
             return PermissionRuleKind.WorktreeRead;
@@ -39,10 +46,7 @@ public sealed class DeclaredPermissionPolicy(IReadOnlyList<PermissionRule> rules
             || title.Contains("fetch", StringComparison.OrdinalIgnoreCase)
             || title.Contains("http", StringComparison.OrdinalIgnoreCase))
             return PermissionRuleKind.Network;
-        // A call that carries a command runs it, whatever kind the agent labelled it: OpenCode
-        // sends its shell tool as "other", and reading that as a write refused a reviewer's git.
-        if (HasCommand(request)
-            || kind.Contains("execute", StringComparison.OrdinalIgnoreCase)
+        if (kind.Contains("execute", StringComparison.OrdinalIgnoreCase)
             || kind.Contains("command", StringComparison.OrdinalIgnoreCase)
             || title.Contains("bash", StringComparison.OrdinalIgnoreCase)
             || title.Contains("shell", StringComparison.OrdinalIgnoreCase)
@@ -64,24 +68,40 @@ public sealed class DeclaredPermissionPolicy(IReadOnlyList<PermissionRule> rules
                 || path.Contains(rule.Scope, StringComparison.Ordinal),
             PermissionRuleKind.Execute =>
                 string.Equals(command, rule.Scope, StringComparison.Ordinal)
-                || command.StartsWith(rule.Scope + " ", StringComparison.Ordinal),
+                || (command.StartsWith(rule.Scope + " ", StringComparison.Ordinal) && IsSingleCommand(command)),
             _ => true
         };
     }
 
-    private static string PreferredAllowOption(JsonElement request)
+    /// <summary>
+    /// A scope names one command. With shell control characters the text can hold another one:
+    /// <c>git status; rm -rf src</c> starts with <c>git</c> too.
+    /// </summary>
+    private static bool IsSingleCommand(string command) => command.IndexOfAny(ShellControl) < 0;
+
+    private static readonly char[] ShellControl = [';', '&', '|', '`', '$', '(', ')', '<', '>', '\n', '\r'];
+
+    /// <summary>
+    /// The option that allows this one call. ACP names it by kind; an allow-always option is never
+    /// chosen, because the agent would then stop asking and the policy would stop deciding.
+    /// </summary>
+    private static string? PreferredAllowOption(JsonElement request)
     {
         if (!request.TryGetProperty("options", out var options) || options.ValueKind != JsonValueKind.Array)
-            return string.Empty;
-        var ids = options.EnumerateArray()
-            .Select(option => option.TryGetProperty("optionId", out var id) ? id.GetString() : null)
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Cast<string>()
+            return null;
+        var offered = options.EnumerateArray()
+            .Select(option => (Id: Text(option, "optionId"), Kind: Text(option, "kind")))
+            .Where(option => !string.IsNullOrWhiteSpace(option.Id)
+                             && !option.Kind.Equals("allow_always", StringComparison.OrdinalIgnoreCase)
+                             && !option.Kind.StartsWith("reject", StringComparison.OrdinalIgnoreCase))
             .ToArray();
-        return ids.FirstOrDefault(id => id.Contains("allow", StringComparison.OrdinalIgnoreCase))
-               ?? ids.FirstOrDefault()
-               ?? string.Empty;
+        return offered.FirstOrDefault(option => option.Kind.Equals("allow_once", StringComparison.OrdinalIgnoreCase)).Id
+               ?? offered.FirstOrDefault(option => option.Id.Contains("allow", StringComparison.OrdinalIgnoreCase)).Id
+               ?? offered.FirstOrDefault().Id;
     }
+
+    private static string Text(JsonElement option, string name) =>
+        option.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
     private static string ReadTitle(JsonElement request)
     {

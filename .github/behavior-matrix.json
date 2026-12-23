@@ -128,8 +128,8 @@
         {
           "id": "opencode",
           "title": "OpenCode on CPU inference",
-          "dependency": "opencode-ai, test-model-server, bubblewrap",
-          "proves": "Real OpenCode through the capability and through a published Server over REST, with token, MCP and steering."
+          "dependency": "@opencode/cli, test-model-server, bubblewrap",
+          "proves": "Real OpenCode through the capability and through a published Server over REST, with token, MCP and steering. A hostile repository or model cannot skip the question, read a credential, or reach the network from a command."
         },
         {
           "id": "runtime-capabilities",

@@ -57,7 +57,7 @@ public sealed class AgentSandboxLayoutTests
     [Test]
     public void Mounts_shareTheNixDaemonWhenTheStoreIsReadOnly()
     {
-        var mounts = AgentSandboxLayout.Mounts(Inputs(nixWritable: false), TeamMemberGrants.Author);
+        var mounts = AgentSandboxLayout.Mounts(Inputs(), TeamMemberGrants.Author);
 
         Assert.Multiple(() =>
         {
@@ -66,15 +66,24 @@ public sealed class AgentSandboxLayoutTests
         });
     }
 
+    // The store holds the bubblewrap the Server starts the next agent with.
     [Test]
-    public void Mounts_letASingleUserNixWriteItsStore()
+    public void Mounts_neverLetAnAgentWriteTheNixStore()
     {
-        var mounts = AgentSandboxLayout.Mounts(Inputs(nixWritable: true), TeamMemberGrants.Author);
+        var mounts = AgentSandboxLayout.Mounts(Inputs(daemon: null), TeamMemberGrants.Author);
+
+        Assert.That(mounts.Single(mount => mount.Path == "/nix").Writable, Is.False);
+    }
+
+    [Test]
+    public void CommandMounts_leaveOutTheAgentHomeAndTheNixDaemon()
+    {
+        var paths = AgentSandboxLayout.CommandMounts(Inputs(), TeamMemberGrants.Author).Select(mount => mount.Path).ToArray();
 
         Assert.Multiple(() =>
         {
-            Assert.That(mounts.Single(mount => mount.Path == "/nix").Writable, Is.True);
-            Assert.That(mounts.Select(mount => mount.Path), Does.Not.Contain("/nix/var/nix/daemon-socket"));
+            Assert.That(paths, Does.Contain(Clone).And.Contain(Git).And.Contain("/nix"));
+            Assert.That(paths, Does.Not.Contain("/data/agent-cli-home").And.Not.Contain("/nix/var/nix/daemon-socket"));
         });
     }
 
@@ -105,11 +114,10 @@ public sealed class AgentSandboxLayoutTests
     private static int IndexOf(IReadOnlyList<AgentSandboxMount> mounts, string path) =>
         mounts.Select((mount, index) => (mount, index)).Single(pair => pair.mount.Path == path).index;
 
-    private static AgentSandboxInputs Inputs(bool nixWritable = false) => new(
+    private static AgentSandboxInputs Inputs(string? daemon = "/nix/var/nix/daemon-socket") => new(
         ["/lib"],
         "/nix",
-        nixWritable,
-        "/nix/var/nix/daemon-socket",
+        daemon,
         ["/tools/bin", "/data/capabilities/nix"],
         "/data/agent-cli-home",
         Clone,

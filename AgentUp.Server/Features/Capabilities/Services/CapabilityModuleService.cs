@@ -166,12 +166,13 @@ public sealed class CapabilityModuleService(
 
     public IReadOnlyList<IForgeCapability> ListForges() => Enabled<IForgeCapability>();
 
-    /// <summary>
-    /// The agent's ACP process, wrapped in its own Nix shell merged with every enabled runtime's,
-    /// so an agent can run the toolchains the workspace's applications use.
-    /// </summary>
     public IReadOnlyDictionary<string, string> ReadSettings(string id) => settings.Read(id);
 
+    /// <summary>
+    /// The agent's ACP process with its own Nix shell merged with every enabled runtime's, so an
+    /// agent can run the toolchains the workspace's applications use. The shell is named rather
+    /// than wrapped around the command: the agent's sandbox has no network to build it in.
+    /// </summary>
     public CapabilityLaunchPlan? AgentLaunch(string id)
     {
         var agent = GetAgent(id);
@@ -192,8 +193,11 @@ public sealed class CapabilityModuleService(
         if (modules.All(module => module.NixPackages.Count == 0))
             return new CapabilityLaunchPlan(launched.FileName, Environment: environment, Arguments: launched.Arguments);
 
-        var wrapped = wrap.Wrap(launched.FileName, launched.Arguments, ToEnvironment(modules));
-        return new CapabilityLaunchPlan(wrapped.FileName, Environment: environment, Arguments: wrapped.Arguments);
+        return new CapabilityLaunchPlan(
+            launched.FileName,
+            Environment: environment,
+            Arguments: launched.Arguments,
+            NixShell: ToEnvironment(modules).DefaultNixPath);
     }
 
     public IReadOnlyList<string> RuntimePathPrefixes() => runtime.Directories();
@@ -280,7 +284,7 @@ public sealed class CapabilityModuleService(
     private NixEnvironmentSpec ToEnvironment(IReadOnlyList<(string Id, IReadOnlyList<NixPackageDeclaration> NixPackages)> modules)
     {
         var names = modules
-            .SelectMany(module => module.NixPackages.Select(package => package.Package))
+            .SelectMany(module => module.NixPackages.Select(package => package.Expression ?? package.Package))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         var key = string.Join("+", modules.Select(module => module.Id));

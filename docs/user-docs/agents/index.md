@@ -47,6 +47,8 @@ Agent-Up gives OpenCode its own tools - workspaces, commits, verification, the b
 
 Until Endpoint and Model are set, the OpenCode row reads **Needs setup**. OpenCode asks before every edit and command, so it can be bound as an author or a reviewer and run unattended under a permission policy like the other agents.
 
+OpenCode follows your repository's `AGENTS.md`, or `CLAUDE.md` when there is none. It does not load the repository's own OpenCode configuration, plugins, or skills. On a Linux Server, the commands it runs have no network access, so install dependencies through your application's `install` command or on the workspace before asking OpenCode to build.
+
 ## Subscription sign-in
 
 Sign in with the corresponding CLI's subscription login from Desktop or Mobile when the agent asks. Agent-Up runs that vendor's no-browser or device-code flow on the Server, shows the sign-in link (and Codex device code) in the client, and then starts ACP. An unavailable agent shows why: a disabled capability offers Enable on the row, missing software names what to install, and missing settings point to Settings.

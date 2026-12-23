@@ -16,7 +16,7 @@ This page is how Agent-Up CI is shaped and why. There is one job per domain, eac
 
 <DocContract label="Required check">Behavior matrix</DocContract>
 
-Everything runs from `.github/workflows/ci.yml` on pull requests, pushes to `main`, and dispatches, including the Android and iOS store builds and their release; see [Mobile store release](./mobile-store-release.md). A pull request is tested as GitHub's merge with its base, so a green PR is the tree `main` would have after merge. Only `mobile-ios-certs.yaml`, the one-time Match bootstrap, is a separate workflow. Secrets and variables are on [CI Configuration](./ci-configuration.md).
+Everything runs from `.github/workflows/ci.yml` on pull requests, pushes to `main`, and dispatches, including the Android and iOS store builds and their release; see [Mobile store release](./mobile-store-release.md). A pull request is tested as GitHub's merge with its base, so a green PR is the tree `main` would have after merge. Two workflows are separate: `mobile-ios-certs.yaml`, the one-time Match bootstrap, and `rerun-unstarted-jobs.yml`, described under Jobs that got no runner. Secrets and variables are on [CI Configuration](./ci-configuration.md).
 
 ## Domains
 
@@ -46,6 +46,10 @@ Source gates release only. No other domain waits for a source suite or for cover
 The .NET coverage gates run after all source suites complete successfully. Failed suites still publish their available TRX and hang diagnostics. Patch coverage uses the event’s base commit on pull requests and merge groups, and the previous tip on pushes to `main`.
 
 Long legs keep their steps in a composite action under `.github/actions/`, so a matrix entry stays one readable block: `build-payloads`, `source-coverage`, `sign-in-web`, `sign-in-android`, `sign-in-ios`, `mobile-ios-boot`, `mobile-store-android` and `mobile-store-ios`.
+
+## Jobs that got no runner
+
+GitHub drops a job it finds no hosted runner for within fifteen minutes. That happens mostly on the Apple silicon pools, and the leg then reads as "did not run". `rerun-unstarted-jobs.yml` reruns such a run, up to five attempts in all. It does nothing when any job failed after it started, when the branch has a newer commit, or for a dispatch, so it never retries a test.
 
 ## Releases
 
@@ -124,7 +128,7 @@ One leg per real dependency, so a red leg names what broke. Each leg runs one sc
 | Agent over MCP | bubblewrap, Chromium | `run-agent-e2e.sh AgentMcpE2E` |
 | Epic manager external access | nginx edge, Chromium, Xvfb | `run-external-access-e2e.sh` |
 | Loop on CPU inference | pinned GGUF on llama.cpp, bubblewrap | `run-loop-inference.sh` |
-| OpenCode on CPU inference | opencode-ai, test-model-server | `run-opencode-inference.sh` |
+| OpenCode on CPU inference | `@opencode/cli`, test-model-server, bubblewrap | `run-opencode-inference.sh` |
 | Runtime capabilities | Nix, Docker, Postgres | `run-runtime-capability-e2e.sh` |
 | Loop soak | none | `run-loop-soak.sh` |
 

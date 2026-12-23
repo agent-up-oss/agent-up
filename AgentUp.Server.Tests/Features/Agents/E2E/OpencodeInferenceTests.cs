@@ -42,7 +42,7 @@ public sealed class OpencodeInferenceTests
         {
             await File.WriteAllTextAsync(Path.Join(worktree, "README.md"), "opencode inference worktree\n");
             var result = await RunAsync(opencode, endpoint, apiKey, worktree,
-                $"Create a file named result.txt containing exactly: {Content}");
+                $"Use the write tool to create the file result.txt with the content: {Content}");
             TestContext.Out.WriteLine($"opencode-inference terminal={result.Terminal} stop={result.StopReason} rules={string.Join(",", result.PermissionRuleIds)}");
 
             var written = Path.Join(worktree, "result.txt");

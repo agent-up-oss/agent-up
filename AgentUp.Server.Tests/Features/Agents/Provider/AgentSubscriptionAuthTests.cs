@@ -55,4 +55,10 @@ public sealed class AgentSubscriptionAuthTests
                 "https://auth.openai.com/device", "ABCD-EFGHI", "Enter this code", AgentLoginTransport.Code)), Is.False);
         });
     }
+
+    [TestCase("Authentication required: provider authentication required (ACP error -32000)", false, "The model endpoint refused OpenCode's credential. Check the endpoint and token in OpenCode's settings.")]
+    [TestCase("Authentication required (ACP error -32000)", true, "Authentication required (ACP error -32000)")]
+    [TestCase("Internal error: overloaded (ACP error -32603)", false, "Internal error: overloaded (ACP error -32603)")]
+    public void PromptFailure_sendsAnAgentWithoutASignInToItsSettings(string message, bool hasSignIn, string expected) =>
+        Assert.That(new AgentSubscriptionAuth().PromptFailure(message, "OpenCode", hasSignIn), Is.EqualTo(expected));
 }

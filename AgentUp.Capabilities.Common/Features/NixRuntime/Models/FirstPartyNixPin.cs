@@ -5,7 +5,7 @@ public static class FirstPartyNixPin
     /// <summary>The nixpkgs commit every first-party package resolves its tools from.</summary>
     /// <remarks>
     /// The head of the nixos-26.05 release branch, which carries `dotnet-sdk_10`, `docker`,
-    /// `nodejs_22` and `opencode` - the attributes the built-in capabilities name. It has to be a commit
+    /// and `nodejs_22` - the attributes the built-in capabilities name. It has to be a commit
     /// that really exists: the shell fetches this tarball now, where the value used to be
     /// decorative because `import &lt;nixpkgs&gt;` ignored it. The previous value was a mangled copy
     /// of the nixos-24.05 head, sharing its first 25 characters, and GitHub answered 404 for it.
@@ -31,7 +31,8 @@ public static class FirstPartyNixPin
 
     /// <summary>
     /// The shell the Server generates for a built-in capability's launch, pinned to the nixpkgs
-    /// commit above.
+    /// commit above. A package is a nixpkgs attribute, or a parenthesized expression over
+    /// <c>pkgs</c> for a release that commit does not carry.
     /// </summary>
     /// <remarks>
     /// The Server cannot assume its host configured a nixpkgs channel. <c>import &lt;nixpkgs&gt;</c> resolves through NIX_PATH, and a
@@ -48,7 +49,7 @@ public static class FirstPartyNixPin
         var shellPackages = string.IsNullOrWhiteSpace(dotnetSdkPackage)
             ? packages
             : [.. packages, .. DotnetNativeLibraries];
-        var pkgs = string.Join(" ", shellPackages.Select(package => "pkgs." + package));
+        var pkgs = string.Join(" ", shellPackages.Select(package => package.StartsWith('(') ? package : "pkgs." + package));
         var nixpkgs = string.IsNullOrWhiteSpace(nixpkgsRev)
             ? "import <nixpkgs> {}"
             : "import (builtins.fetchTarball {\n"

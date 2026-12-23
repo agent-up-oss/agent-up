@@ -1,0 +1,40 @@
+name: Rerun unstarted jobs
+
+# GitHub drops a job it finds no hosted runner for within fifteen minutes, mostly on the Apple
+# silicon pools, and the Behavior matrix is then red for a leg that never ran. This reruns those
+# jobs. It has to be its own workflow: a run cannot rerun itself. It only takes effect from the
+# default branch, and it runs that branch's script, never code from the run it looks at.
+#
+# Definition: docs/developer-guide/repo/ci.md.
+
+on:
+  workflow_run:
+    workflows: ["Agent-Up CI"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  rerun:
+    name: Rerun jobs that got no runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A dispatch can ship store binaries, so a person decides about running that one again.
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event != 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Rerun when nothing else failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node .github/scripts/rerun-unstarted-jobs.mjs

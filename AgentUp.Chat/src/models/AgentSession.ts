@@ -111,6 +111,6 @@ export type TranscriptItem = {
   /** The last item of a turn: what follows belongs to the next turn, even with no prompt between. */
   turnEnd?: boolean;
 };
-export type SessionContext = { title?: string; mode?: string; usage?: string; compacting?: boolean };
+export type SessionContext = { title?: string; mode?: string; usage?: string; compacting?: boolean; /** The attempt the agent waits for after a model error. */ retrying?: number };
 export type AgentActivityKind = 'idle' | 'ready' | 'thinking' | 'writing' | 'tool' | 'plan' | 'permission' | 'auth' | 'running' | 'compacting' | 'stopped' | 'error';
 export type AgentActivity = { kind: AgentActivityKind; label: string };

@@ -72,7 +72,15 @@ public sealed class FirstPartyNixPinTests
     [Test]
     public void The_generated_shell_fetches_the_recorded_commit()
     {
-        Assert.That(FirstPartyNixPin.DefaultNix(["opencode"]), Does.Contain(FirstPartyNixPin.Rev + ".tar.gz"));
+        Assert.That(FirstPartyNixPin.DefaultNix(["nodejs_22"]), Does.Contain(FirstPartyNixPin.Rev + ".tar.gz"));
+    }
+
+    [Test]
+    public void DefaultNix_uses_a_parenthesized_package_as_written()
+    {
+        var nix = FirstPartyNixPin.DefaultNix(["(pkgs.callPackage ./x.nix { })", "nodejs_22"]);
+
+        Assert.That(nix, Does.Contain("packages = [ (pkgs.callPackage ./x.nix { }) pkgs.nodejs_22 ];"));
     }
 
     // The runtime opens these two by soname rather than through a linked RPATH, so nixpkgs cannot

@@ -40,7 +40,7 @@ public sealed class OpencodeAgentCapability(OpencodeConfigProvider config) : IAg
         new("outputTokens", "Maximum output (tokens)", CapabilitySettingKind.Text)
     ];
 
-    public IReadOnlyList<NixPackageDeclaration> NixPackages { get; } = [new(NixPackage)];
+    public IReadOnlyList<NixPackageDeclaration> NixPackages { get; } = [new(NixPackage, Expression: OpencodeNixPackageProvider.Expression)];
 
     public bool SupportsPermissionRequests => true;
 
@@ -64,7 +64,7 @@ public sealed class OpencodeAgentCapability(OpencodeConfigProvider config) : IAg
         var endpoint = Value(settings, EndpointKey) ?? "";
         var model = Value(settings, ModelKey) ?? "";
         var token = Value(settings, TokenKey);
-        var environment = new Dictionary<string, string>(StringComparer.Ordinal)
+        var environment = new Dictionary<string, string>(OpencodeConfigProvider.IsolationEnvironment, StringComparer.Ordinal)
         {
             [OpencodeConfigProvider.ConfigVariable] = config.Write(endpoint, model, token is not null,
                 TokenLimit(settings, "contextWindow"), TokenLimit(settings, "outputTokens"))

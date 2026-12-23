@@ -19,6 +19,22 @@ public sealed class AgentDiffProviderTests
     }
 
     [Test]
+    public void A_changed_line_that_looks_like_a_file_header_is_still_content()
+    {
+        var diff = AgentDiffProvider.FromUnified("--- a.sql\n+++ a.sql\n@@ -4,2 +4,2 @@\n--- old\n+++ new\n select 1;\n--- b.sql\n+++ b.sql\n@@ -9 +9 @@\n-x\n+y\n");
+
+        Assert.That(diff.Path, Is.EqualTo("a.sql"));
+        Assert.That(diff.Lines.Where(line => line.Kind != "hunk").Select(line => (line.Kind, line.OldNumber, line.NewNumber, line.Text)), Is.EqualTo(new (string, int?, int?, string)[]
+        {
+            ("deleted", 4, null, "-- old"),
+            ("added", null, 4, "++ new"),
+            ("context", 5, 5, "select 1;"),
+            ("deleted", 9, null, "x"),
+            ("added", null, 9, "y")
+        }));
+    }
+
+    [Test]
     public void Two_texts_compare_to_the_changed_lines_with_context_and_a_gap_between_distant_changes()
     {
         var before = string.Join('\n', Enumerable.Range(1, 20).Select(index => $"line {index}"));

@@ -131,6 +131,12 @@ the way a client does, including an Agent-Up MCP tool call and steering sent mid
 journey also requires OpenCode to report the written content in a form the transcript can draw as
 a diff. It is `slow` and `ciOnly`, and kept out of the same suites.
 
+`OpencodeContainmentTests` in the same category replaces the model with `ScriptedOpencodeModel`,
+which calls exactly the tool a prompt names, so an attack never depends on what a weak model does.
+A hostile repository configuration, a command that hunts for credentials, and a file read in
+OpenCode's own home must all fail with every request approved. Write those commands with Bash
+builtins: a sandbox without coreutils would otherwise pass by finding nothing.
+
 `Category=AgentMcpE2E` drives a Server from the test output with the sandboxed
 `test-agent-scripted`, whose prompts are MCP directives: it starts a real app through orchestration
 and drives it in the real headless browser, its session reaches only its own workspace, and a dev

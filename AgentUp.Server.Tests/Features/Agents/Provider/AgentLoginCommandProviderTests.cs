@@ -15,7 +15,7 @@ public sealed class AgentLoginCommandProviderTests
     public void Resolve_usesTheCursorAcpBinaryForNoBrowserLogin()
     {
         var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth());
-        var command = provider.Resolve("cursor", new AgentCommand("/opt/agent-up/bin/agent", ["acp"]), "cursor_login");
+        var command = provider.Resolve("cursor", ServerDomain.AgentCommand("/opt/agent-up/bin/agent", ["acp"]), "cursor_login");
 
         Assert.Multiple(() =>
         {
@@ -31,7 +31,7 @@ public sealed class AgentLoginCommandProviderTests
         var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth());
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            provider.Resolve("codex", new AgentCommand("/opt/codex-acp", []), "api-key"));
+            provider.Resolve("codex", ServerDomain.AgentCommand("/opt/codex-acp"), "api-key"));
 
         Assert.That(exception!.Message, Does.Contain("subscription"));
     }
@@ -54,9 +54,9 @@ public sealed class AgentLoginCommandProviderTests
                 }).Build(),
                 new AgentSubscriptionAuth());
 
-            var claude = configured.Resolve("claude", new AgentCommand("/missing/claude-agent-acp", []), "claude-login");
+            var claude = configured.Resolve("claude", ServerDomain.AgentCommand("/missing/claude-agent-acp"), "claude-login");
             var codex = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth())
-                .Resolve("codex", new AgentCommand(Path.Join(directory.FullName, "codex-acp"), []), "chatgpt");
+                .Resolve("codex", ServerDomain.AgentCommand(Path.Join(directory.FullName, "codex-acp")), "chatgpt");
 
             Assert.Multiple(() =>
             {
@@ -92,9 +92,9 @@ public sealed class AgentLoginCommandProviderTests
 
             var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth());
             var fromSibling = provider.Resolve(
-                "claude", new AgentCommand(Path.Join(directory.FullName, "claude-agent-acp"), []), "claude-login");
+                "claude", ServerDomain.AgentCommand(Path.Join(directory.FullName, "claude-agent-acp")), "claude-login");
             var fromPath = provider.Resolve(
-                "codex", new AgentCommand(Path.Join(directory.FullName, "codex-acp"), []), "chatgpt");
+                "codex", ServerDomain.AgentCommand(Path.Join(directory.FullName, "codex-acp")), "chatgpt");
 
             Assert.Multiple(() =>
             {
@@ -121,7 +121,7 @@ public sealed class AgentLoginCommandProviderTests
         });
         var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth(), packages);
 
-        var command = provider.Resolve("sample", new AgentCommand("/opt/agent-up/bin/sample", ["acp"]), "sample-login");
+        var command = provider.Resolve("sample", ServerDomain.AgentCommand("/opt/agent-up/bin/sample", ["acp"]), "sample-login");
 
         Assert.Multiple(() =>
         {
@@ -139,7 +139,7 @@ public sealed class AgentLoginCommandProviderTests
         });
         var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth(), packages);
 
-        var command = provider.Resolve("cursor", new AgentCommand("/opt/agent-up/bin/agent", ["acp"]), "cursor_login");
+        var command = provider.Resolve("cursor", ServerDomain.AgentCommand("/opt/agent-up/bin/agent", ["acp"]), "cursor_login");
 
         Assert.That(command.Arguments, Is.EqualTo(new[] { "login" }));
     }
@@ -154,7 +154,7 @@ public sealed class AgentLoginCommandProviderTests
         var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth(), packages);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            provider.Resolve("other", new AgentCommand("/opt/other-acp", []), "other-login"));
+            provider.Resolve("other", ServerDomain.AgentCommand("/opt/other-acp"), "other-login"));
 
         Assert.That(exception!.Message, Does.Contain("not supported"));
     }
@@ -170,7 +170,7 @@ public sealed class AgentLoginCommandProviderTests
             var provider = new AgentLoginCommandProvider(new ConfigurationBuilder().Build(), new AgentSubscriptionAuth());
 
             var exception = Assert.Throws<InvalidOperationException>(() =>
-                provider.Resolve("codex", new AgentCommand(Path.Join(directory.FullName, "codex-acp"), []), "chatgpt"));
+                provider.Resolve("codex", ServerDomain.AgentCommand(Path.Join(directory.FullName, "codex-acp")), "chatgpt"));
 
             Assert.That(exception!.Message, Does.Contain("codex is required"));
         }

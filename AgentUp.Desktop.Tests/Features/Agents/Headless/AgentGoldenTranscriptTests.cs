@@ -29,8 +29,8 @@ public sealed class AgentGoldenTranscriptTests
         Assert.That(tools.Select(item => item.Tool.State), Is.All.EqualTo("done"));
         Assert.That(tools[^1].Tool.Source, Is.EqualTo("Agent-Up"));
         Assert.That(tools[3].Tool.Summary, Is.EqualTo("ls -la"));
-        Assert.That(tools[1].Tool.FullOutput, Does.StartWith("(Showing lines 1-0 of 1"), "A read shows the file text OpenCode returned, without its tags.");
-        Assert.That(tools[4].Tool.Summary, Is.EqualTo("*.md"), "A search names its pattern, not the directory '.'.");
+        Assert.That(tools[1].Tool.FullOutput, Does.StartWith("Read file server.ts, lines 1-5\n1: import"), "A read shows the file text OpenCode returned.");
+        Assert.That(tools[4].Tool.Summary, Is.EqualTo("*.md"), "A search names its pattern, not the directory.");
     }
 
     [AvaloniaTest]
@@ -75,8 +75,8 @@ public sealed class AgentGoldenTranscriptTests
         // spends writing its answer is not counted as work.
         Assert.That(summaries, Is.EqualTo(new[]
         {
-            "Worked for 48s · 1 edit", "Worked for 12s · 1 read", "Worked for 17s · 1 edit",
-            "Worked for 11s · 1 tool call", "Worked for 12s · 1 search", "Worked for 14s · 1 tool call"
+            "Worked for 17s · 1 edit", "Worked for 9s · 1 read", "Worked for 12s · 1 edit",
+            "Worked for 10s · 1 tool call", "Worked for 12s · 1 search", "Worked for 15s · 1 tool call"
         }));
     }
 

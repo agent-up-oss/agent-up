@@ -29,4 +29,14 @@ public sealed class CapabilityLaunchPlanTests
 
         Assert.That(plan.Arguments, Is.EqualTo(new[] { "acp" }));
     }
+
+    [Test]
+    public void NixShell_isNamedOnlyWhenNixDeliversTheCommand()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(new CapabilityLaunchPlan("agent").NixShell, Is.Null);
+            Assert.That(new CapabilityLaunchPlan("agent", NixShell: "/data/default.nix").NixShell, Is.EqualTo("/data/default.nix"));
+        });
+    }
 }

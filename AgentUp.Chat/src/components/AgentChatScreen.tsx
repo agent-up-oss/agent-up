@@ -32,7 +32,7 @@ import {
   liveWorkId,
   isFollowing,
   mergeAgentSession,
-  mergeContext,
+  mergeContext, contextForState,
   parsePermission,
   permissionOptionLabel,
   permissionOptionTone,
@@ -96,6 +96,7 @@ export function AgentChatScreen({ workspace, server, changesPanel, onPresent, on
       const next = event.payload as AgentSession;
       setSession(current => mergeAgentSession(current, next));
       if (next.state !== 'running') setHint(null);
+      setContext(current => contextForState(current, next.state));
       return;
     }
     if (event.type === 'prompt_result') { setItems(current => endTurn(current, event.timestamp)); return; }
@@ -304,6 +305,7 @@ export function AgentChatScreen({ workspace, server, changesPanel, onPresent, on
             {context.title ? <Text style={styles.chip}>{context.title}</Text> : null}
             {context.mode ? <Text style={styles.chip}>Mode · {context.mode}</Text> : null}
             {context.usage ? <Text style={styles.chip}>{context.usage}</Text> : null}
+            {context.retrying ? <Text style={styles.chip}>{`Model error, retrying (attempt ${context.retrying})`}</Text> : null}
             {context.compacting ? <Text style={styles.chip}>Compacting context</Text> : null}
           </View>}
           {session?.boundAgent && !session.agent && <Pressable testID="agent-start-bound" accessibilityRole="button" disabled={waiting} onPress={() => void choose(session.boundAgent!)} style={styles.agentButton}><Text style={styles.agentText}>Start {session.boundAgent}</Text></Pressable>}
@@ -409,7 +411,7 @@ function TranscriptRow({ item, live, expanded, onOpen }: { item: TranscriptItem;
   return <MarkdownView markdown={item.text} />;
 }
 
-function hasContext(context: SessionContext) { return Boolean(context.title || context.mode || context.usage || context.compacting); }
+function hasContext(context: SessionContext) { return Boolean(context.title || context.mode || context.usage || context.compacting || context.retrying); }
 function statusMark(status: string) { return status === 'completed' ? '✓' : status === 'in_progress' ? '●' : '○'; }
 function readError(value: unknown) { return value instanceof Error ? value.message : String(value); }
 function delay(ms: number) { return new Promise(resolve => setTimeout(resolve, ms)); }
