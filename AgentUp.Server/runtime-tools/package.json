@@ -7,7 +7,7 @@
     "@agentclientprotocol/codex-acp": "1.11.0"
   },
   "overrides": {
-    "hono": "4.13.18",
+    "hono": "4.13.26",
     "@hono/node-server": "2.1.8"
   }
 }

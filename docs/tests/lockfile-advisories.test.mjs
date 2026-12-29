@@ -4,6 +4,10 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const pins = {
+  'css-what': { override: '8.1.0', min: [8, 1, 0] },
+  domutils: { override: '4.1.2', min: [4, 1, 0] },
+  parse5: { override: '8.1.1', min: [8, 1, 1] },
+  'websocket-driver': { override: '0.8.3', min: [0, 8, 3] },
   tinypool: { override: '2.2.0', min: [2, 1, 2] },
   'serialize-javascript': { override: '7.1.4', min: [7, 1, 3] },
   qs: { override: '6.17.1', min: [6, 16, 1] },
