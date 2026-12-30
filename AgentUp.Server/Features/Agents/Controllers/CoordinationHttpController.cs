@@ -19,17 +19,18 @@ public sealed class CoordinationHttpController(CoordinationService coordinator) 
     public IActionResult Get() => Operator is { } actor ? Ok(new { run = coordinator.Get(actor) }) : Forbid();
 
     [HttpPost]
-    public IActionResult Start(CoordinationRequest request)
-    {
-        if (Operator is not { } actor) return Forbid();
-        var run = coordinator.Start(actor, request.Goal.Trim());
-        return run is null ? Conflict(new { detail = "Another coordination is active." }) : Accepted(new { run });
-    }
+    public IActionResult Start(CoordinationRequest request) =>
+        Operator is { } actor ? StartRun(actor, request) : Forbid();
 
     [HttpDelete("{id:guid}")]
-    public IActionResult Cancel(Guid id)
-    {
-        if (Operator is not { } actor) return Forbid();
-        return coordinator.Cancel(actor, id) ? Accepted(new { run = coordinator.Get(actor) }) : NotFound();
-    }
+    public IActionResult Cancel(Guid id) =>
+        Operator is { } actor ? CancelRun(actor, id) : Forbid();
+
+    private IActionResult StartRun(string actor, CoordinationRequest request) =>
+        coordinator.Start(actor, request.Goal.Trim()) is { } run
+            ? Accepted(new { run })
+            : Conflict(new { detail = "Another coordination is active." });
+
+    private IActionResult CancelRun(string actor, Guid id) =>
+        coordinator.Cancel(actor, id) ? Accepted(new { run = coordinator.Get(actor) }) : NotFound();
 }

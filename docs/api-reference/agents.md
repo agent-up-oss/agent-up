@@ -14,6 +14,9 @@ HTTP routes owned by the Agents slice.
 |---|---|---|
 | `GET` | `/api/autonomy` | Get |
 | `PUT` | `/api/autonomy` | Put |
+| `GET` | `/api/coordination` | Get |
+| `POST` | `/api/coordination` | Start |
+| `DELETE` | `/api/coordination/{id:guid}` | Cancel |
 | `GET` | `/api/tasks` | Get |
 | `POST` | `/api/tasks` | Enqueue |
 | `DELETE` | `/api/tasks/{owner}/{repository}/{id}` | Remove |

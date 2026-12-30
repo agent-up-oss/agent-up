@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AgentUp.Server.Features.Agents.DTOs;
 using AgentUp.Server.Features.Agents.Interfaces;
 using AgentUp.Server.Features.Agents.Models;
@@ -15,7 +16,10 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
     private string? owner;
     private Coordination? current;
     private CancellationTokenSource? active;
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter<TeamMemberKind>() }
+    };
 
     public Coordination? Get(string actor)
     {
@@ -32,7 +36,7 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
             active = CancellationTokenSource.CreateLinkedTokenSource(lifetime.ApplicationStopping);
             active.CancelAfter(TimeSpan.FromMinutes(45));
             log.LogInformation("Coordination {Run} started by {Actor}", current.Id, actor);
-            _ = ExecuteAsync(current, active.Token);
+            _ = ExecuteAsync(current, active);
             return current;
         }
     }
@@ -72,8 +76,10 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
         return reply.Content.Trim();
     }
 
-    private async Task ExecuteAsync(Coordination run, CancellationToken token)
+    private async Task ExecuteAsync(Coordination run, CancellationTokenSource cancellation)
     {
+        using var ownedCancellation = cancellation;
+        var token = cancellation.Token;
         await Task.Yield();
         var reason = "Check the coordinator model connection and retry.";
         try
@@ -81,7 +87,7 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
             if (!model.Configured) { reason = "Configure the server chat model to plan work."; return; }
             var roster = workspaces.GetAll().Where(w => w.BoundAgentModuleId != null && Available(w.Id))
                 .Select(w => new { w.Id, w.DisplayName, w.Branch, w.BoundAgentModuleId,
-                    Role = settings.Get(w.Id).Member.ToString(), settings.Get(w.Id).Customization }).ToDictionary(w => w.Id);
+                    Role = settings.Get(w.Id).Member, settings.Get(w.Id).Customization }).ToDictionary(w => w.Id);
             if (roster.Count == 0) { reason = "No idle, bound team members without host access or assigned work."; return; }
             var answer = await AskAsync("Plan this goal using only relevant listed members. Return a JSON array only, " +
                 "1 to 8 objects {workspaceId,task} in dependency order. Assign each member once. Give each change a single owner. " +
@@ -94,10 +100,9 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
                 plan.DistinctBy(a => a.WorkspaceId).Count() != plan.Length) return;
             // Do not hand two authors the same checkout, even sequentially.
             var writers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var assignment in plan)
+            foreach (var assignment in plan.Where(a => TeamMemberGrants.For(roster[a.WorkspaceId].Role).WritesRepository))
             {
                 var id = assignment.WorkspaceId;
-                if (!TeamMemberGrants.For(settings.Get(id).Member).WritesRepository) continue;
                 reason = "The plan needs one author per checkout. A selected checkout changed or overlaps.";
                 if (workspaces.GetById(id) is not { } target ||
                     !writers.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(target.WorktreePath)))) return;
@@ -113,7 +118,7 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
                 Publish(run);
                 bool Ready() => Available(member.Id) && workspaces.GetById(member.Id) is { } w &&
                     w.BoundAgentModuleId == member.BoundAgentModuleId && w.Branch == member.Branch &&
-                    settings.Get(member.Id).Member.ToString() == member.Role;
+                    settings.Get(member.Id).Member == member.Role;
                 if (!Ready()) return;
                 var scheduled = await agents.ScheduleAsync(member.Id, member.BoundAgentModuleId!, token);
                 if (scheduled.Session is not { State: "ready", SessionId: { } session } || !Ready()) return;
@@ -150,8 +155,11 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
             reason = summary;
             if (summary.Split([' ', '\n', ':'], 2)[0] == "DONE") run = run with { Phase = "Complete" };
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception error)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            log.LogDebug("Coordination {Run} observed cancellation", run.Id);
+        }
+        catch (Exception error) when (error is InvalidOperationException or JsonException or IOException or ArgumentException or OperationCanceledException)
         {
             log.LogWarning("Coordination {Run} interrupted by {Type}", run.Id, error.GetType().Name);
         }
@@ -159,11 +167,10 @@ public sealed class CoordinationService(WorkspaceQueryController workspaces, IAg
         {
             lock (gate)
             {
-                current = active!.IsCancellationRequested
+                current = token.IsCancellationRequested
                     ? run with { Phase = "Stopped", Detail = "Cancelled or timed out. Check the active chat for partial work." }
                     : run with { Phase = run.Phase == "Complete" ? "Complete" : "Blocked", Detail = reason };
                 log.LogInformation("Coordination {Run} ended {Phase}", run.Id, current.Phase);
-                active.Dispose();
                 active = null;
             }
         }

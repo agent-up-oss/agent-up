@@ -366,6 +366,43 @@
         }
       }
     },
+    "/api/coordination": {
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "operationId": "CoordinationHttpController_Get",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Agents"
+        ],
+        "operationId": "CoordinationHttpController_Start",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/coordination/{id:guid}": {
+      "delete": {
+        "tags": [
+          "Agents"
+        ],
+        "operationId": "CoordinationHttpController_Cancel",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
     "/api/desktop-applications/{workspaceId}/{application}": {
       "get": {
         "tags": [

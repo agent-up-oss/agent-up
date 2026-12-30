@@ -673,7 +673,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         {
             if (!_sessions.TryGetValue(workspaceId, out var current) || current.AcpSessionId != sessionId ||
                 current.State != "ready" || current.PermissionPolicy != null || !current.Permissions.IsEmpty ||
-                current.Coordinated || !current.Steering.IsEmpty || !current.PromptGate.Wait(0))
+                current.Coordinated || !current.Steering.IsEmpty || !await current.PromptGate.WaitAsync(0, token))
                 throw new InvalidOperationException("The selected chat is busy or has changed.");
             if (settings?.Get(workspaceId) is { AutonomyActive: true } or { HostConnectionAuthorized: true })
             {
@@ -687,18 +687,22 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             }
             state = current;
             state.Coordinated = true;
+            var started = false;
             try
             {
                 token.ThrowIfCancellationRequested();
                 StartPrompt(workspaceId, state, message);
                 turn = state.PromptCompletion!.Task;
+                started = true;
             }
-            catch
+            finally
             {
-                mcpSessions?.Release(workspaceId);
-                state.Coordinated = false;
-                state.PromptGate.Release();
-                throw;
+                if (!started)
+                {
+                    mcpSessions?.Release(workspaceId);
+                    state.Coordinated = false;
+                    state.PromptGate.Release();
+                }
             }
         }
         finally { gate.Release(); }
@@ -742,17 +746,17 @@ public sealed class AgentSchedulingService : IAsyncDisposable
     {
         var gate = LifecycleGate(workspaceId);
         await gate.WaitAsync(cancellationToken);
-        try { return PromptCore(workspaceId, message, cancellationToken); }
+        try { return await PromptCoreAsync(workspaceId, message, cancellationToken); }
         finally { gate.Release(); }
     }
 
-    private AgentActionResult PromptCore(string workspaceId, string message, CancellationToken cancellationToken)
+    private async Task<AgentActionResult> PromptCoreAsync(string workspaceId, string message, CancellationToken cancellationToken)
     {
         if (!_sessions.TryGetValue(workspaceId, out var state)) return AgentActionResult.NotFound();
         if (string.IsNullOrWhiteSpace(state.AcpSessionId) || state.State is not "ready" and not "running")
             return AgentActionResult.Failed("The workspace agent is not ready for a prompt.");
         if (state.Coordinated) return AgentActionResult.Failed("The coordinator owns this turn.");
-        if (!state.PromptGate.Wait(0, cancellationToken))
+        if (!await state.PromptGate.WaitAsync(0, cancellationToken))
         {
             // A message sent while a turn runs steers the next turn rather than being refused:
             // the unattended loop folds it into its next prompt, and an interactive session sends

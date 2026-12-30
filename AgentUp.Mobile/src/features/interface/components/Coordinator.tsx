@@ -60,9 +60,6 @@ export function Coordinator({ server, open, width }: { width?: number; server: S
         <Text style={styles.title}>Coordinator</Text>
         <Text style={styles.meta}>{run ? run.phase + (run.steps.length ? ' · ' + done + '/' + run.steps.length : '') : 'Local work only'}</Text>
       </View>
-      {run && run.steps.length > 0 && <View style={styles.track}>
-        <View style={{ backgroundColor: agentUpTheme.colors.accent, width: `${100 * done / run.steps.length}%`, height: 3 }} />
-      </View>}
       {run && <ScrollView style={{ maxHeight: 145 }}>
         <Text selectable style={styles.title}>{run.goal}</Text>
         {!!run.detail && <Text selectable style={styles.meta}>{run.detail}</Text>}
@@ -78,8 +75,8 @@ export function Coordinator({ server, open, width }: { width?: number; server: S
           placeholder="What should the team accomplish?" placeholderTextColor={agentUpTheme.colors.textSecondary}
           maxLength={4000} onChangeText={setGoal} editable={!sending} />}
         <Pressable accessibilityRole="button" disabled={disabled} onPress={submit}
-          style={[styles.button, !active && !disabled && styles.start, disabled && { opacity: 0.5 }]}>
-          <Text style={[styles.title, !active && !disabled && { color: agentUpTheme.colors.onAccent }]}>{active ? 'Cancel run' : 'Start'}</Text>
+          style={[active ? styles.cancel : styles.start, disabled && { opacity: 0.5 }]}>
+          <Text style={active ? styles.cancelText : styles.startText}>{active ? 'Cancel run' : 'Start'}</Text>
         </Pressable>
       </View>
     </View>
@@ -87,13 +84,14 @@ export function Coordinator({ server, open, width }: { width?: number; server: S
 }
 
 const styles = StyleSheet.create({
-  track: { height: 3, backgroundColor: agentUpTheme.colors.borderSubtle },
-  start: { backgroundColor: agentUpTheme.colors.accent },
+  start: auBox('button', 'buttonCompact'),
+  startText: auText('button', 'buttonCompact'),
+  cancel: auBox('button', 'buttonSecondary', 'buttonCompact', 'quiet'),
+  cancelText: auText('button', 'buttonSecondary', 'buttonCompact'),
   card: { ...auBox('quiet'), borderWidth: 1, borderRadius: agentUpTheme.radii.xl, margin: 12, padding: 14, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { ...auText('sheetSectionTitle'), color: agentUpTheme.colors.textPrimary },
   meta: auText('muted'),
   task: { ...auText('muted'), paddingVertical: 6 },
   field: { ...auBox('quiet'), ...auText('muted'), color: agentUpTheme.colors.textPrimary, borderWidth: 1, borderRadius: agentUpTheme.radii.lg, flex: 1, minWidth: 0, padding: 10 },
-  button: { ...auBox('quiet'), borderWidth: 1, borderRadius: agentUpTheme.radii.xl, paddingVertical: 10, paddingHorizontal: 18 },
 });
