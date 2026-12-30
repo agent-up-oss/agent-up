@@ -9,6 +9,7 @@
       "changedFile": "probe.txt",
       "evidence": "absent-evidence",
       "session": "absent-session",
+      "coordinationRun": "00000000-0000-4000-8000-000000000001",
       "owner": "absent",
       "repository": "absent",
       "moduleId": "github",
@@ -24,6 +25,7 @@
       "changedFile": "apps/storefront/ProductGrid.tsx",
       "evidence": "ev-1",
       "session": "absent-session",
+      "coordinationRun": "00000000-0000-4000-8000-000000000001",
       "owner": "shop",
       "repository": "store",
       "moduleId": "github",
@@ -34,6 +36,9 @@
   "operations": [
     {
       "route": "DELETE /api/coordination/{id:guid}",
+      "params": {
+        "id:guid": "coordinationRun"
+      },
       "demo": {
         "absent": "Coordination requires a Server with a model and bound member agents. The Demo runs neither."
       }
