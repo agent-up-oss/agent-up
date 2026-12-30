@@ -33,6 +33,12 @@
   },
   "operations": [
     {
+      "route": "DELETE /api/coordination/{id:guid}",
+      "demo": {
+        "absent": "Coordination requires a Server with a model and bound member agents. The Demo runs neither."
+      }
+    },
+    {
       "route": "DELETE /api/task-source",
       "demo": true
     },
@@ -294,6 +300,19 @@
           "title",
           "traceId",
           "type"
+        ]
+      }
+    },
+    {
+      "route": "GET /api/coordination",
+      "demo": {
+        "absent": "Coordination requires a Server with a model and bound member agents. The Demo runs neither."
+      },
+      "server": {
+        "status": 200,
+        "body": "object",
+        "keys": [
+          "run"
         ]
       }
     },
@@ -1239,6 +1258,12 @@
     {
       "route": "POST /api/capabilities/enable",
       "demo": true
+    },
+    {
+      "route": "POST /api/coordination",
+      "demo": {
+        "absent": "Coordination requires a Server with a model and bound member agents. The Demo runs neither."
+      }
     },
     {
       "route": "POST /api/desktop-applications/{workspaceId}/{application}/key",
