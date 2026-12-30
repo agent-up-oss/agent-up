@@ -35,6 +35,7 @@ public sealed class AgentSessionState
     /// </summary>
     public AgentLoginInbox? LoginInbox { get; set; }
     public SemaphoreSlim PromptGate { get; } = new(1, 1);
+    public volatile bool Coordinated;
     public ConcurrentDictionary<string, PendingAgentPermission> Permissions { get; } = new();
     public CancellationTokenSource Lifetime { get; } = new();
     public IAgentPermissionPolicy? PermissionPolicy { get; set; }

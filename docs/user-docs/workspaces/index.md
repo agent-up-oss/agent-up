@@ -36,6 +36,12 @@ Non-Git paths still work and display as `not on a git branch`. Agent-Up can also
 <p><img src="/desktop-workspaces.png" alt="Desktop workspaces showing Bob on his feature branch" /></p>
 <p><img src="/mobile/team.png" alt="Mobile Team page showing the Demo team" /></p>
 
+## Coordinate a team goal
+
+On the web or Mobile Team page, enter a goal in **Coordinator** and choose **Start**. The Server needs a configured chat model and members with bound agents. The panel is available to an unrestricted Server operator. It skips busy, autonomous and host-connected members. Work runs one assignment at a time. Open a row to inspect the chat or respond to a permission request. The coordinator cannot approve it for you.
+
+**Cancel run** stops further assignments and requests cancellation of the current turn. Inspect the worktree for partial edits. The latest run stays available until another goal starts or the Server restarts. A completed summary reports the team's findings and does not certify a release.
+
 ## Worktree model
 
 The workspace identity is the project path. When that path is a Git repository or worktree, Agent-Up records the repository root, branch, and commit. When no Git repository exists, the workspace still works and displays `not on a git branch`.

@@ -265,6 +265,7 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<AgentMcpSessionService>();
         builder.Services.AddSingleton<AgentMcpSessionController>();
         builder.Services.AddSingleton<AgentSchedulingService>();
+        builder.Services.AddSingleton<CoordinationService>();
         builder.Services.AddSingleton<AgentsController>();
         builder.Services.AddSingleton<LoopInvariantGuard>();
         builder.Services.AddSingleton<AutonomousLoopService>();

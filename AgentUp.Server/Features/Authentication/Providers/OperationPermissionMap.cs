@@ -38,6 +38,9 @@ public static class OperationPermissionMap
         [("DatabaseHttp", "ListTables")] = OperationPermissions.ApplicationRead,
         [("DatabaseHttp", "ExecuteQuery")] = OperationPermissions.ApplicationOperate,
 
+        [("CoordinationHttp", "Get")] = OperationPermissions.AgentRead,
+        [("CoordinationHttp", "Start")] = OperationPermissions.AgentPrompt,
+        [("CoordinationHttp", "Cancel")] = OperationPermissions.AgentPrompt,
         [("AgentsHttp", "Get")] = OperationPermissions.AgentRead,
         [("AgentsHttp", "Schedule")] = OperationPermissions.AgentPrompt,
         [("AgentsHttp", "Bind")] = OperationPermissions.AgentPrompt,

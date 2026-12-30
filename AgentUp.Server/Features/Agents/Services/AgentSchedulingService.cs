@@ -75,6 +75,9 @@ public sealed class AgentSchedulingService : IAsyncDisposable
         workspaces.WorkspaceRemoved += HandleWorkspaceRemoved;
     }
 
+    public bool IsCoordinated(string workspaceId) =>
+        _sessions.TryGetValue(workspaceId, out var state) && state.Coordinated;
+
     public AgentSessionDto? Get(string workspaceId) => SessionDto(workspaceId);
 
     public async Task<AgentSessionDto?> GetAsync(string workspaceId, CancellationToken cancellationToken)
@@ -657,12 +660,99 @@ public sealed class AgentSchedulingService : IAsyncDisposable
             lifecycleKey));
     }
 
+    // Unlike interactive steering a delegation must own precisely one turn. Never enqueue it
+    // behind somebody else's prompt, or cancel the next turn when a cancellation races a reply.
+    public async Task<string> CoordinateAsync(string workspaceId, string sessionId, string message,
+        Action<bool> approval, CancellationToken token)
+    {
+        var gate = LifecycleGate(workspaceId);
+        await gate.WaitAsync(token);
+        AgentSessionState state;
+        Task<JsonElement> turn;
+        try
+        {
+            if (!_sessions.TryGetValue(workspaceId, out var current) || current.AcpSessionId != sessionId ||
+                current.State != "ready" || current.PermissionPolicy != null || !current.Permissions.IsEmpty ||
+                current.Coordinated || !current.Steering.IsEmpty || !current.PromptGate.Wait(0))
+                throw new InvalidOperationException("The selected chat is busy or has changed.");
+            if (settings?.Get(workspaceId) is { AutonomyActive: true } or { HostConnectionAuthorized: true })
+            {
+                current.PromptGate.Release();
+                throw new InvalidOperationException("The selected member is no longer available.");
+            }
+            if (mcpSessions?.Reserve(workspaceId) == false)
+            {
+                current.PromptGate.Release();
+                throw new InvalidOperationException("The previous delegation is still stopping.");
+            }
+            state = current;
+            state.Coordinated = true;
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                StartPrompt(workspaceId, state, message);
+                turn = state.PromptCompletion!.Task;
+            }
+            catch
+            {
+                mcpSessions?.Release(workspaceId);
+                state.Coordinated = false;
+                state.PromptGate.Release();
+                throw;
+            }
+        }
+        finally { gate.Release(); }
+
+        try
+        {
+            while (!turn.IsCompleted)
+            {
+                approval(!state.Permissions.IsEmpty);
+                await Task.WhenAny(turn, Task.Delay(500, token));
+                token.ThrowIfCancellationRequested();
+            }
+            var result = await turn;
+            token.ThrowIfCancellationRequested();
+            if (ReadStopReason(result) != "end_turn" || state.LastReply.Length == 0)
+                throw new InvalidOperationException("The chat ended without a final reply.");
+            return state.LastReply.ToString(0, Math.Min(4000, state.LastReply.Length));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested && !turn.IsCompleted)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            foreach (var request in state.Permissions.Values) request.Completion.TrySetCanceled();
+            await state.Process.NotifyAsync("session/cancel", new { sessionId }, timeout.Token);
+            await turn.WaitAsync(timeout.Token);
+            throw;
+        }
+        finally
+        {
+            // A cancellation notification can fail. The old turn must remain fenced until it exits.
+            if (turn.IsCompleted) Release();
+            else _ = turn.ContinueWith(_ => Release(), TaskScheduler.Default);
+            void Release()
+            {
+                mcpSessions?.Release(workspaceId);
+                state.Coordinated = false;
+            }
+        }
+    }
+
     public async Task<AgentActionResult> PromptAsync(string workspaceId, string message, CancellationToken cancellationToken)
+    {
+        var gate = LifecycleGate(workspaceId);
+        await gate.WaitAsync(cancellationToken);
+        try { return PromptCore(workspaceId, message, cancellationToken); }
+        finally { gate.Release(); }
+    }
+
+    private AgentActionResult PromptCore(string workspaceId, string message, CancellationToken cancellationToken)
     {
         if (!_sessions.TryGetValue(workspaceId, out var state)) return AgentActionResult.NotFound();
         if (string.IsNullOrWhiteSpace(state.AcpSessionId) || state.State is not "ready" and not "running")
             return AgentActionResult.Failed("The workspace agent is not ready for a prompt.");
-        if (!await state.PromptGate.WaitAsync(TimeSpan.Zero, cancellationToken))
+        if (state.Coordinated) return AgentActionResult.Failed("The coordinator owns this turn.");
+        if (!state.PromptGate.Wait(0, cancellationToken))
         {
             // A message sent while a turn runs steers the next turn rather than being refused:
             // the unattended loop folds it into its next prompt, and an interactive session sends
@@ -729,6 +819,7 @@ public sealed class AgentSchedulingService : IAsyncDisposable
     public bool AttachPolicy(string workspaceId, IAgentPermissionPolicy? policy)
     {
         if (!_sessions.TryGetValue(workspaceId, out var state)) return false;
+        if (state.Coordinated && policy != null) return false;
         state.PermissionPolicy = policy;
         if (policy is null)
             state.LoopBlock = null;
@@ -803,7 +894,11 @@ public sealed class AgentSchedulingService : IAsyncDisposable
                 events.Publish(workspaceId, "state", Get(workspaceId)!);
             }
         }
-        finally { state.PromptGate.Release(); }
+        finally
+        {
+            try { state.PromptGate.Release(); }
+            catch (ObjectDisposedException) { completion.TrySetCanceled(); }
+        }
 
         if (succeeded)
         {

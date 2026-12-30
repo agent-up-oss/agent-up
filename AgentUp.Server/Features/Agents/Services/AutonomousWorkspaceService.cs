@@ -150,6 +150,8 @@ public sealed class AutonomousWorkspaceService(
     {
         if (workspaces.GetById(workspaceId) is null)
             return AgentActionResult.NotFound();
+        if (scheduling.IsCoordinated(workspaceId))
+            return AgentActionResult.Failed("A coordinated assignment is running.");
         if (!autonomy.ServerEnabled)
             return AgentActionResult.Failed(AutonomyPreconditions.Refusal(AutonomyPreconditions.AutonomyEnabled));
         var unmet = await preconditions.UnmetAsync(workspaceId, cancellationToken);

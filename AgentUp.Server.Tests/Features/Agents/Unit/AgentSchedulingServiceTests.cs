@@ -68,6 +68,74 @@ public sealed class AgentSchedulingServiceTests
             _payloads, _events, NullLogger<AgentSchedulingService>.Instance, null, _sessions);
     }
 
+    [Test]
+    public async Task Coordination_reusesBoundSession_retriesBlock_andReconciles()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _process.PromptResult = JsonSerializer.SerializeToElement(new { stopReason = "end_turn" });
+        _process.BeforePromptCompletes = _ => _process.SendNotificationAsync("session/update",
+            _payloads.Payload(new { update = new { sessionUpdate = "agent_message_chunk",
+                content = new { type = "text", text = _process.Prompts.Count == 1 ? "BLOCKED missing proof" : "Verified" } } }));
+        var coordinator = Coordinator();
+        coordinator.Start("owner", "Verify the change");
+        await WaitUntilAsync(() => coordinator.Get("owner")?.Phase is "Complete" or "Blocked");
+        Assert.That(coordinator.Get("owner")!.Phase, Is.EqualTo("Complete"));
+        Assert.That(coordinator.Get("owner")!.Steps.Single().Reply, Is.EqualTo("Verified"));
+        Assert.That(_process.SessionNewParameters, Has.Count.EqualTo(1));
+        Assert.That(_process.Prompts, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Coordination_keepsApprovalsManual_andCancellationScoped()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _process.BeforePromptCompletes = _ => _process.RequestPermissionAsync(
+            JsonSerializer.SerializeToElement(new { options = new[] { new { optionId = "allow-once" } } }));
+        var coordinator = Coordinator();
+        var run = coordinator.Start("owner", "Verify")!;
+        await WaitUntilAsync(() => coordinator.Get("owner")!.Phase == "Approval needed");
+        Assert.That(coordinator.Get("other"), Is.Null);
+        Assert.That(coordinator.Start("other", "Compete"), Is.Null);
+        Assert.That(coordinator.Cancel("other", run.Id), Is.False);
+        Assert.That((await _service.PromptAsync(_workspace.Id, "unrelated", CancellationToken.None)).Error, Is.Not.Null);
+        Assert.That(coordinator.Cancel("owner", run.Id), Is.True);
+        await WaitUntilAsync(() => coordinator.Get("owner")!.Phase == "Stopped");
+        Assert.That(_process.Notifications, Does.Contain("session/cancel"));
+        Assert.That(_process.Prompts, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Coordination_rejectsUnlistedWorkspaceBeforeDispatch()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var coordinator = Coordinator("unknown");
+        coordinator.Start("owner", "Verify");
+        await WaitUntilAsync(() => coordinator.Get("owner")!.Phase == "Blocked");
+        Assert.That(_process.Prompts, Is.Empty);
+    }
+
+    private CoordinationService Coordinator(string? target = null) =>
+        new(new WorkspaceQueryController(_registry), new InMemoryAgentWorkspaceSettingsRepository(),
+            new TaskQueueService(new MemoryTaskQueueStore()), _service, new Planner(target ?? _workspace.Id),
+            new Lifetime(), NullLogger<CoordinationService>.Instance);
+
+    private sealed class Planner(string id) : IInProcessChatModel
+    {
+        public bool Configured => true;
+        public Task<InProcessChatMessage> ChatAsync(IReadOnlyList<InProcessChatMessage> messages,
+            IReadOnlyList<InProcessTool> tools, CancellationToken token) =>
+            Task.FromResult(new InProcessChatMessage("assistant", messages[0].Content.StartsWith("Plan")
+                ? JsonSerializer.Serialize(new[] { new Assignment(id, "Verify") }) : "DONE verified"));
+    }
+
+    private sealed class Lifetime : IHostApplicationLifetime
+    {
+        public CancellationToken ApplicationStarted => default;
+        public CancellationToken ApplicationStopping => default;
+        public CancellationToken ApplicationStopped => default;
+        public void StopApplication() { }
+    }
+
     [TearDown]
     public async Task TearDown()
     {

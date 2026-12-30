@@ -1,3 +1,4 @@
+import { Coordinator } from './Coordinator';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -653,6 +654,9 @@ function CommandCenterBinder() {
   return (
     <WorkspaceHostProvider host={provide}>
       <View style={{ flex: 1 }}>
+        {activeServer && team.scene === "mobile-team" && !stack.base && !sheet && (
+          <Coordinator width={contentWidth} key={activeServer.url} server={activeServer} open={id => { setOpenAgent(id); setSection("chat"); }} />
+        )}
         {!phone && sheet ? (
           <TaskSheet {...sheet} mode="page" onClose={popTask} />
         ) : (

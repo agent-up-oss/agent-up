@@ -18,7 +18,8 @@ public sealed class InProcessAgentToolService(
     ILoopbackMcpClient mcp,
     InProcessToolCatalogProvider catalog,
     TeamMemberService members,
-    McpToolPermissionController permissions) : IInProcessToolHost
+    McpToolPermissionController permissions,
+    AgentMcpSessionService? sessions = null) : IInProcessToolHost
 {
     public const string CompleteTask = "complete_task";
     /// <summary>The task tools whose success ends the member's task: the Server takes it from there.</summary>
@@ -37,7 +38,7 @@ public sealed class InProcessAgentToolService(
             foreach (var descriptor in await mcp.ListToolsAsync(endpoint, cancellationToken))
             {
                 var tool = catalog.Describe(descriptor);
-                if (tool is not null && Allowed(granted, tool.Name))
+                if (tool is not null && Allowed(workspaceId, granted, tool.Name))
                     tools.Add(tool);
             }
         }
@@ -56,7 +57,7 @@ public sealed class InProcessAgentToolService(
             return new InProcessToolResult("Task marked complete.", [], false, CompletesTask: true);
 
         var granted = members.Grants(workspaceId);
-        if (!Allowed(granted, tool))
+        if (!Allowed(workspaceId, granted, tool))
             return Refused($"Tool '{tool}' is outside what a {granted.Kind} team member may use.");
         var endpoint = await EndpointOfAsync(tool, cancellationToken);
         if (endpoint is null)
@@ -81,8 +82,11 @@ public sealed class InProcessAgentToolService(
         }
     }
 
-    private bool Allowed(TeamMemberGrants granted, string tool)
+    private bool Allowed(string workspaceId, TeamMemberGrants granted, string tool)
     {
+        if (sessions?.Coordinating(workspaceId) == true &&
+            tool is not ("get_workspace_status" or "get_workspace_diagnostics" or "get_agent_up_context"))
+            return false;
         var required = permissions.RequiredPermission(tool);
         return required is not null && granted.OperationPermissions.Contains(required);
     }

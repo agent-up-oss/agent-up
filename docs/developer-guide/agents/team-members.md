@@ -152,3 +152,9 @@ A PM reviewer is an autonomous workspace with role trigger `ProposalAwaitingRevi
 <DocNext href="/developer-guide/agents/sign-in" title="Sign-in">
 Subscription sign-in transports for ACP coding CLIs.
 </DocNext>
+
+## Coordinator
+
+The Team page uses GET and POST on `/api/coordination` and DELETE on `/api/coordination/{id}`. An authenticated principal needs all Server operations and no tenant or workspace binding. The owner alone can inspect or cancel the latest run. One in-memory run per Server serializes up to eight distinct members, with a 45 minute deadline. Restarting does not replay assignments.
+
+The configured in-process chat model plans and reconciles without tools. The scheduler checks the existing binding, role, branch and availability before dispatch. It holds the chat prompt gate for one turn and never puts an assignment into the interactive steering queue. A BLOCKED reply permits one follow-up in the same session. During each delegated turn the session credential cannot open MCP endpoints. The in-process tool host also checks a read-only subset on both listing and invocation. The normal permission request flow remains interactive. Logs correlate the operator and run with workspace sessions. Existing chat events carry prompts and responses.

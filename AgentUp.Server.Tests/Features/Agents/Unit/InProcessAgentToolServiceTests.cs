@@ -16,6 +16,23 @@ namespace AgentUp.Server.Tests.Features.Agents.Unit;
 public sealed class InProcessAgentToolServiceTests
 {
     [Test]
+    public async Task Delegation_blocksExistingCredentialsAndHostTools_untilReleased()
+    {
+        var sessions = new AgentMcpSessionService();
+        var token = sessions.Issue("pm-1");
+        var (service, _) = Arrange(TeamMemberKind.PmReviewer, sessions);
+        Assert.That(sessions.Reserve("pm-1"), Is.True);
+        Assert.That(sessions.Reserve("pm-1"), Is.False);
+        Assert.That(sessions.WorkspaceFor(token), Is.Null);
+        var names = (await service.ListAsync("pm-1", default)).Select(t => t.Name);
+        Assert.That(names, Does.Contain("get_workspace_status").And.Not.Contain("submit_review"));
+        var result = await service.CallAsync("pm-1", "submit_review", JsonSerializer.SerializeToElement(new { }), default);
+        Assert.That(result.IsError, Is.True);
+        sessions.Release("pm-1");
+        Assert.That(sessions.WorkspaceFor(token), Is.EqualTo("pm-1"));
+    }
+
+    [Test]
     public async Task ListAsync_offersAPmOnlyBrowserAndApplicationToolsPlusCompleteTask()
     {
         var (service, _) = Arrange(TeamMemberKind.PmReviewer);
@@ -108,14 +125,14 @@ public sealed class InProcessAgentToolServiceTests
         Assert.That(result.CompletesTask, Is.False);
     }
 
-    private static (InProcessAgentToolService Service, FakeMcp Mcp) Arrange(TeamMemberKind member)
+    private static (InProcessAgentToolService Service, FakeMcp Mcp) Arrange(TeamMemberKind member, AgentMcpSessionService? sessions = null)
     {
         var settings = new InMemoryAgentWorkspaceSettingsRepository();
         settings.Save(JsonAgentWorkspaceSettingsRepository.Empty("pm-1") with { Member = member });
         var members = new TeamMemberService(settings, new WorkspaceQueryController(ServerTestComposition.CreateRegistry()));
         var permissions = new McpToolPermissionController(new McpToolPermissionService(new McpToolPermissionFilterProvider()));
         var mcp = new FakeMcp();
-        return (new InProcessAgentToolService(mcp, new InProcessToolCatalogProvider(), members, permissions), mcp);
+        return (new InProcessAgentToolService(mcp, new InProcessToolCatalogProvider(), members, permissions, sessions), mcp);
     }
 
     private sealed class FakeMcp : ILoopbackMcpClient
