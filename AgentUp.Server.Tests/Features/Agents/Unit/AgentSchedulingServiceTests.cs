@@ -1,3 +1,8 @@
+using System.Security.Claims;
+using AgentUp.Server.Features.Agents.Controllers;
+using AgentUp.Server.Features.Authentication.DTOs;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using System.Text.Json.Nodes;
 using AgentUp.Server.Features.Capabilities.DTOs;
 using System.Text.Json;
@@ -36,6 +41,8 @@ public sealed class AgentSchedulingServiceTests
     private WorkspaceRegistry _registry = null!;
     private InMemoryAgentSessionRepository _sessions = null!;
     private FakeAgentProcessFactory _factory = null!;
+    private InMemoryAgentWorkspaceSettingsRepository _workspaceSettings = null!;
+    private AgentMcpSessionService _mcpSessions = null!;
 
     [SetUp]
     public async Task SetUp()
@@ -62,10 +69,13 @@ public sealed class AgentSchedulingServiceTests
         _credentials = new FakeClaudeCredentialStore();
         _sessions = new InMemoryAgentSessionRepository();
         _factory = new FakeAgentProcessFactory(_process);
+        _workspaceSettings = new InMemoryAgentWorkspaceSettingsRepository();
+        _mcpSessions = new AgentMcpSessionService();
         _service = new AgentSchedulingService(
             new WorkspaceQueryController(_registry), _factory, commands,
             _login, new FakeProcessEnvironmentProvider(), _credentials, new AgentSubscriptionAuth(),
-            _payloads, _events, NullLogger<AgentSchedulingService>.Instance, null, _sessions);
+            _payloads, _events, NullLogger<AgentSchedulingService>.Instance, null, _sessions,
+            settings: _workspaceSettings, mcpSessions: _mcpSessions);
     }
 
     [Test]
@@ -92,13 +102,17 @@ public sealed class AgentSchedulingServiceTests
         _process.BeforePromptCompletes = _ => _process.RequestPermissionAsync(
             JsonSerializer.SerializeToElement(new { options = new[] { new { optionId = "allow-once" } } }));
         var coordinator = Coordinator();
-        var run = coordinator.Start("owner", "Verify")!;
+        var owner = OperatorController(coordinator, "owner");
+        var other = OperatorController(coordinator, "other");
+        Assert.That(owner.Start(new(" Verify ")), Is.TypeOf<AcceptedResult>());
+        var run = coordinator.Get("owner")!;
         await WaitUntilAsync(() => coordinator.Get("owner")!.Phase == "Approval needed");
+        Assert.That(run.Goal, Is.EqualTo("Verify"));
         Assert.That(coordinator.Get("other"), Is.Null);
-        Assert.That(coordinator.Start("other", "Compete"), Is.Null);
-        Assert.That(coordinator.Cancel("other", run.Id), Is.False);
+        Assert.That(other.Start(new("Compete")), Is.TypeOf<ConflictObjectResult>());
+        Assert.That(other.Cancel(run.Id), Is.TypeOf<NotFoundResult>());
         Assert.That((await _service.PromptAsync(_workspace.Id, "unrelated", CancellationToken.None)).Error, Is.Not.Null);
-        Assert.That(coordinator.Cancel("owner", run.Id), Is.True);
+        Assert.That(owner.Cancel(run.Id), Is.TypeOf<AcceptedResult>());
         await WaitUntilAsync(() => coordinator.Get("owner")!.Phase == "Stopped");
         Assert.That(_process.Notifications, Does.Contain("session/cancel"));
         Assert.That(_process.Prompts, Has.Count.EqualTo(1));
@@ -114,8 +128,135 @@ public sealed class AgentSchedulingServiceTests
         Assert.That(_process.Prompts, Is.Empty);
     }
 
+    [Test]
+    public async Task Coordination_reportsTheRemainingBlock_afterRetry()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _process.PromptResult = JsonSerializer.SerializeToElement(new { stopReason = "end_turn" });
+        _process.BeforePromptCompletes = _ => _process.SendNotificationAsync("session/update",
+            _payloads.Payload(new { update = new { sessionUpdate = "agent_message_chunk",
+                content = new { type = "text", text = "BLOCKED missing test fixture" } } }));
+        var coordinator = Coordinator();
+        coordinator.Start("owner", "Verify");
+        await WaitUntilAsync(() => coordinator.Get("owner")?.Phase == "Blocked");
+
+        Assert.That(_process.Prompts, Has.Count.EqualTo(2));
+        Assert.That(coordinator.Get("owner")!.Detail, Is.EqualTo("Workspace · BLOCKED missing test fixture"));
+        Assert.That(coordinator.Get("owner")!.Steps.Single().Reply, Is.EqualTo("BLOCKED missing test fixture"));
+    }
+
+    [Test]
+    public async Task Coordination_reportsMissingWorkerReply_asBlocked()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        _process.PromptResult = JsonSerializer.SerializeToElement(new { stopReason = "end_turn" });
+        var coordinator = Coordinator();
+        coordinator.Start("owner", "Verify");
+        await WaitUntilAsync(() => coordinator.Get("owner")?.Phase == "Blocked");
+
+        Assert.That(coordinator.Get("owner")!.Detail, Does.Contain("No confirmed result from Workspace"));
+        Assert.That(coordinator.Get("owner")!.Steps.Single().Reply, Is.Null);
+        Assert.That(_service.IsCoordinated(_workspace.Id), Is.False);
+    }
+
+    [Test]
+    public async Task CoordinateAsync_refusesAChangedChat_withoutStartingATurn()
+    {
+        await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.CoordinateAsync(_workspace.Id, "old-session", "Verify", _ => { }, CancellationToken.None));
+
+        Assert.That(error!.Message, Does.Contain("busy or has changed"));
+        Assert.That(_process.Prompts, Is.Empty);
+    }
+
+    [Test]
+    public async Task CoordinateAsync_refusesNewHostAccess_andLeavesInteractiveChatAvailable()
+    {
+        var scheduled = await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var id = _workspace.Id;
+        _workspaceSettings.Save(_workspaceSettings.Get(id) with { HostConnectionAuthorized = true });
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.CoordinateAsync(id, scheduled.Session!.SessionId!, "Verify", _ => { }, CancellationToken.None));
+
+        Assert.That(error!.Message, Does.Contain("no longer available"));
+        Assert.That(_process.Prompts, Is.Empty);
+        Assert.That((await _service.PromptWaitAsync(id, "Interactive", CancellationToken.None)).Error, Is.Null);
+    }
+
+    [Test]
+    public async Task CoordinateAsync_doesNotTakeOverAnExistingReservation()
+    {
+        var scheduled = await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var id = _workspace.Id;
+        var credential = _mcpSessions.Issue(id);
+        Assert.That(_mcpSessions.Reserve(id), Is.True);
+        try
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                _service.CoordinateAsync(id, scheduled.Session!.SessionId!, "Verify", _ => { }, CancellationToken.None));
+
+            Assert.That(error!.Message, Does.Contain("previous delegation is still stopping"));
+            Assert.That(_mcpSessions.WorkspaceFor(credential), Is.Null);
+            Assert.That(_process.Prompts, Is.Empty);
+        }
+        finally
+        {
+            _mcpSessions.Release(id);
+        }
+
+        Assert.That((await _service.PromptWaitAsync(id, "Interactive", CancellationToken.None)).Error, Is.Null);
+    }
+
+    [Test]
+    public async Task CoordinateAsync_preservesReservationUntilTheTurnExits_whenCancelNotificationFails()
+    {
+        var scheduled = await _service.ScheduleAsync(_workspace.Id, "codex", CancellationToken.None);
+        var id = _workspace.Id;
+        var session = scheduled.Session!.SessionId!;
+        var credential = _mcpSessions.Issue(id);
+        var pendingReply = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _process.BeforePromptCompletes = _ => pendingReply.Task;
+        _process.NotifyFailure = new IOException("Cancellation was not delivered.");
+        using var cancellation = new CancellationTokenSource();
+
+        var turn = _service.CoordinateAsync(id, session, "Verify", _ => { }, cancellation.Token);
+        await WaitUntilAsync(() => _service.IsCoordinated(id));
+        try
+        {
+            await cancellation.CancelAsync();
+            var error = await Assert.ThrowsAsync<IOException>(async () => await turn);
+            Assert.That(error!.Message, Is.EqualTo("Cancellation was not delivered."));
+            Assert.That(_mcpSessions.WorkspaceFor(credential), Is.Null);
+            Assert.That((await _service.PromptAsync(id, "Compete", CancellationToken.None)).Error,
+                Does.Contain("owns this turn"));
+        }
+        finally
+        {
+            pendingReply.TrySetResult();
+        }
+
+        await WaitUntilAsync(() => !_service.IsCoordinated(id));
+        Assert.That(_mcpSessions.WorkspaceFor(credential), Is.EqualTo(id));
+    }
+
+    private static CoordinationHttpController OperatorController(CoordinationService service, string name)
+    {
+        var claims = OperationPermissions.All.Select(permission => new Claim("permissions", permission))
+            .Append(new Claim(ClaimTypes.Name, name));
+        return new CoordinationHttpController(service)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) }
+            }
+        };
+    }
+
     private CoordinationService Coordinator(string? target = null) =>
-        new(new WorkspaceQueryController(_registry), new InMemoryAgentWorkspaceSettingsRepository(),
+        new(new WorkspaceQueryController(_registry), _workspaceSettings,
             new TaskQueueService(new MemoryTaskQueueStore()), _service, new Planner(target ?? _workspace.Id),
             new Lifetime(), NullLogger<CoordinationService>.Instance);
 
